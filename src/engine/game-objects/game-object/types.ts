@@ -10,6 +10,7 @@ import type { GameObject } from "#engine/game-objects/game-object";
 import type { GameObjectDebugOptions } from "#engine/game-objects/game-object/debug";
 import type { MovementOptions } from "#engine/game-objects/game-object/movement";
 import type { ObjectRenderPayload } from "#engine/game-objects/game-object/render";
+import type { GameObjectVisitors } from "#engine/game-objects/visitors/types";
 
 export type { GameObjectDebugOptions } from "#engine/game-objects/game-object/debug";
 export type * from "#engine/game-objects/game-object/movement";
@@ -28,6 +29,9 @@ export interface DefaultGameObjectOptions {
 
   // Начальная анимация или её имя
   show?: string | PlayableAnimation;
+
+  // Обработчики контакта, явно заданные для объекта
+  visitors?: GameObjectVisitors | null;
 
   // Настройки движения при создании объекта
   movement?: MovementOptions;

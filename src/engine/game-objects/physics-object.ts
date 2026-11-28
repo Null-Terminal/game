@@ -8,9 +8,11 @@ import { registerPhysicsStatsState } from "#engine/game-objects/physics-object/s
 import type { Collision, CollisionScore, Game, RenderPayload } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
 import type { StateValue } from "#engine/game-objects";
+import type { MoveEffect } from "#engine/game-objects/physics-object/types";
 
 export { PhysicsObjectMotion } from "#engine/game-objects/physics-object/motion";
 export { CollisionStatus } from "#engine/game-objects/collision-status";
+export type { MoveEffect } from "#engine/game-objects/physics-object/types";
 
 const ridingTolerance: Record<number, number> = {};
 
@@ -70,30 +72,94 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
   @ifAlive
   @ifSleeping(0)
   override move(dx: number, dy: number, deltaSeconds?: number): number {
-    const status = this.motion.kinematic ?
-      this.kinematicMove(dx, dy) :
-      this.solidMove(dx, dy, deltaSeconds);
-
-    this.onMove(status);
-    return status;
+    return this.#move(dx, dy, deltaSeconds);
   }
 
   updateStats(patch: (stats: typeof PhysicsObject.stats) => Partial<typeof PhysicsObject.stats>) {
     Object.assign(this.stats, patch(this.stats));
   }
 
-  protected solidMove(dx: number, dy: number, deltaSeconds?: number): number {
+  protected initPhysics(
+    initializer?: (payload: RenderPayload) => void,
+    effect?: MoveEffect
+  ) {
+    const { stats } = this;
+
+    const afterMove: MoveEffect = (moveStatus, impactSpeed) => {
+      stats.onGround = (moveStatus & CollisionStatus.BottomCollision) !== 0;
+
+      if (moveStatus & CollisionStatus.TopCollision) {
+        stats.vy = 0;
+
+      } else if (stats.onGround) {
+        stats.vy = stats.gravity;
+      }
+
+      effect?.(moveStatus, impactSpeed);
+    };
+
+    this.render.on(this.redrawEvent, (payload) => {
+      initializer?.(payload);
+
+      // Гравитация
+      stats.vy = Math.max(stats.gravity, stats.vy + stats.gravity * payload.delta);
+
+      if (this.status.sleeping) {
+        afterMove(CollisionStatus.NoCollision);
+        return;
+      }
+
+      this.#move(stats.vx * payload.delta, stats.vy * payload.delta, payload.delta, afterMove);
+    });
+  }
+
+  protected hasCollision(x = this.x, y = this.y, width = this.width, height = this.height): boolean {
+    return this.world.hasCollision(x, y, x + width, y + height, this);
+  }
+
+  protected findBestCollision(
+    x: number,
+    y: number,
+    score: CollisionScore
+  ): Collision | null {
+    return this.world.findBestCollision(x, y, x + this.width, y + this.height, score, this);
+  }
+
+  protected findInteractCollisions(x = this.x, y = this.y): readonly Collision[] {
+    return this.world.findInteractCollisions(x, y, x + this.width, y + this.height, this);
+  }
+
+  protected findCollisions(x = this.x, y = this.y, width = this.width, height = this.height): readonly Collision[] {
+    return this.world.findCollisions(x, y, x + width, y + height, this);
+  }
+
+  #move(dx: number, dy: number, deltaSeconds?: number, effect?: MoveEffect): number {
+    if (this.motion.kinematic) {
+      return this.#finishMove(this.kinematicMove(dx, dy), undefined, effect);
+    }
+
+    return this.#solidMove(dx, dy, deltaSeconds, effect);
+  }
+
+  #finishMove(status: CollisionStatus, impactSpeed?: number, effect?: MoveEffect): number {
+    this.onMove(status);
+    effect?.(status, impactSpeed);
+    return status;
+  }
+
+  #solidMove(dx: number, dy: number, deltaSeconds?: number, effect?: MoveEffect): number {
     this.prevX = this.x;
     this.prevY = this.y;
 
-    let moveStatus = this.#updateRiding(dy, deltaSeconds);
+    let impactSpeed = this.#updateRiding(dy, deltaSeconds);
+    let moveStatus: CollisionStatus = this.#riding == null ? CollisionStatus.NoCollision : CollisionStatus.BottomCollision;
 
     if (dy < 0 && moveStatus & CollisionStatus.BottomCollision) {
       dy = 0;
     }
 
     if (!this.#exitCollision()) {
-      return CollisionStatus.Crashed;
+      return this.#finishMove(CollisionStatus.Crashed, undefined, effect);
     }
 
     if (dx !== 0) {
@@ -119,65 +185,14 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
 
     if (dy !== 0) {
       const targetY = this.y + dy;
-      const newY = this.#moveY(dy, deltaSeconds);
+      impactSpeed = this.#moveY(dy, deltaSeconds) ?? impactSpeed;
 
-      if (newY !== this.y) {
-        this.y = newY;
-      }
-
-      if (newY !== targetY) {
+      if (this.y !== targetY) {
         moveStatus |= dy < 0 ? CollisionStatus.BottomCollision : CollisionStatus.TopCollision;
       }
     }
 
-    return moveStatus;
-  }
-
-  protected initPhysics(
-    initializer?: (payload: RenderPayload) => void,
-    effect?: (moveStatus: number) => void
-  ) {
-    const { stats } = this;
-
-    this.render.on(this.redrawEvent, (payload) => {
-      initializer?.(payload);
-
-      // Гравитация
-      stats.vy = Math.max(stats.gravity, stats.vy + stats.gravity * payload.delta);
-
-      const moveStatus = this.move(stats.vx * payload.delta, stats.vy * payload.delta, payload.delta);
-
-      stats.onGround = (moveStatus & CollisionStatus.BottomCollision) !== 0;
-
-      if (moveStatus & CollisionStatus.TopCollision) {
-        stats.vy = 0;
-
-      } else if (stats.onGround) {
-        stats.vy = stats.gravity;
-      }
-
-      effect?.(moveStatus);
-    });
-  }
-
-  protected hasCollision(x = this.x, y = this.y, width = this.width, height = this.height): boolean {
-    return this.world.hasCollision(x, y, x + width, y + height, this);
-  }
-
-  protected findBestCollision(
-    x: number,
-    y: number,
-    score: CollisionScore
-  ): Collision | null {
-    return this.world.findBestCollision(x, y, x + this.width, y + this.height, score, this);
-  }
-
-  protected findInteractCollisions(x = this.x, y = this.y): readonly Collision[] {
-    return this.world.findInteractCollisions(x, y, x + this.width, y + this.height, this);
-  }
-
-  protected findCollisions(x = this.x, y = this.y, width = this.width, height = this.height): readonly Collision[] {
-    return this.world.findCollisions(x, y, x + width, y + height, this);
+    return this.#finishMove(moveStatus, impactSpeed, effect);
   }
 
   #updateRiding(dy: number, deltaSeconds?: number) {
@@ -185,7 +200,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     if (dy > 0) {
       this.#riding = null;
       this.render.setVisualOffsetY(0);
-      return CollisionStatus.NoCollision;
+      return undefined;
     }
 
     const { fps } = this.canvas;
@@ -266,8 +281,6 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       this.x + this.width - left > ridingXTolerance &&
       right - this.x > ridingXTolerance;
 
-    let status: number = CollisionStatus.NoCollision;
-
     if (riding != null && isStandingOnPlatform) {
       this.#riding = riding;
       this.#ridingLeft = left;
@@ -285,21 +298,18 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       // Это значение используется для визуальной фиксации спрайта, но не вызывает коллизий.
       this.render.setVisualOffsetY(shiftY);
 
-      let impactSpeed = 0;
-
-      if (!this.stats.onGround && this.stats.vy < 0) {
-        impactSpeed = this.#impactSpeed(riding, deltaSeconds);
-      }
+      const impactSpeed = !this.stats.onGround && this.stats.vy < 0 ?
+        this.#impactSpeed(riding, deltaSeconds) :
+        undefined;
 
       riding.visit(this, CollisionStatus.BottomCollision, impactSpeed);
-      status |= CollisionStatus.BottomCollision;
-
-    } else {
-      this.#riding = null;
-      this.render.setVisualOffsetY(0);
+      return impactSpeed;
     }
 
-    return status;
+    this.#riding = null;
+    this.render.setVisualOffsetY(0);
+
+    return undefined;
   }
 
   #exitCollision(): boolean {
@@ -435,14 +445,15 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     return true;
   }
 
-  #moveY(delta: number, deltaSeconds?: number): number {
+  #moveY(delta: number, deltaSeconds?: number): number | undefined {
     const target = this.y + delta;
 
     const bottom = Math.min(this.y, target);
     const top = Math.max(this.y, target) + this.height;
 
     if (!this.hasCollision(this.x, bottom, this.width, top - bottom)) {
-      return target;
+      this.y = target;
+      return undefined;
     }
 
     const collisions = this.findCollisions(this.x, bottom, this.width, top - bottom);
@@ -454,23 +465,30 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
         Math.max(resolved, bbox[3]);
     }
 
+    let landingImpactSpeed: number | undefined;
+
     if (resolved !== target) {
       for (const { bbox, object } of collisions) {
         const edge = delta > 0 ? bbox[1] - this.height : bbox[3];
 
         if (edge === resolved) {
-          let impactSpeed = Math.abs(this.stats.vy);
-
-          if (delta < 0) {
-            impactSpeed = this.stats.onGround ? 0 : this.#impactSpeed(object, deltaSeconds);
+          if (delta > 0) {
+            object.visit(this, CollisionStatus.TopCollision, Math.abs(this.stats.vy));
+            continue;
           }
 
-          object.visit(this, delta > 0 ? CollisionStatus.TopCollision : CollisionStatus.BottomCollision, impactSpeed);
+          const impactSpeed = this.stats.onGround ? undefined : this.#impactSpeed(object, deltaSeconds);
+          if (impactSpeed != null) {
+            landingImpactSpeed = Math.max(landingImpactSpeed ?? 0, impactSpeed);
+          }
+
+          object.visit(this, CollisionStatus.BottomCollision, impactSpeed);
         }
       }
     }
 
-    return resolved;
+    this.y = resolved;
+    return landingImpactSpeed;
   }
 
   #impactSpeed(surface: GameObject, deltaSeconds?: number) {

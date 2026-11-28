@@ -1,0 +1,17 @@
+import type { LoadedAnimation } from "#engine/animation/loaded-animation";
+
+import type { GameObject } from "#engine/game-objects/game-object";
+import type { CollisionStatus } from "#engine/game-objects/collision-status";
+
+export type GameObjectVisitor = (
+  owner: GameObject,
+  visitor: GameObject,
+  status: CollisionStatus | undefined,
+  impactSpeed: number | undefined
+) => void;
+
+export type GameObjectVisitors = readonly GameObjectVisitor[];
+
+export type VisitorAnimation = Omit<LoadedAnimation, "visitors">;
+
+export type GameObjectVisitorFactory = (animation: VisitorAnimation) => GameObjectVisitor | null;

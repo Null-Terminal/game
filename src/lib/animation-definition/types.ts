@@ -29,6 +29,10 @@ export interface AnimationSound {
   effects?: SoundEffects;
 }
 
+export interface AnimationVisitors {
+  [name: string]: unknown;
+}
+
 export interface OptionalAnimationParameters {
   // Размер, в который вписываются кадры до применения scale
   maxWidth?: number;
@@ -46,6 +50,9 @@ export interface OptionalAnimationParameters {
 
   // Именованные звуки, доступные объекту во время этой анимации
   sounds?: Record<string, AnimationSound>;
+
+  // Настройки обработчиков контакта для этой анимации
+  visitors?: AnimationVisitors;
 }
 
 export type AnimationOrder = "forward" | "ping-pong" | "random";

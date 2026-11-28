@@ -7,7 +7,7 @@ import type { Arena } from "#engine/game/arena";
 import type { World } from "#engine/game/world";
 import type { PoolPointer } from "#engine/game-object-pool";
 import type { BBoxTuple } from "#engine/rtree";
-import type { CollisionStatus } from "#engine/game-objects/collision-status";
+import { CollisionStatus } from "#engine/game-objects/collision-status";
 
 import { ifAlive, ifDead, ifSleeping } from "#engine/game-objects/decorators";
 import { KindedObject } from "#engine/game-objects/kinded-object";
@@ -19,6 +19,7 @@ import { GameObjectDebug } from "#engine/game-objects/game-object/debug";
 import { GameObjectSound } from "#engine/game-objects/game-object/sound";
 import { GameObjectRender, type BitmapRenderPayload } from "#engine/game-objects/game-object/render";
 import { Movement } from "#engine/game-objects/game-object/movement";
+import { runVisitors } from "#engine/game-objects/visitors";
 
 import { registerPositionState } from "#engine/game-objects/game-object/state/position";
 
@@ -228,8 +229,14 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
   }
 
   @ifAlive
-  visit(_go: GameObject, _status?: CollisionStatus, _impactSpeed = 0) {
-    // Ничего не делаю по умолчанию
+  visit(go: GameObject, status?: CollisionStatus, impactSpeed?: number) {
+    const visitors = this.options.visitors ?? this.getVisitAnimation(go)?.visitors;
+
+    if (visitors != null) {
+      runVisitors(visitors, this, go, status, impactSpeed);
+    }
+
+    this.onVisit(go);
   }
 
   allows(go: GameObject, kind: "stepUp", height: number): boolean | null;
@@ -325,7 +332,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     });
   }
 
-  protected kinematicMove(dx: number, dy: number): number {
+  protected kinematicMove(dx: number, dy: number): CollisionStatus {
     this.prevX = this.x;
     this.prevY = this.y;
 
@@ -333,7 +340,14 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     this.y = this.y + dy;
 
     // У подклассов коды могут отличаться
-    return 0;
+    return CollisionStatus.NoCollision;
+  }
+
+  protected onVisit(_go: GameObject) {}
+
+  protected getVisitAnimation(_go: GameObject): LoadedAnimation | null {
+    const animation = this.nowPlaying;
+    return animation instanceof LoadedAnimation ? animation : null;
   }
 
   protected createRefOptions(childOpts?: go.WithEntry[1]): go.DefaultGameObjectOptions & {

@@ -1,7 +1,13 @@
 import { registerSoundEffect } from "#engine/audio/effects";
 import * as soundEffects from "#engine/audio/effects/catalog";
 
+import { registerVisitor } from "#engine/game-objects/visitors";
+import * as visitors from "#engine/game-objects/visitors/catalog";
 
 for (const [name, factory] of Object.entries(soundEffects)) {
   registerSoundEffect(name, factory);
+}
+
+for (const [name, factory] of Object.entries(visitors)) {
+  registerVisitor(name, factory);
 }

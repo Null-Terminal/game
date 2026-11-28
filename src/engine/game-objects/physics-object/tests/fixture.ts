@@ -26,7 +26,7 @@ class TallProbe extends PhysicsObject {
 class Obstacle extends ColliderObject {
   visits = 0;
 
-  override visit() {
+  protected override onVisit() {
     this.visits++;
   }
 }

@@ -1,4 +1,5 @@
 import { cache } from "#/utils/decorators/cache";
+import { resolveVisitors } from "#engine/game-objects/visitors";
 
 import type { AnimationDefinition } from "#lib/animation-definition";
 import type { LoadedSound } from "#engine/audio";
@@ -12,6 +13,7 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
   readonly image;
   readonly animation: Readonly<AnimationDefinition>;
   readonly sounds: Readonly<S>;
+  readonly visitors;
 
   @cache
   get maxWidth(): number {
@@ -77,6 +79,7 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     this.image = image;
     this.animation = animation;
     this.sounds = sounds ?? ({} as S);
+    this.visitors = resolveVisitors(this);
   }
 
   getSpriteFrame(index: number, effects: FrameEffects = {}): ImageBitmap {
