@@ -154,7 +154,7 @@ export async function createOffscreenScene(
       if (target != null && layout === "spread") {
         target.move(-target.x, 0);
         game.camera.x = target.x;
-        game.sleep.update();
+        game.sleep.sync();
       }
 
       measuring = true;
