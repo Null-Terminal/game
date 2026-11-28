@@ -1,3 +1,5 @@
+import { EventEmitter, handler } from "#lib/event-emitter";
+
 import type { Game } from "#engine/game";
 import type { World } from "#engine/game/world";
 
@@ -12,6 +14,8 @@ export class GameStatus {
   static readonly State = State;
 
   readonly game: Game;
+  readonly emitter = new EventEmitter({ change: handler<void>() });
+  readonly events = this.emitter.events;
 
   #state: State = State.Playing;
   #loadingLevel = false;
@@ -22,6 +26,10 @@ export class GameStatus {
 
   get playing() {
     return this.#state === State.Playing;
+  }
+
+  get active() {
+    return this.playing && !this.loadingLevel;
   }
 
   get paused() {
@@ -49,9 +57,9 @@ export class GameStatus {
     }
 
     this.#loadingLevel = true;
-    game.canvas.pause();
 
     try {
+      this.#sync();
       events.levelLoading.emit(null);
 
       let world: World;
@@ -70,8 +78,8 @@ export class GameStatus {
     } finally {
       this.#loadingLevel = false;
 
-      if (this.playing && !game.destroyed) {
-        game.canvas.resume();
+      if (!game.destroyed) {
+        this.#sync();
       }
     }
   }
@@ -82,7 +90,6 @@ export class GameStatus {
     }
 
     this.#set(State.Paused);
-    this.game.canvas.pause();
   }
 
   resume() {
@@ -91,10 +98,6 @@ export class GameStatus {
     }
 
     this.#set(State.Playing);
-
-    if (!this.loadingLevel) {
-      this.game.canvas.resume();
-    }
   }
 
   togglePause() {
@@ -112,7 +115,6 @@ export class GameStatus {
     }
 
     this.#set(State.Finished);
-    this.game.canvas.pause();
   }
 
   async restart() {
@@ -121,12 +123,10 @@ export class GameStatus {
     }
 
     this.#set(State.Restarting);
-    this.game.canvas.pause();
 
     try {
       await this.game.reloadLevel();
       this.#set(State.Playing);
-      this.game.canvas.resume();
 
     } catch (err) {
       if (!this.game.destroyed) {
@@ -143,5 +143,17 @@ export class GameStatus {
     }
 
     this.#state = state;
+    this.#sync();
+  }
+
+  #sync() {
+    if (this.active) {
+      this.game.canvas.resume();
+
+    } else {
+      this.game.canvas.pause();
+    }
+
+    this.events.change.emit();
   }
 }

@@ -379,11 +379,11 @@ test("switching playback keeps its render position and restarts elapsed time", a
   });
 });
 
-test("object sound follows object sleep and canvas pause, then stops on destroy", async ({ page }) => {
+test("object sound follows object sleep and game pause, then stops on destroy", async ({ page }) => {
   const scene = await createScene(page);
 
   const result = await scene.evaluate(({
-    createProbe, createFailingSoundProbe, createSoundAnimation, canvas, destroy, getAudioContext
+    createProbe, createFailingSoundProbe, createSoundAnimation, game, destroy, getAudioContext
   }) => {
     const context = getAudioContext();
     const buffer = context.createBuffer(1, 4096, context.sampleRate);
@@ -414,7 +414,7 @@ test("object sound follows object sleep and canvas pause, then stops on destroy"
     try {
       const { object } = createProbe();
       const animation = createSoundAnimation(buffer);
-      const soundListeners = () => [object.status.events.sleepChange.size, canvas.events.pauseChange.size];
+      const soundListeners = () => [object.status.events.sleepChange.size, game.status.events.change.size];
       const originalSound = object.sound;
 
       originalSound.play(animation.sounds.default);
@@ -428,8 +428,8 @@ test("object sound follows object sleep and canvas pause, then stops on destroy"
 
       object.status.sleep();
       object.status.wake();
-      canvas.pause();
-      canvas.resume();
+      game.status.pause();
+      game.status.resume();
       object.destroy();
       const released = soundListeners();
       let deadPlayRejected = false;

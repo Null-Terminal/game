@@ -15,7 +15,6 @@ export class RenderCanvas extends Destroyable {
   readonly options: Required<RenderCanvasOptions>;
 
   readonly emitter = new EventEmitter({
-    pauseChange: handler<boolean>(),
     beforeRender: handler<RenderPayload>({ ordered: true }),
     background: handler<RenderPayload>({ ordered: true }),
     scene: handler<RenderPayload>({ ordered: true, withFlush: true }),
@@ -129,7 +128,6 @@ export class RenderCanvas extends Destroyable {
     }
 
     this.#paused = true;
-    this.events.pauseChange.emit(true);
   }
 
   resume() {
@@ -138,7 +136,6 @@ export class RenderCanvas extends Destroyable {
     }
 
     this.#paused = false;
-    this.events.pauseChange.emit(false);
   }
 
   togglePause() {

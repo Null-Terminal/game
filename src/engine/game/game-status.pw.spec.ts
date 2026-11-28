@@ -25,6 +25,8 @@ test("level loading pauses the canvas and reports its lifecycle", async ({ page 
 
   const result = await scene.evaluate(async ({ game, canvas, createWorld, destroy }) => {
     const events: string[] = [];
+    const activeStates: boolean[] = [];
+    game.status.events.change.on(() => activeStates.push(game.status.active));
     const off = game.onLevelLoad(
       () => events.push("loading"),
       () => events.push("loaded")
@@ -40,6 +42,7 @@ test("level loading pauses the canvas and reports its lifecycle", async ({ page 
       loading: game.status.loadingLevel,
       hasWorld: game.hasWorld,
       paused: canvas.paused,
+      activeStates: [...activeStates],
       events: [...events]
     };
 
@@ -51,6 +54,7 @@ test("level loading pauses the canvas and reports its lifecycle", async ({ page 
       hasWorld: game.hasWorld,
       loading: game.status.loadingLevel,
       paused: canvas.paused,
+      activeStates,
       events: [...events]
     };
 
@@ -64,6 +68,7 @@ test("level loading pauses the canvas and reports its lifecycle", async ({ page 
     loading: true,
     hasWorld: false,
     paused: true,
+    activeStates: [false],
     events: ["loading"]
   });
 
@@ -72,6 +77,7 @@ test("level loading pauses the canvas and reports its lifecycle", async ({ page 
     hasWorld: true,
     loading: false,
     paused: false,
+    activeStates: [false, true],
     events: ["loading", "loaded"]
   });
 });
@@ -136,6 +142,13 @@ test("restart loads a fresh world without reloading the page", async ({ page }) 
     game.camera.x = 100;
     game.status.pause();
     game.status.resume();
+    game.status.pause();
+
+    const restartStates: boolean[][] = [];
+    game.status.events.change.on(() => {
+      const { active, restarting, loadingLevel } = game.status;
+      restartStates.push([active, restarting, loadingLevel]);
+    });
 
     await game.status.restart();
 
@@ -145,7 +158,8 @@ test("restart loads a fresh world without reloading the page", async ({ page }) 
       newWorld: game.world !== first,
       cameraX: game.camera.x,
       playing: game.status.playing,
-      paused: canvas.paused
+      paused: canvas.paused,
+      restartStates
     };
 
     destroy();
@@ -159,7 +173,8 @@ test("restart loads a fresh world without reloading the page", async ({ page }) 
     newWorld: true,
     cameraX: 0,
     playing: true,
-    paused: false
+    paused: false,
+    restartStates: [[false, true, false], [false, true, true], [false, true, false], [true, false, false]]
   });
 });
 

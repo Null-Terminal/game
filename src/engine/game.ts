@@ -123,6 +123,7 @@ export class Game<T extends object = object, I extends Disposable | undefined = 
     this.#audio?.destroy();
     this.camera.destroy();
     this.canvas.destroy();
+    this.status.emitter.off();
     this.emitter.off();
   }
 

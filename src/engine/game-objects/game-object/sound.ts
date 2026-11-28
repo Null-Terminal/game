@@ -94,13 +94,13 @@ export class GameObjectSound extends ServantObject {
 
     const { go } = this;
     const sleep = go.status.events.sleepChange.on(() => this.#syncPlayback());
-    const canvasPause = go.canvas.events.pauseChange.on(() => this.#syncPlayback());
+    const gameStatus = go.game.status.events.change.on(() => this.#syncPlayback());
 
     this.#cleanup = () => {
       this.#cleanup = null;
 
       sleep.dispose();
-      canvasPause.dispose();
+      gameStatus.dispose();
 
       for (const sound of this.#playing.keys()) {
         this.stop(sound);
@@ -113,7 +113,7 @@ export class GameObjectSound extends ServantObject {
     const { sleeping } = go.status;
 
     for (const [sound, playing] of this.#playing) {
-      if (sleeping || go.canvas.paused) {
+      if (sleeping || !go.game.status.active) {
         if (playing != null) {
           this.#stopSource(sound, playing);
         }
