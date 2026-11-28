@@ -23,6 +23,7 @@ export class RenderCanvas extends Destroyable {
     main: handler<RenderPayload>({ ordered: true }),
     overlay: handler<RenderPayload>({ ordered: true }),
     ui: handler<RenderPayload>({ ordered: true }),
+    afterRender: handler<void>({ ordered: true }),
   });
 
   get paused() {
@@ -203,6 +204,8 @@ export class RenderCanvas extends Destroyable {
       if (this.options.showFPS) {
         this.drawFPS();
       }
+
+      this.events.afterRender.emit();
     };
 
     animate();

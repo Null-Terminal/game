@@ -63,3 +63,32 @@ test("falls back to Canvas2D when WebGL2 is unavailable", async ({ page }) => {
 
   expect(result).toEqual({ fallbackActive: true, hasNoTextureStats: true });
 });
+
+test("afterRender runs after UI and the FPS display", async ({ page }) => {
+  await page.goto("/tests/fixture.html");
+
+  const events = await page.evaluate(async (url) => {
+    const { RenderCanvas } = await import(url);
+    const element = document.createElement("canvas");
+    const canvas = new RenderCanvas(element, { width: 16, height: 16, backend: "2d", showFPS: true });
+    const ctx = element.getContext("2d")!;
+    const events: string[] = [];
+
+    try {
+      ctx.fillText = () => { events.push("fps"); };
+      canvas.events.ui.once(() => events.push("ui"));
+      await new Promise<void>((resolve) => {
+        canvas.events.afterRender.once(() => {
+          events.push("afterRender");
+          resolve();
+        });
+      });
+
+      return events;
+    } finally {
+      canvas.destroy();
+    }
+  }, moduleUrl);
+
+  expect(events).toEqual(["ui", "fps", "afterRender"]);
+});
