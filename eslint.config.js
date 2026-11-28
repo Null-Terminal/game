@@ -5,6 +5,10 @@ import tsEslint from "typescript-eslint";
 
 import { defineConfig, globalIgnores } from "eslint/config";
 
+import classMemberOrder from "./eslint/class-member-order.js";
+import importOrder from "./eslint/import-order.js";
+import layerDependencies from "./eslint/layer-dependencies.js";
+
 export default defineConfig([
   globalIgnores(["./dist"]),
 
@@ -53,7 +57,19 @@ export default defineConfig([
 
   {
     files: ["**/*.{ts,mts,cts}"],
+    plugins: {
+      local: {
+        rules: {
+          "import-order": importOrder,
+          "class-member-order": classMemberOrder,
+          "layer-dependencies": layerDependencies
+        }
+      }
+    },
     rules: {
+      "local/import-order": "error",
+      "local/layer-dependencies": "error",
+      "local/class-member-order": "warn",
       "@typescript-eslint/consistent-type-imports": ["error", {
         prefer: "type-imports",
         fixStyle: "separate-type-imports"

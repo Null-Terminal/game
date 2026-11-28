@@ -94,27 +94,3 @@ test("keeps a busy worker alive and retires it after its queue finishes", async 
     retiredAfterQueue: true
   });
 });
-
-test("keeps a transferred bitmap usable after its worker retires", async ({ page }) => {
-  await page.goto("/tests/fixture.html");
-
-  const result = await page.evaluate(async (url) => {
-    const fixture = await import(url);
-    return fixture.useTransferredBitmapAfterRetirement();
-  }, idleFixtureUrl);
-
-  expect(result).toEqual({ terminated: 1, pixel: [255, 0, 0, 255], webglPixel: [255, 0, 0, 255] });
-});
-
-test("keeps a loaded game sprite usable while its worker stays alive", async ({ page }) => {
-  await page.goto("/tests/fixture.html");
-
-  const result = await page.evaluate(async (url) => {
-    const fixture = await import(url);
-    return fixture.useRealSpriteWithPersistentWorker();
-  }, idleFixtureUrl);
-
-  expect(result.before).toBeGreaterThan(0);
-  expect(result.after).toBe(result.before);
-  expect(page.workers()).toHaveLength(1);
-});

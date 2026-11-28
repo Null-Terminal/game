@@ -6,6 +6,7 @@
       "#sprite-editor/*": ["./src/sprite-editor/*"],
       "#engine/*": ["./src/engine/*"],
       "#game/*": ["./src/game/*"],
+      "#utils/*": ["./src/utils/*"],
       "#lib/*": ["./src/lib/*"],
       "#/*": ["./src/*"]
     },

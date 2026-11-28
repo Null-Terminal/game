@@ -42,3 +42,27 @@ test("uses the same baking path when workers are unavailable", async ({ page }) 
 
   expect(pixels).toEqual({ red: [255, 0, 0, 255], background: [0, 0, 0, 0] });
 });
+
+test("keeps a transferred bitmap usable after its worker retires", async ({ page }) => {
+  await page.goto("/tests/fixture.html");
+
+  const result = await page.evaluate(async (url) => {
+    const fixture = await import(url);
+    return fixture.useTransferredBitmapAfterRetirement();
+  }, fixtureUrl);
+
+  expect(result).toEqual({ terminated: 1, pixel: [255, 0, 0, 255], webglPixel: [255, 0, 0, 255] });
+});
+
+test("keeps a loaded game sprite usable while its worker stays alive", async ({ page }) => {
+  await page.goto("/tests/fixture.html");
+
+  const result = await page.evaluate(async (url) => {
+    const fixture = await import(url);
+    return fixture.useRealSpriteWithPersistentWorker();
+  }, fixtureUrl);
+
+  expect(result.before).toBeGreaterThan(0);
+  expect(result.after).toBe(result.before);
+  expect(page.workers()).toHaveLength(1);
+});
