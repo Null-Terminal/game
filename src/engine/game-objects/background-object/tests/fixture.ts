@@ -3,6 +3,7 @@ import { AnimationDefinition } from "#lib/animation-definition";
 import { LoadedAnimation } from "#engine/animation";
 import { Camera, Game, RenderCanvas, World } from "#engine/game";
 import { BackgroundObject, type DefaultBackgroundObjectOptions } from "#engine/game-objects";
+
 import type { BBoxTuple } from "#engine/rtree";
 
 export interface BackgroundSceneOptions extends Pick<

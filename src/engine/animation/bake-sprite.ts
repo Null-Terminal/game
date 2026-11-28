@@ -1,4 +1,5 @@
 import { removeCanvasBackground } from "#engine/animation/remove-background";
+
 import type { SpriteLoadData } from "#engine/animation/types";
 
 export async function bakeSprite({ headers, data, options }: SpriteLoadData): Promise<ImageBitmap> {

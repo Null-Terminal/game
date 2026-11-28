@@ -1,7 +1,9 @@
-import { isPositive } from "#/utils/validators";
+import { isPositive } from "#utils/validators";
+
 import { Destroyable } from "#lib/destroyable";
 
 import type { Subscription } from "#lib/event-emitter";
+
 import type { Game, SleepSettings } from "#engine/game";
 import type { GameObject } from "#engine/game-objects";
 import type { GameSleepOptions } from "#engine/game/sleep/types";
@@ -44,38 +46,6 @@ export class GameSleep extends Destroyable {
     this.onDestroy(() => {
       this.#settingsSubscription.dispose();
       this.#subscription?.dispose();
-    });
-  }
-
-  #syncSubscription() {
-    this.#lastCheckAt = null;
-
-    if (this.#settings == null) {
-      this.#subscription?.dispose();
-      this.#subscription = null;
-
-      if (this.game.hasWorld) {
-        for (const store of Object.values(this.game.world.objects.objects)) {
-          for (let index = 0; index < store.length; index++) {
-            store.buffer[index]?.status.wake();
-          }
-        }
-      }
-
-      return;
-    }
-
-    if (this.#subscription != null) {
-      return;
-    }
-
-    this.#subscription = this.game.canvas.events.beforeRender.on(({ now }) => {
-      if (this.#lastCheckAt != null && now - this.#lastCheckAt < this.options.checkInterval) {
-        return;
-      }
-
-      this.#lastCheckAt = now;
-      this.sync();
     });
   }
 
@@ -127,5 +97,37 @@ export class GameSleep extends Destroyable {
         }
       }
     }
+  }
+
+  #syncSubscription() {
+    this.#lastCheckAt = null;
+
+    if (this.#settings == null) {
+      this.#subscription?.dispose();
+      this.#subscription = null;
+
+      if (this.game.hasWorld) {
+        for (const store of Object.values(this.game.world.objects.objects)) {
+          for (let index = 0; index < store.length; index++) {
+            store.buffer[index]?.status.wake();
+          }
+        }
+      }
+
+      return;
+    }
+
+    if (this.#subscription != null) {
+      return;
+    }
+
+    this.#subscription = this.game.canvas.events.beforeRender.on(({ now }) => {
+      if (this.#lastCheckAt != null && now - this.#lastCheckAt < this.options.checkInterval) {
+        return;
+      }
+
+      this.#lastCheckAt = now;
+      this.sync();
+    });
   }
 }

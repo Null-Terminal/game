@@ -28,6 +28,10 @@ export class CollisionBody extends ServantObject<ColliderObject> {
   // Время простоя перед возвратом в статическое дерево
   static readonly IDLE_SECONDS = 1;
 
+  get kind() {
+    return this.#kind;
+  }
+
   readonly #shapes: CollisionShape[] = [];
   readonly #entries: (RTreeEntry | null)[] = [];
 
@@ -42,12 +46,16 @@ export class CollisionBody extends ServantObject<ColliderObject> {
   #mounted = false;
   #sleeping = false;
 
-  constructor(go: ColliderObject) {
-    super(go);
+  get #staticTree(): RTree {
+    return this.#kind === Kind.Solid ? this.go.world.statics : this.go.world.staticInteracts;
   }
 
-  get kind() {
-    return this.#kind;
+  get #dynamicTree(): RTree {
+    return this.#kind === Kind.Solid ? this.go.world.dynamics : this.go.world.dynamicInteracts;
+  }
+
+  constructor(go: ColliderObject) {
+    super(go);
   }
 
   toSolid() {
@@ -194,14 +202,6 @@ export class CollisionBody extends ServantObject<ColliderObject> {
     this.#moved = false;
     this.#mounted = false;
     this.#sleeping = false;
-  }
-
-  get #staticTree(): RTree {
-    return this.#kind === Kind.Solid ? this.go.world.statics : this.go.world.staticInteracts;
-  }
-
-  get #dynamicTree(): RTree {
-    return this.#kind === Kind.Solid ? this.go.world.dynamics : this.go.world.dynamicInteracts;
   }
 
   @ifAlive

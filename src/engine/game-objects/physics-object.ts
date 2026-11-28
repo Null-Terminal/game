@@ -24,11 +24,11 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     onGround: false,
   };
 
+  readonly motion = new PhysicsObjectMotion(this);
+
   get stats() {
     return this.#stats;
   }
-
-  readonly motion = new PhysicsObjectMotion(this);
 
   override get redrawEvent() {
     return this.canvas.events.main;

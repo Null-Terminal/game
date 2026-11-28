@@ -1,4 +1,4 @@
-import { cast } from "#/utils/cast";
+import { cast } from "#utils/cast";
 
 import type { BinType } from "#lib/bindata/bintype";
 import type { Array } from "#lib/bindata/array/types";

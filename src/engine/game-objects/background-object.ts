@@ -1,8 +1,4 @@
-import { cache } from "#/utils/decorators/cache";
-
-import type { Game } from "#engine/game";
-import type { PoolPointer } from "#engine/game-object-pool";
-import type { StateValue } from "#engine/game-objects";
+import { cache } from "#utils/decorators/cache";
 
 import { GameObject, type GameObjectOptions } from "#engine/game-objects/game-object";
 
@@ -10,6 +6,9 @@ import { BackgroundObjectDebug } from "#engine/game-objects/background-object/de
 import { BackgroundObjectRender } from "#engine/game-objects/background-object/render";
 import { getBackgroundScrollFactor } from "#engine/game-objects/background-object/scroll-factor";
 
+import type { Game } from "#engine/game";
+import type { PoolPointer } from "#engine/game-object-pool";
+import type { StateValue } from "#engine/game-objects";
 import type { DefaultBackgroundObjectOptions } from "#engine/game-objects/background-object/types";
 
 export type * from "#engine/game-objects/background-object/types";

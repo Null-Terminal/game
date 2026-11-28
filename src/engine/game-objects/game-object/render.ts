@@ -1,11 +1,11 @@
 import type { EventChannel } from "#lib/event-emitter";
 
 import { AnimationLayer, LoadedAnimation, type SpriteAnchorX, type SpriteAnchorY } from "#engine/animation";
-import type { RenderPayload } from "#engine/game";
-import type { RenderContext } from "#engine/rendering";
-
 import { ifAlive } from "#engine/game-objects/decorators";
 import { ServantObject } from "#engine/game-objects/servant-object";
+
+import type { RenderPayload } from "#engine/game";
+import type { RenderContext } from "#engine/rendering";
 import type { GameObject, PlayableAnimation } from "#engine/game-objects/game-object";
 
 import type * as t from "#engine/game-objects/game-object/render/types";
@@ -13,6 +13,10 @@ import type * as t from "#engine/game-objects/game-object/render/types";
 export type * from "#engine/game-objects/game-object/render/types";
 
 export class GameObjectRender<T extends GameObject = GameObject> extends ServantObject<T> {
+  get nowPlaying(): PlayableAnimation | null {
+    return this.#playing;
+  }
+
   readonly #payload: t.ObjectRenderPayload;
   readonly #listeners = new Set<Destructor>();
 
@@ -50,10 +54,6 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
 
       toCanvasTop: (y: number) => go.canvas.canvas.height - y - go.height
     } as t.ObjectRenderPayload;
-  }
-
-  get nowPlaying(): PlayableAnimation | null {
-    return this.#playing;
   }
 
   isVisibleInViewport(left: number, top: number, right: number, bottom: number): boolean {

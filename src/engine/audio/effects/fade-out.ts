@@ -1,4 +1,5 @@
 import { fadeDuration } from "#engine/audio/effects/fade";
+
 import type { SoundEffect } from "#engine/audio/effects/types";
 
 export function fadeOut(settings: unknown): SoundEffect {

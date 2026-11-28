@@ -1,14 +1,14 @@
-import { cache } from "#/utils/decorators/cache";
+import { cache } from "#utils/decorators/cache";
+
 import { AnimationPlayback, type LoadedAnimation } from "#engine/animation";
 
 import { ifAlive } from "#engine/game-objects/decorators";
 import { BackgroundObject } from "#engine/game-objects/background-object";
-import type * as go from "#engine/game-objects/game-object";
-
 import { FlowLayout } from "#engine/game-objects/background-flow-object/layout";
 import { BackgroundFlowObjectDebug } from "#engine/game-objects/background-flow-object/debug";
 import { BackgroundFlowObjectRender } from "#engine/game-objects/background-flow-object/render";
 
+import type * as go from "#engine/game-objects/game-object";
 import type { BackgroundFlowRenderState, DefaultBackgroundFlowObjectOptions } from "#engine/game-objects/background-flow-object/types";
 
 export type * from "#engine/game-objects/background-flow-object/types";

@@ -4,9 +4,6 @@ import { Destroyable } from "#lib/destroyable";
 import type { GamepadBinding, GamepadDevice, KeyChange } from "#engine/input/types";
 
 export class GamepadInput extends Destroyable {
-  static #selectedIndex: number | null = null;
-  static #preferredId = "";
-
   static get selectedIndex(): number | null {
     this.getGamepad();
     return this.#selectedIndex;
@@ -95,6 +92,9 @@ export class GamepadInput extends Destroyable {
   });
 
   readonly events = this.emitter.events;
+
+  static #selectedIndex: number | null = null;
+  static #preferredId = "";
 
   // Уже обработанные нажатия
   readonly #pressed = new Set<GamepadBinding>();

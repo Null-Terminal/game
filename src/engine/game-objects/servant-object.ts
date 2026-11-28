@@ -1,4 +1,5 @@
 import { Destroyable } from "#lib/destroyable";
+
 import type { GameObject } from "#engine/game-objects/game-object";
 
 export abstract class ServantObject<T extends GameObject = GameObject> extends Destroyable {

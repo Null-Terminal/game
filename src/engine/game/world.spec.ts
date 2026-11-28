@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { World } from "#engine/game";
 import { AnimationDefinition } from "#lib/animation-definition";
+
+import { World } from "#engine/game";
 import { LoadedAnimation } from "#engine/animation";
+
 import type { GameObject } from "#engine/game-objects";
 
 describe("World collision bounds", () => {

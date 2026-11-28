@@ -8,6 +8,15 @@ interface TextureEntry {
 const MAX_TEXTURE_BYTES = 384 * 1024 * 1024;
 
 export class WebGLTextureCache {
+  get stats() {
+    return {
+      entries: this.#textures.size,
+      bytes: this.#bytes,
+      uploads: this.#uploads,
+      evictions: this.#evictions
+    };
+  }
+
   readonly #gl: WebGL2RenderingContext;
   readonly #textures = new Map<ImageBitmap, TextureEntry>();
 
@@ -18,15 +27,6 @@ export class WebGLTextureCache {
 
   constructor(gl: WebGL2RenderingContext) {
     this.#gl = gl;
-  }
-
-  get stats() {
-    return {
-      entries: this.#textures.size,
-      bytes: this.#bytes,
-      uploads: this.#uploads,
-      evictions: this.#evictions
-    };
   }
 
   bind(image: ImageBitmap, smoothing: boolean) {

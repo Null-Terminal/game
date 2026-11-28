@@ -9,11 +9,11 @@ interface HandlerBox<P> {
 export class EventChannel<P> {
   readonly flush?: EventChannel<P>;
 
-  readonly #store: HandlerBox<P>[] | Set<HandlerBox<P>>;
-
   get size() {
     return this.#store instanceof Set ? this.#store.size : this.#store.length;
   }
+
+  readonly #store: HandlerBox<P>[] | Set<HandlerBox<P>>;
 
   constructor(opts: EventOptions = {}) {
     this.#store = opts.ordered ? new Set() : [];

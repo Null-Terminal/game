@@ -1,7 +1,8 @@
 import { alias, tuple, usize } from "#lib/bindata";
-import type { PoolPointer } from "#engine/game-object-pool";
 
 import { BinView } from "#engine/rtree/binview";
+
+import type { PoolPointer } from "#engine/game-object-pool";
 import type { Ptr32 } from "#engine/rtree/types";
 
 export type DataPointer = PoolPointer;

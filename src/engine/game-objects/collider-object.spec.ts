@@ -5,8 +5,9 @@ import { EventEmitter, handler } from "#lib/event-emitter";
 
 import { LoadedAnimation } from "#engine/animation";
 import { World, type Game } from "#engine/game";
-import type { PoolPointer } from "#engine/game-object-pool";
 import { ColliderObject, CollisionBody, InteractObject } from "#engine/game-objects";
+
+import type { PoolPointer } from "#engine/game-object-pool";
 
 function createGame() {
   const world = new World({ persistentObjects: [] });

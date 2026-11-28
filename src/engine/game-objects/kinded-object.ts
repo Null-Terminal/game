@@ -1,4 +1,5 @@
-import { cache } from "#/utils/decorators/cache";
+import { cache } from "#utils/decorators/cache";
+
 import { Destroyable } from "#lib/destroyable";
 
 const kinds = new Map<number, string>();

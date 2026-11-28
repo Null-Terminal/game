@@ -10,20 +10,16 @@ export { CollisionBody } from "#engine/game-objects/collider-object/body";
 export class ColliderObject<T extends GameObjectOptions = GameObjectOptions> extends PhysicsObject<T> {
   readonly collision = new CollisionBody(this);
 
+  override get redrawEvent() {
+    return this.canvas.events.scene;
+  }
+
   constructor() {
     super();
     this.status.events.sleepChange.on((sleeping) => this.collision.setSleeping(sleeping));
   }
 
   init() {}
-
-  protected addCollisionShape(shape: CollisionShape) {
-    this.collision.addShape(shape);
-  }
-
-  override get redrawEvent() {
-    return this.canvas.events.scene;
-  }
 
   override create(game: Game, poolPointer: PoolPointer, opts?: T, snapshot?: StateValue): T {
     const resolvedOptions = super.create(game, poolPointer, opts, snapshot);
@@ -56,6 +52,10 @@ export class ColliderObject<T extends GameObjectOptions = GameObjectOptions> ext
   override play(animation: PlayableAnimation) {
     super.play(animation);
     this.collision.geometryChanged();
+  }
+
+  protected addCollisionShape(shape: CollisionShape) {
+    this.collision.addShape(shape);
   }
 
   protected override bindFlush() {

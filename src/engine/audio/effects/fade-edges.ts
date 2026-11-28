@@ -1,4 +1,5 @@
 import { fadeEdges as fadeBufferEdges, type FadeEdgesOptions } from "#lib/audio/effects";
+
 import type { SoundEffect } from "#engine/audio/effects/types";
 
 declare module "#lib/animation-definition/types" {

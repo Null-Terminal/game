@@ -1,7 +1,8 @@
-import { cast } from "#/utils/cast";
-import { LoadedAnimation } from "#engine/animation";
+import { cast } from "#utils/cast";
+
 import { Destroyable } from "#lib/destroyable";
 
+import { LoadedAnimation } from "#engine/animation";
 import { RTree, type RTreeEntry, type RTreePredicate, type RTreePublicNode } from "#engine/rtree";
 import { GameObjectPool, type PoolPointer } from "#engine/game-object-pool";
 import { Arenas } from "#engine/game/arena";
@@ -38,7 +39,6 @@ export class World extends Destroyable {
   readonly dynamicInteracts = new RTree();
 
   readonly objects = new GameObjectPool(this);
-  #arenas: Arenas | null = null;
 
   get arenas(): Arenas {
     if (this.#arenas == null) {
@@ -48,6 +48,7 @@ export class World extends Destroyable {
     return this.#arenas;
   }
 
+  #arenas: Arenas | null = null;
   #mounted = false;
 
   constructor(opts: t.WorldOptions) {

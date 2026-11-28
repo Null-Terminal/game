@@ -1,7 +1,9 @@
-import { cache } from "#/utils/decorators/cache";
+import { cache } from "#utils/decorators/cache";
+
 import { EventEmitter, handler } from "#lib/event-emitter";
 
 import { Destroyable } from "#lib/destroyable";
+
 import { GameAudio } from "#engine/game/audio";
 import { GameStatus } from "#engine/game/game-status";
 import { GameSettings } from "#engine/game/settings";
@@ -55,23 +57,21 @@ export class Game<T extends object = object, I extends Disposable | undefined = 
   readonly options: GameOptions;
   readonly status = new GameStatus(this);
 
-  @cache
-  get audio() {
-    return this.#audio = new GameAudio(this);
-  }
-
-  #audio: GameAudio | null = null;
-
-  @cache
-  get sleep() {
-    return new GameSleep(this);
-  }
-
   readonly emitter = new EventEmitter({
     levelLoading: handler<null>(),
     levelLoaded: handler<World>(),
     levelLoadFailed: handler<unknown>()
   });
+
+  @cache
+  get audio() {
+    return this.#audio = new GameAudio(this);
+  }
+
+  @cache
+  get sleep() {
+    return new GameSleep(this);
+  }
 
   @cache
   get events() {
@@ -90,6 +90,7 @@ export class Game<T extends object = object, I extends Disposable | undefined = 
     return this.#world;
   }
 
+  #audio: GameAudio | null = null;
   #world: World | null = null;
   #levelLoader: (() => Promise<World>) | null = null;
 

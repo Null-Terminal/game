@@ -2,10 +2,12 @@ import { beforeAll, expect, it, vi } from "vitest";
 
 import { AnimationDefinition } from "#lib/animation-definition";
 import { EventEmitter, handler } from "#lib/event-emitter";
+
 import { LoadedAnimation } from "#engine/animation";
-import type { RenderCanvas } from "#engine/game";
 import { ColliderObject, CollisionStatus, registerVisitor } from "#engine/game-objects";
 import { runVisitors } from "#engine/game-objects/visitors";
+
+import type { RenderCanvas } from "#engine/game";
 
 beforeAll(async () => {
   await import("#engine/prelude");

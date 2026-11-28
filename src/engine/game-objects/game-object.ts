@@ -1,12 +1,8 @@
-import { EventEmitter, handler } from "#lib/event-emitter";
-import { cache } from "#/utils/decorators/cache";
-import { AnimationPlayback, LoadedAnimation } from "#engine/animation";
+import { cache } from "#utils/decorators/cache";
 
-import type { Game, WorldObject } from "#engine/game";
-import type { Arena } from "#engine/game/arena";
-import type { World } from "#engine/game/world";
-import type { PoolPointer } from "#engine/game-object-pool";
-import type { BBoxTuple } from "#engine/rtree";
+import { EventEmitter, handler } from "#lib/event-emitter";
+
+import { AnimationPlayback, LoadedAnimation } from "#engine/animation";
 import { CollisionStatus } from "#engine/game-objects/collision-status";
 
 import { ifAlive, ifDead, ifSleeping } from "#engine/game-objects/decorators";
@@ -23,6 +19,11 @@ import { runVisitors } from "#engine/game-objects/visitors";
 
 import { registerPositionState } from "#engine/game-objects/game-object/state/position";
 
+import type { Game, WorldObject } from "#engine/game";
+import type { Arena } from "#engine/game/arena";
+import type { World } from "#engine/game/world";
+import type { PoolPointer } from "#engine/game-object-pool";
+import type { BBoxTuple } from "#engine/rtree";
 import type * as go from "#engine/game-objects/game-object/types";
 
 export type * from "#engine/game-objects/game-object/types";
@@ -34,18 +35,8 @@ export { GameObjectSound } from "#engine/game-objects/game-object/sound";
 export type { DebugBounds, DebugPart } from "#engine/game-objects/game-object/debug";
 
 export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectOptions> extends KindedObject {
-  static refs<O extends go.GameObjectOptions>() {
-    return <const E extends go.WithMap<O>>(entries: { [I in keyof E]: go.RefOf<O, E[I]> }): E => entries as E;
-  }
-
   static readonly with: go.WithMap = {};
-
-  readonly refs: go.Refs<(typeof GameObject)["with"]> = {};
-
-  acceptor: GameObject | null = null;
-
   static readonly animations: go.Animations = {};
-  readonly animations = GameObject.animations;
 
   @cache
   static get animationEntries() {
@@ -60,6 +51,14 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     return entries;
   }
 
+  static refs<O extends go.GameObjectOptions>() {
+    return <const E extends go.WithMap<O>>(entries: { [I in keyof E]: go.RefOf<O, E[I]> }): E => entries as E;
+  }
+
+  readonly refs: go.Refs<(typeof GameObject)["with"]> = {};
+
+  acceptor: GameObject | null = null;
+  readonly animations = GameObject.animations;
   readonly animation: EventEmitter<go.AnimationEvents<this["animations"]>> = new EventEmitter({
     ...(this.constructor as typeof GameObject).animationEntries.reduce((map, [name]) => {
       map[name] = handler<string>();

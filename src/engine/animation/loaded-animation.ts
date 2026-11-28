@@ -1,7 +1,9 @@
-import { cache } from "#/utils/decorators/cache";
-import { resolveVisitors } from "#engine/game-objects/visitors";
+import { cache } from "#utils/decorators/cache";
 
 import type { AnimationDefinition } from "#lib/animation-definition";
+
+import { resolveVisitors } from "#engine/game-objects/visitors";
+
 import type { LoadedSound } from "#engine/audio";
 import type { FrameEffects } from "#engine/animation/types";
 
@@ -51,6 +53,8 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     return (scaleX || scaleY || 1) * params.scale;
   }
 
+  readonly #images: Record<string, ImageBitmap> = {};
+
   @cache
   get #maxWidth(): number {
     let maxWidth = 0;
@@ -72,8 +76,6 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
 
     return maxHeight;
   }
-
-  readonly #images: Record<string, ImageBitmap> = {};
 
   constructor(image: ImageBitmap, animation: AnimationDefinition, sounds?: Readonly<S>) {
     this.image = image;

@@ -1,4 +1,5 @@
 import { Destroyable } from "#lib/destroyable";
+
 import type { RGBAColor } from "#engine/rendering/webgl/types";
 
 interface TextEntry {

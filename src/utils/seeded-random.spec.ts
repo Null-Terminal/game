@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SeededRandom } from "#/utils/seeded-random";
+import { SeededRandom } from "#utils/seeded-random";
 
 describe("SeededRandom", () => {
   it("replays the same sequence after reset", () => {

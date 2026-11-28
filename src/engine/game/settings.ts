@@ -1,6 +1,7 @@
+import { cast } from "#utils/cast";
+import { isInRange, isPositive } from "#utils/validators";
+
 import { EventEmitter, handler } from "#lib/event-emitter";
-import { cast } from "#/utils/cast";
-import { isInRange, isPositive } from "#/utils/validators";
 
 import type { BaseGameSettings, SettingsValues } from "#engine/game/settings/types";
 import type { GameStorage } from "#engine/storage";
@@ -32,15 +33,15 @@ export class GameSettings<T extends object = object> {
     return settings;
   }
 
-  #values: SettingsValues<T>;
-  readonly #storage: GameStorage | null;
-  #saving: Promise<void> = Promise.resolve();
-
   readonly emitter = new EventEmitter({
     change: handler<PropertyKey>()
   });
 
   readonly events = this.emitter.events;
+
+  #values: SettingsValues<T>;
+  readonly #storage: GameStorage | null;
+  #saving: Promise<void> = Promise.resolve();
 
   constructor(defaults: T, storage: GameStorage | null = null) {
     this.#values = structuredClone({ ...baseDefaults, ...defaults });

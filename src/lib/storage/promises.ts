@@ -1,4 +1,4 @@
-import { cast } from "#/utils/cast";
+import { cast } from "#utils/cast";
 
 import type { PromiseStore } from "#lib/storage/types";
 

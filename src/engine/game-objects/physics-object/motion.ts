@@ -14,6 +14,14 @@ enum State {
 export class PhysicsObjectMotion extends ServantObject<PhysicsObject> {
   static readonly State = State;
 
+  get kinematic() {
+    return this.#state === State.Kinematic;
+  }
+
+  get solid() {
+    return this.#state === State.Solid;
+  }
+
   #state = State.Solid;
 
   constructor(go: PhysicsObject) {
@@ -34,14 +42,6 @@ export class PhysicsObjectMotion extends ServantObject<PhysicsObject> {
         }
       }
     });
-  }
-
-  get kinematic() {
-    return this.#state === State.Kinematic;
-  }
-
-  get solid() {
-    return this.#state === State.Solid;
   }
 
   toKinematic() {

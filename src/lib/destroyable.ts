@@ -18,10 +18,6 @@ export abstract class Destroyable implements Disposable {
     this.#destroyed = destroyed;
   }
 
-  protected revive() {
-    this.#destroyed = false;
-  }
-
   onDestroy<T extends Cleanup | null | undefined>(cleanup: T): T {
     if (cleanup == null) {
       return cleanup;
@@ -64,5 +60,9 @@ export abstract class Destroyable implements Disposable {
 
   [Symbol.dispose]() {
     this.destroy();
+  }
+
+  protected revive() {
+    this.#destroyed = false;
   }
 }

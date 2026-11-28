@@ -1,4 +1,5 @@
 import type { SoundEffects } from "#lib/animation-definition";
+
 import type { LoadedSoundEffects, SoundEffect, SoundEffectFactory } from "#engine/audio/effects/types";
 
 export type * from "#engine/audio/effects/types";

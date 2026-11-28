@@ -9,15 +9,15 @@ import type { RenderContext } from "#engine/rendering";
 export type * from "#engine/game-objects/game-object/debug/types";
 
 export class GameObjectDebug<T extends GameObject = GameObject> extends ServantObject<T> {
+  get enabled() {
+    const { bounds, label, inspect } = this.go.options.debug ?? {};
+    return Boolean(bounds || label || inspect);
+  }
+
   protected readonly boundsColor: string = "#00FFFF";
 
   constructor(go: T) {
     super(go);
-  }
-
-  get enabled() {
-    const { bounds, label, inspect } = this.go.options.debug ?? {};
-    return Boolean(bounds || label || inspect);
   }
 
   draw(payload: ObjectRenderPayload, bounds?: Readonly<DebugBounds>) {

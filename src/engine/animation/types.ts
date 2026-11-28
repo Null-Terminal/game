@@ -1,4 +1,5 @@
 import type { Animation, AnimationSound } from "#lib/animation-definition";
+
 import type { LoadedSound } from "#engine/audio";
 
 export type AnimationSounds<T extends Animation> =

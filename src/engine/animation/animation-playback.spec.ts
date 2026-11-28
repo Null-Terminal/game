@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { cast } from "#utils/cast";
+
 import { AnimationDefinition, type AnimationOrder } from "#lib/animation-definition";
-import { cast } from "#/utils/cast";
 
 import { AnimationPlayback, LoadedAnimation } from "#engine/animation";
 

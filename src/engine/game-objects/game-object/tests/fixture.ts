@@ -1,11 +1,12 @@
 import { AnimationDefinition } from "#lib/animation-definition";
+
 import { createLoadedSound, getAudioContext, type LoadedSound } from "#engine/audio";
 
 import { LoadedAnimation } from "#engine/animation";
 import { Camera, Game, RenderCanvas, World } from "#engine/game";
+import { GameObject } from "#engine/game-objects";
 
 import type { PoolPointer } from "#engine/game-object-pool";
-import { GameObject } from "#engine/game-objects";
 
 export class Probe extends GameObject {
   override init() {}

@@ -1,6 +1,7 @@
+import { isInRange } from "#utils/validators";
+
 import type { TexturePacker } from "#lib/animation-definition/types";
 import type { Animation, AnimationParameters, SpriteDescriptor, SpriteRegion } from "#lib/animation-definition/types";
-import { isInRange } from "#/utils/validators";
 
 export type * from "#lib/animation-definition/types";
 
@@ -42,11 +43,11 @@ export class AnimationDefinition {
     return { sprites };
   }
 
+  readonly params: Readonly<AnimationParameters>;
+
   get length(): number {
     return this.#sprites.length;
   }
-
-  readonly params: Readonly<AnimationParameters>;
 
   readonly #sprites: readonly SpriteDescriptor[];
 
@@ -81,24 +82,6 @@ export class AnimationDefinition {
     }
   }
 
-  #validateRegion(region: SpriteRegion | undefined, name: string) {
-    if (region == null) {
-      return;
-    }
-
-    const { x, y, width, height } = region;
-
-    const validSize =
-      isInRange(x, 0, Infinity) &&
-      isInRange(y, 0, Infinity) &&
-      Number.isFinite(width) && width > 0 &&
-      Number.isFinite(height) && height > 0;
-
-    if (!validSize || this.#sprites.some((sprite) => x + width > sprite.width || y + height > sprite.height)) {
-      throw new RangeError(`${name} must fit within every sprite frame`);
-    }
-  }
-
   isEmpty() {
     return this.#sprites.length === 0;
   }
@@ -118,5 +101,23 @@ export class AnimationDefinition {
 
   [Symbol.iterator]() {
     return this.#sprites.values();
+  }
+
+  #validateRegion(region: SpriteRegion | undefined, name: string) {
+    if (region == null) {
+      return;
+    }
+
+    const { x, y, width, height } = region;
+
+    const validSize =
+      isInRange(x, 0, Infinity) &&
+      isInRange(y, 0, Infinity) &&
+      Number.isFinite(width) && width > 0 &&
+      Number.isFinite(height) && height > 0;
+
+    if (!validSize || this.#sprites.some((sprite) => x + width > sprite.width || y + height > sprite.height)) {
+      throw new RangeError(`${name} must fit within every sprite frame`);
+    }
   }
 }

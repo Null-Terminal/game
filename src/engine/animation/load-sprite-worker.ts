@@ -1,8 +1,10 @@
 /// <reference lib="webworker" />
 
-import { bakeSprite } from "#engine/animation/bake-sprite";
-import type { SpriteLoadData } from "#engine/animation/types";
 import type { WorkerRequest, WorkerResponse } from "#lib/worker-pool";
+
+import { bakeSprite } from "#engine/animation/bake-sprite";
+
+import type { SpriteLoadData } from "#engine/animation/types";
 
 const scope = self as DedicatedWorkerGlobalScope;
 

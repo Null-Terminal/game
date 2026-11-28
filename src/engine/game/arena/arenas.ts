@@ -1,11 +1,13 @@
-import { Arena } from "#engine/game/arena/arena";
-import { isPositive } from "#/utils/validators";
+import { isPositive } from "#utils/validators";
+
 import { Destroyable } from "#lib/destroyable";
+
+import type { Subscription } from "#lib/event-emitter";
+
+import { Arena } from "#engine/game/arena/arena";
 
 import type { World } from "#engine/game/world";
 import type { ArenasSettings } from "#engine/game";
-import type { Subscription } from "#lib/event-emitter";
-
 import type * as t from "#engine/game/arena/types";
 
 type PendingCommit = {
@@ -52,6 +54,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
 
   readonly refs: t.ArenaRefs<T>;
   readonly options: t.ResolvedArenasOptions;
+  readonly world: World;
 
   get size() {
     let count = 0;
@@ -62,8 +65,6 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
 
     return count;
   }
-
-  readonly world: World;
 
   readonly #settingsSubscription: Subscription;
   #settings: ArenasSettings | null;

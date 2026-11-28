@@ -1,9 +1,12 @@
-import { cache } from "#/utils/decorators/cache";
+import { cache } from "#utils/decorators/cache";
+
 import { EventEmitter, handler } from "#lib/event-emitter";
 
 import { Destroyable } from "#lib/destroyable";
+
 import { RenderCanvasInspector } from "#engine/game/render-canvas/inspector";
 import { Canvas2DStrategy, WebGLStrategy, WebGLUnavailableError } from "#engine/rendering";
+
 import type { RenderContext, RenderStrategy } from "#engine/rendering";
 
 import type { RenderCanvasOptions, RenderPayload } from "#engine/game/render-canvas/types";

@@ -1,4 +1,5 @@
-import { isInRange } from "#/utils/validators";
+import { isInRange } from "#utils/validators";
+
 import { AnimationDefinition, type Animation } from "#lib/animation-definition";
 
 import { loadLoadedSound } from "#engine/audio";

@@ -1,7 +1,8 @@
 import { Destroyable } from "#lib/destroyable";
-import type { CreateParameters, GameObject, StateValue } from "#engine/game-objects";
 
 import { Arena } from "#engine/game/arena";
+
+import type { CreateParameters, GameObject, StateValue } from "#engine/game-objects";
 import type { World } from "#engine/game/world";
 
 import type * as t from "#engine/game-object-pool/types";

@@ -1,13 +1,13 @@
-import { isInRange } from "#/utils/validators";
+import { isInRange } from "#utils/validators";
+
+import type { Subscription } from "#lib/event-emitter";
 
 import { getAudioContext, type LoadedSound } from "#engine/audio";
-import type { SoundEnvelope } from "#engine/audio/effects";
-
 import { ifAlive } from "#engine/game-objects/decorators";
 import { ServantObject } from "#engine/game-objects/servant-object";
 
+import type { SoundEnvelope } from "#engine/audio/effects";
 import type { GameObject } from "#engine/game-objects/game-object";
-import type { Subscription } from "#lib/event-emitter";
 
 type PlayingSource = {
   source: AudioBufferSourceNode;
@@ -17,13 +17,6 @@ type PlayingSource = {
 };
 
 export class GameObjectSound extends ServantObject {
-  readonly #playing = new Map<LoadedSound, PlayingSource | null>();
-  readonly #releasing = new Set<PlayingSource>();
-
-  #volume = 1;
-  #cleanup: (() => void) | null = null;
-  #volumeUpdates: Subscription | null = null;
-
   get volume() {
     return this.#volume;
   }
@@ -41,6 +34,13 @@ export class GameObjectSound extends ServantObject {
       }
     }
   }
+
+  readonly #playing = new Map<LoadedSound, PlayingSource | null>();
+  readonly #releasing = new Set<PlayingSource>();
+
+  #volume = 1;
+  #cleanup: (() => void) | null = null;
+  #volumeUpdates: Subscription | null = null;
 
   constructor(go: GameObject) {
     super(go);

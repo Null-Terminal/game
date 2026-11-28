@@ -1,6 +1,7 @@
 import { expect, test, type JSHandle, type Page } from "@playwright/test";
 
 import { CollisionStatus } from "#engine/game-objects";
+
 import type * as fixture from "#engine/game-objects/physics-object/tests/fixture";
 import type { BBoxTuple } from "#engine/rtree";
 

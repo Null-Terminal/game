@@ -1,4 +1,5 @@
 import type { AudioCategory, SoundEffects } from "#lib/animation-definition";
+
 import { resolveSoundEffects, type LoadedSoundEffects, type SoundBufferEffect } from "#engine/audio/effects";
 
 export type { AudioCategory, SoundEffects } from "#lib/animation-definition";

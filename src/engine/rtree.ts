@@ -2,6 +2,7 @@ import { alias, tuple, usize2 } from "#lib/bindata";
 
 import { RTreeNode } from "#engine/rtree/node";
 import { nanToInfinity } from "#engine/rtree/utils";
+
 import type { BestSearchState, RTreeEntry, RTreePublicNode, RTreePredicate, RTreeScore, RTreeView, Ptr32 } from "#engine/rtree/types";
 
 export type { RTreeEntry, RTreePublicNode, RTreePredicate, RTreeScore };

@@ -1,4 +1,5 @@
 import { Destroyable } from "#lib/destroyable";
+
 import type { World, WorldObject } from "#engine/game/world";
 
 import type { GameObject } from "#engine/game-objects";

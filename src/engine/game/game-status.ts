@@ -17,13 +17,6 @@ export class GameStatus {
   readonly emitter = new EventEmitter({ change: handler<void>() });
   readonly events = this.emitter.events;
 
-  #state: State = State.Playing;
-  #loadingLevel = false;
-
-  constructor(game: Game) {
-    this.game = game;
-  }
-
   get playing() {
     return this.#state === State.Playing;
   }
@@ -46,6 +39,13 @@ export class GameStatus {
 
   get loadingLevel() {
     return this.#loadingLevel;
+  }
+
+  #state: State = State.Playing;
+  #loadingLevel = false;
+
+  constructor(game: Game) {
+    this.game = game;
   }
 
   async runLevelLoad(load: () => Promise<World>): Promise<World> {

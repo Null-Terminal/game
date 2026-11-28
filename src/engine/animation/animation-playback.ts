@@ -3,6 +3,18 @@ import type { LoadedAnimation } from "#engine/animation/loaded-animation";
 export class AnimationPlayback {
   readonly animation: LoadedAnimation;
 
+  get frameIndex(): number {
+    return this.#frameIndex;
+  }
+
+  get sprite() {
+    return this.animation.animation.at(this.#frameIndex)!;
+  }
+
+  get shouldEmitEvent(): boolean {
+    return this.#rendered === 0 || this.sprite.spriteId !== "";
+  }
+
   #frameIndex: number;
   #lastFrameElapsed = 0;
 
@@ -20,18 +32,6 @@ export class AnimationPlayback {
     this.animation = animation;
     this.#frameIndex = sprites.params.order === "random" ? sprites.randomIndex() : 0;
     this.#duration = this.#pickDuration();
-  }
-
-  get frameIndex(): number {
-    return this.#frameIndex;
-  }
-
-  get sprite() {
-    return this.animation.animation.at(this.#frameIndex)!;
-  }
-
-  get shouldEmitEvent(): boolean {
-    return this.#rendered === 0 || this.sprite.spriteId !== "";
   }
 
   advance(elapsed: number) {

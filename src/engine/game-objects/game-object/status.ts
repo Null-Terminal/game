@@ -12,14 +12,14 @@ export class GameObjectStatus extends ServantObject {
 
   readonly events = this.emitter.events;
 
+  get sleeping() {
+    return this.#sleeping;
+  }
+
   #sleeping = false;
 
   constructor(go: GameObject) {
     super(go);
-  }
-
-  get sleeping() {
-    return this.#sleeping;
   }
 
   sleep() {

@@ -1,4 +1,5 @@
-import { isInRange } from "#/utils/validators";
+import { isInRange } from "#utils/validators";
+
 import { Destroyable } from "#lib/destroyable";
 
 import type { Game } from "#engine/game";

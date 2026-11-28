@@ -1,7 +1,9 @@
 import { Destroyable } from "#lib/destroyable";
+
 import { CanvasRasterCache } from "#engine/rendering/webgl/raster-cache";
 import { createWebGLProgram, type Uniforms } from "#engine/rendering/webgl/program";
 import { WebGLTextureCache } from "#engine/rendering/webgl/texture-cache";
+
 import type { ContextState, Matrix, Rect, RGBAColor } from "#engine/rendering/webgl/types";
 
 export class WebGLUnavailableError extends Error {}
@@ -15,6 +17,10 @@ export class WebGLCanvasContext extends Destroyable {
   lineWidth = 1;
   font = "10px sans-serif";
   imageSmoothingEnabled = true;
+
+  get textureStats() {
+    return this.#textures.stats;
+  }
 
   readonly #gl: WebGL2RenderingContext;
   #program!: WebGLProgram;
@@ -40,21 +46,6 @@ export class WebGLCanvasContext extends Destroyable {
   #appliedTransform: Matrix | null = null;
   #appliedSolid: boolean | null = null;
   #appliedClip: Rect | null | undefined = undefined;
-
-  get textureStats() {
-    return this.#textures.stats;
-  }
-
-  readonly #onContextLost = (event: Event) => {
-    event.preventDefault();
-    this.#lost = true;
-    this.#textures.invalidate();
-  };
-
-  readonly #onContextRestored = () => {
-    this.#initialize();
-    this.#lost = false;
-  };
 
   constructor(canvas: HTMLCanvasElement) {
     super();
@@ -223,6 +214,17 @@ export class WebGLCanvasContext extends Destroyable {
   clearTextures() {
     this.#textures.clear();
   }
+
+  readonly #onContextLost = (event: Event) => {
+    event.preventDefault();
+    this.#lost = true;
+    this.#textures.invalidate();
+  };
+
+  readonly #onContextRestored = () => {
+    this.#initialize();
+    this.#lost = false;
+  };
 
   #initialize() {
     const { program, buffer, uniforms } = createWebGLProgram(this.#gl);

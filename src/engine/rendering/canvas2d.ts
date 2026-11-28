@@ -1,4 +1,5 @@
 import { Destroyable } from "#lib/destroyable";
+
 import type { RenderStrategy } from "#engine/rendering/types";
 
 export class Canvas2DStrategy extends Destroyable implements RenderStrategy {

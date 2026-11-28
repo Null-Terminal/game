@@ -1,9 +1,9 @@
 import { Destroyable } from "#lib/destroyable";
 
 export abstract class DomActionHandlers<Parent> extends Destroyable {
-  protected readonly parent: Parent;
-
   readonly attr: string = "action";
+
+  protected readonly parent: Parent;
 
   protected constructor(parent: Parent) {
     super();

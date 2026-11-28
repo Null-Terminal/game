@@ -1,5 +1,6 @@
 import { Camera, Game, RenderCanvas, World } from "#engine/game";
 import { ColliderObject, PhysicsObject } from "#engine/game-objects";
+
 import type { BBoxTuple } from "#engine/rtree";
 
 class Probe extends PhysicsObject {

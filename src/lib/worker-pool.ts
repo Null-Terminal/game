@@ -1,4 +1,5 @@
-import { isPositive } from "#/utils/validators";
+import { isPositive } from "#utils/validators";
+
 import { Destroyable } from "#lib/destroyable";
 
 import type { WorkerClass, WorkerJob, WorkerPoolOptions, WorkerRequest, WorkerResponse, WorkerSlot } from "#lib/worker-pool/types";

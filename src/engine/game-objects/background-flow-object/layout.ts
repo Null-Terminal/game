@@ -1,4 +1,4 @@
-import { SeededRandom } from "#/utils/seeded-random";
+import { SeededRandom } from "#utils/seeded-random";
 
 import type { BackgroundFlowGap, BackgroundFlowOrder } from "#engine/game-objects/background-flow-object/types";
 

@@ -1,7 +1,9 @@
-import { getAudioContext, type AudioCategory } from "#engine/audio";
 import { Destroyable } from "#lib/destroyable";
 
 import type { Subscription } from "#lib/event-emitter";
+
+import { getAudioContext, type AudioCategory } from "#engine/audio";
+
 import type { Game } from "#engine/game";
 
 export class GameAudio extends Destroyable {
