@@ -88,7 +88,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
 
   @cache
   get render(): GameObjectRender {
-    return this.#render = new GameObjectRender(this);
+    return new GameObjectRender(this);
   }
 
   @cache
@@ -146,7 +146,6 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
   #height = 0;
 
   #sound: GameObjectSound | null = null;
-  #render: GameObjectRender | null = null;
   #movement: Movement | null = null;
 
   // Конструктор не инициализирует экземпляр объекта, для этого нужно вызвать create
@@ -168,8 +167,8 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     } finally {
       try {
         this.#sound?.reset();
-        this.#render?.clear();
         this.#movement?.reset();
+        this.render.clear();
         this.animation.off();
         this.status.reset();
 
