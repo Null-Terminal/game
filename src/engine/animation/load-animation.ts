@@ -1,7 +1,7 @@
+import { isInRange } from "#/utils/validators";
 import { AnimationDefinition, type Animation } from "#lib/animation-definition";
 
-import { loadSound } from "#engine/audio";
-import { isInRange } from "#/utils/validators";
+import { loadLoadedSound } from "#engine/audio";
 import { LoadedAnimation } from "#engine/animation/loaded-animation";
 import { loadSprite } from "#engine/animation/load-sprite";
 
@@ -26,13 +26,12 @@ export async function loadAnimation<T extends Animation>(
           throw new RangeError(`Sound "${name}" volume must be between 0 and 1`);
         }
 
-        return [name, {
-          buffer: await loadSound(definition.url),
+        return [name, await loadLoadedSound(definition.url, {
           loop: definition.loop ?? false,
           volume,
           category: definition.category ?? "effects",
-          ...(definition.falloff == null ? {} : { falloff: definition.falloff })
-        }];
+          ...(definition.effects == null ? {} : { effects: definition.effects })
+        })];
       }))
   ]);
 

@@ -700,6 +700,105 @@ test("game audio settings update effect and music buses", async ({ page }) => {
   });
 });
 
+test("sound fades use separate gain envelopes and reset cancels a scheduled stop", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(({ createProbe, createLoadedSound, destroy, getAudioContext }) => {
+    const { object } = createProbe();
+    void object.game.audio;
+    const context = getAudioContext();
+    const createGain = context.createGain.bind(context);
+    const createBufferSource = context.createBufferSource.bind(context);
+    const ramps: { gain: number; value: number; time: number }[] = [];
+    const stops: (number | undefined)[] = [];
+    let gainCount = 0;
+
+    context.createGain = () => {
+      const gain = createGain();
+      const index = gainCount++;
+      const ramp = gain.gain.linearRampToValueAtTime.bind(gain.gain);
+      gain.gain.linearRampToValueAtTime = (value, time) => {
+        ramps.push({ gain: index, value, time });
+        return ramp(value, time);
+      };
+
+      return gain;
+    };
+
+    context.createBufferSource = () => {
+      const source = createBufferSource();
+      const stop = source.stop.bind(source);
+      source.stop = (time) => {
+        stops.push(time);
+        stop(time);
+      };
+
+      return source;
+    };
+
+    try {
+      const sound = createLoadedSound({
+        buffer: context.createBuffer(1, context.sampleRate, context.sampleRate),
+        loop: true,
+        volume: 1,
+        effects: { fadeIn: { durationMs: 80 }, fadeOut: { durationMs: 120 } }
+      });
+
+      const startTime = context.currentTime;
+      object.sound.play(sound);
+      const stopTime = context.currentTime;
+      object.sound.stop(sound);
+      object.sound.reset();
+
+      return {
+        ramps: ramps.map(({ gain, value }) => [gain, value]),
+        fadeInSeconds: ramps[0]!.time - startTime,
+        fadeOutSeconds: ramps[1]!.time - stopTime,
+        scheduledStop: stops[0] === ramps[1]!.time,
+        immediateReset: stops.length === 2 && stops[1] == null
+      };
+    } finally {
+      context.createGain = createGain;
+      context.createBufferSource = createBufferSource;
+      destroy();
+    }
+  });
+
+  expect(result.ramps).toEqual([[1, 1], [2, 0]]);
+  expect(result.fadeInSeconds).toBeCloseTo(0.08, 2);
+  expect(result.fadeOutSeconds).toBeCloseTo(0.12, 2);
+  expect(result.scheduledStop).toBe(true);
+  expect(result.immediateReset).toBe(true);
+});
+
+test("sound buffer effects leave a supplied buffer intact", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(({ createLoadedSound, destroy, getAudioContext }) => {
+    try {
+      const buffer = getAudioContext().createBuffer(1, 8, 8000);
+      const source = buffer.getChannelData(0);
+      source.fill(1);
+      const sound = createLoadedSound({
+        buffer,
+        loop: true,
+        volume: 1,
+        effects: { fadeEdges: { inMs: 0.5, outMs: 0.5 }, fadeOut: { durationMs: 100 } }
+      });
+
+      return {
+        originalEdges: [source[0], source[7]],
+        processedEdges: [sound.buffer.getChannelData(0)[0], sound.buffer.getChannelData(0)[7]],
+        playbackEffects: sound.effects?.length
+      };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ originalEdges: [1, 1], processedEdges: [0, 0], playbackEffects: 1 });
+});
+
 const fixtureUrl = "/src/engine/game-objects/game-object/tests/fixture.ts";
 
 async function createScene(page: Page): Promise<JSHandle<fixture.LifecycleScene>> {

@@ -1,5 +1,7 @@
-import { getAudioContext, type LoadedSound } from "#engine/audio";
 import { isInRange } from "#/utils/validators";
+
+import { getAudioContext, type LoadedSound } from "#engine/audio";
+import type { SoundEnvelope } from "#engine/audio/effects";
 
 import { ifAlive } from "#engine/game-objects/decorators";
 import { ServantObject } from "#engine/game-objects/servant-object";
@@ -7,14 +9,20 @@ import { ServantObject } from "#engine/game-objects/servant-object";
 import type { GameObject } from "#engine/game-objects/game-object";
 import type { Subscription } from "#lib/event-emitter";
 
-type PlayingSource = { source: AudioBufferSourceNode; gain: GainNode };
+type PlayingSource = {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+  dynamicVolume: boolean;
+  envelopes: { effect: SoundEnvelope; gain: GainNode }[];
+};
 
 export class GameObjectSound extends ServantObject {
   readonly #playing = new Map<LoadedSound, PlayingSource | null>();
+  readonly #releasing = new Set<PlayingSource>();
 
   #volume = 1;
   #cleanup: (() => void) | null = null;
-  #falloffUpdates: Subscription | null = null;
+  #volumeUpdates: Subscription | null = null;
 
   get volume() {
     return this.#volume;
@@ -44,19 +52,6 @@ export class GameObjectSound extends ServantObject {
       throw new RangeError(`${this.constructor.name}.play: volume must be between 0 and 1`);
     }
 
-    const { falloff } = sound;
-
-    if (falloff != null) {
-      const { near, far } = falloff;
-
-      const validNear = Number.isFinite(near) && near >= 0;
-      const validFar = Number.isFinite(far) && far > near;
-
-      if (!validNear || !validFar) {
-        throw new RangeError(`${this.constructor.name}.play: falloff must satisfy 0 <= near < far`);
-      }
-    }
-
     this.#ensureSubscribed();
     this.stop(sound);
 
@@ -73,13 +68,13 @@ export class GameObjectSound extends ServantObject {
 
   stop(sound: LoadedSound) {
     const playing = this.#playing.get(sound);
+    this.#playing.delete(sound);
 
     if (playing != null) {
-      this.#stopSource(sound, playing);
+      this.#stopSource(playing, true);
     }
 
-    this.#playing.delete(sound);
-    this.#stopFalloffUpdatesIfIdle();
+    this.#stopVolumeUpdatesIfIdle();
   }
 
   reset() {
@@ -93,6 +88,7 @@ export class GameObjectSound extends ServantObject {
     }
 
     const { go } = this;
+
     const sleep = go.status.events.sleepChange.on(() => this.#syncPlayback());
     const gameStatus = go.game.status.events.change.on(() => this.#syncPlayback());
 
@@ -102,9 +98,15 @@ export class GameObjectSound extends ServantObject {
       sleep.dispose();
       gameStatus.dispose();
 
-      for (const sound of this.#playing.keys()) {
-        this.stop(sound);
+      for (const playing of this.#playing.values()) {
+        if (playing != null) {
+          this.#stopSource(playing);
+        }
       }
+
+      this.#playing.clear();
+      this.#stopReleasing();
+      this.#stopVolumeUpdatesIfIdle();
     };
   }
 
@@ -112,10 +114,17 @@ export class GameObjectSound extends ServantObject {
     const { go } = this;
     const { sleeping } = go.status;
 
+    const paused = sleeping || !go.game.status.active;
+
+    if (paused) {
+      this.#stopReleasing();
+    }
+
     for (const [sound, playing] of this.#playing) {
-      if (sleeping || !go.game.status.active) {
+      if (paused) {
         if (playing != null) {
-          this.#stopSource(sound, playing);
+          this.#playing.set(sound, null);
+          this.#stopSource(playing);
         }
 
         if (!sound.loop) {
@@ -127,7 +136,7 @@ export class GameObjectSound extends ServantObject {
       }
     }
 
-    this.#stopFalloffUpdatesIfIdle();
+    this.#stopVolumeUpdatesIfIdle();
   }
 
   #startSource(sound: LoadedSound) {
@@ -138,29 +147,52 @@ export class GameObjectSound extends ServantObject {
     source.loop = sound.loop;
     source.buffer = sound.buffer;
     source.connect(gain);
-
     gain.gain.value = this.#gainFor(sound);
-    gain.connect(this.go.game.audio.output(sound.category));
 
-    const playing = { source, gain };
+    const now = context.currentTime;
+    const duration = sound.loop ? Infinity : sound.buffer.duration;
+
+    let output = gain;
+    let dynamicVolume = false;
+    const envelopes: PlayingSource["envelopes"] = [];
+
+    const { effects } = sound;
+
+    if (effects != null) {
+      for (const effect of effects) {
+        dynamicVolume ||= effect.volume != null;
+
+        if (effect.envelope != null) {
+          const envelope = context.createGain();
+          effect.envelope.start?.(envelope.gain, now, duration);
+
+          output.connect(envelope);
+          output = envelope;
+
+          envelopes.push({ effect: effect.envelope, gain: envelope });
+        }
+      }
+    }
+
+    output.connect(this.go.game.audio.output(sound.category));
+    const playing = { source, gain, dynamicVolume, envelopes };
 
     source.onended = () => {
-      source.disconnect();
-      gain.disconnect();
+      this.#disconnect(playing);
 
       if (this.#playing.get(sound) === playing) {
         this.#playing.delete(sound);
-        this.#stopFalloffUpdatesIfIdle();
+        this.#stopVolumeUpdatesIfIdle();
       }
     };
 
     this.#playing.set(sound, playing);
-    source.start();
+    source.start(now);
 
-    if (sound.falloff != null) {
-      this.#falloffUpdates ??= this.go.canvas.events.ui.on(() => {
+    if (dynamicVolume) {
+      this.#volumeUpdates ??= this.go.canvas.events.afterRender.on(() => {
         for (const [activeSound, active] of this.#playing) {
-          if (active != null && activeSound.falloff != null) {
+          if (active?.dynamicVolume) {
             active.gain.gain.value = this.#gainFor(activeSound);
           }
         }
@@ -172,51 +204,76 @@ export class GameObjectSound extends ServantObject {
     }
   }
 
-  #stopSource(sound: LoadedSound, { source, gain }: PlayingSource) {
-    this.#playing.set(sound, null);
-    source.stop();
-    source.disconnect();
-    gain.disconnect();
-  }
+  #stopSource(playing: PlayingSource, fade = false) {
+    const { source, envelopes } = playing;
 
-  #gainFor(sound: LoadedSound): number {
-    const volume = sound.volume * this.#volume;
-    const { falloff } = sound;
+    if (fade) {
+      const now = source.context.currentTime;
 
-    if (falloff == null) {
-      return volume;
-    }
+      let stopAt = now;
 
-    const { go } = this;
-    const { camera, canvas } = go.game;
-    const { target } = camera;
-    const listenerX = target == null ? camera.x + canvas.width / 2 : target.x + target.width / 2;
-    const listenerY = target == null ? camera.y + canvas.height / 2 : target.y + target.height / 2;
-    const distance = Math.hypot(go.x + go.width / 2 - listenerX, go.y + go.height / 2 - listenerY);
+      for (const { effect, gain } of envelopes) {
+        stopAt = Math.max(stopAt, effect.stop?.(gain.gain, now) ?? now);
+      }
 
-    if (!Number.isFinite(distance) || distance >= falloff.far) {
-      return 0;
-    }
-
-    if (distance <= falloff.near) {
-      return volume;
-    }
-
-    return volume * (falloff.far - distance) / (falloff.far - falloff.near);
-  }
-
-  #stopFalloffUpdatesIfIdle() {
-    if (this.#falloffUpdates == null) {
-      return;
-    }
-
-    for (const [sound, playing] of this.#playing) {
-      if (playing != null && sound.falloff != null) {
+      if (stopAt > now) {
+        this.#releasing.add(playing);
+        source.stop(stopAt);
         return;
       }
     }
 
-    this.#falloffUpdates.dispose();
-    this.#falloffUpdates = null;
+    source.stop();
+    this.#disconnect(playing);
+  }
+
+  #disconnect(playing: PlayingSource) {
+    const { source, gain, envelopes } = playing;
+
+    this.#releasing.delete(playing);
+
+    source.onended = null;
+    source.disconnect();
+
+    gain.disconnect();
+
+    for (const envelope of envelopes) {
+      envelope.gain.disconnect();
+    }
+  }
+
+  #stopReleasing() {
+    for (const playing of this.#releasing) {
+      this.#stopSource(playing);
+    }
+  }
+
+  #gainFor(sound: LoadedSound): number {
+    const { effects } = sound;
+
+    let volume = sound.volume * this.#volume;
+
+    if (effects != null) {
+      for (const effect of effects) {
+        volume *= effect.volume?.(this.go) ?? 1;
+      }
+    }
+
+    return volume;
+  }
+
+  #stopVolumeUpdatesIfIdle() {
+    if (this.#volumeUpdates == null) {
+      return;
+    }
+
+    for (const playing of this.#playing.values()) {
+      if (playing?.dynamicVolume) {
+        return;
+      }
+    }
+
+    this.#volumeUpdates.dispose();
+    this.#volumeUpdates = null;
   }
 }

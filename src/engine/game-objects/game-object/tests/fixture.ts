@@ -1,5 +1,5 @@
 import { AnimationDefinition } from "#lib/animation-definition";
-import { getAudioContext, type LoadedSound } from "#engine/audio";
+import { createLoadedSound, getAudioContext, type LoadedSound } from "#engine/audio";
 
 import { LoadedAnimation } from "#engine/animation";
 import { Camera, Game, RenderCanvas, World } from "#engine/game";
@@ -86,6 +86,7 @@ export async function createLifecycleScene() {
     pool,
     canvas,
     getAudioContext,
+    createLoadedSound,
     createSoundAnimation(buffer: AudioBuffer) {
       const animation = new AnimationDefinition({
         sprites: [{ x: 0, y: 0, width: 1, height: 1, duration: 100, spriteId: "" }]

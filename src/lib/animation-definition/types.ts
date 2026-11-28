@@ -17,12 +17,8 @@ export interface SpriteDescriptor extends SpriteRegion {
 
 export type AudioCategory = "effects" | "music";
 
-export interface SoundFalloff {
-  // Расстояние до источника в пикселях мира при полной громкости
-  readonly near: number;
-
-  // Расстояние до источника в пикселях мира, после которого звук не слышен
-  readonly far: number;
+export interface SoundEffects {
+  readonly [name: string]: unknown;
 }
 
 export interface AnimationSound {
@@ -30,7 +26,7 @@ export interface AnimationSound {
   loop?: boolean;
   volume?: number;
   category?: AudioCategory;
-  falloff?: SoundFalloff;
+  effects?: SoundEffects;
 }
 
 export interface OptionalAnimationParameters {
