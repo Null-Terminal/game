@@ -271,7 +271,7 @@ export class Sprite extends HTMLElement {
 
     // Получаем данные пикселей
     const imageData = ctx.getImageData(0, 0, width, height);
-    const data = imageData.data;
+    const { data } = imageData;
 
     // Находим границы содержимого
     let top = height;

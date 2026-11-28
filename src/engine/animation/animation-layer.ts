@@ -6,9 +6,11 @@ import type { RenderContext } from "#engine/rendering";
 import type { BBoxTuple } from "#engine/rtree";
 
 export class AnimationLayer {
-  readonly #playback: AnimationPlayback;
   readonly #camera: Readonly<{ x: number; y: number }>;
+
   readonly #effects: FrameEffects;
+  readonly #playback: AnimationPlayback;
+
   readonly #anchorX: SpriteAnchorX;
   readonly #anchorY: SpriteAnchorY;
 

@@ -88,7 +88,7 @@ export class AnimationPreview extends HTMLElement {
     }
 
     let lastFrameTime = 0;
-    let spriteIndex = this.spriteIndex;
+    let { spriteIndex } = this;
 
     cancelAnimationFrame(this.#animationId);
 

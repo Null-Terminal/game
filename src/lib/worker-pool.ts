@@ -146,11 +146,17 @@ export class WorkerPool extends Destroyable {
   }
 
   #createSlot(WorkerClass: WorkerClass): WorkerSlot {
-    const worker = new WorkerClass().worker;
-    const slot: WorkerSlot = { workerClass: WorkerClass, worker, job: null, idleTimer: null };
+    const { worker } = new WorkerClass();
+
+    const slot: WorkerSlot = {
+      workerClass: WorkerClass,
+      worker,
+      job: null,
+      idleTimer: null
+    };
 
     worker.addEventListener("message", ({ data }: MessageEvent<WorkerResponse<unknown>>) => {
-      const job = slot.job;
+      const { job } = slot;
 
       if (job == null || data.id !== job.id) {
         return;

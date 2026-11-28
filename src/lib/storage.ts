@@ -6,10 +6,11 @@ export type { Storage } from "#lib/storage/types";
 
 export class IndexedDBStorage<S extends string> extends Destroyable implements Storage<S> {
   readonly #databaseName: string;
+  #database: Promise<IDBDatabase> | null = null;
+
   readonly #version: number;
   readonly #stores: readonly S[];
 
-  #database: Promise<IDBDatabase> | null = null;
   constructor(databaseName: string, version: number, stores: readonly S[]) {
     super();
 

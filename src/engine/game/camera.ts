@@ -1,5 +1,5 @@
-import { Destroyable } from "#lib/destroyable";
 import { isInRange } from "#/utils/validators";
+import { Destroyable } from "#lib/destroyable";
 
 import type { Game } from "#engine/game";
 import type { PhysicsObject } from "#engine/game-objects";
