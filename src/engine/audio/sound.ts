@@ -4,24 +4,14 @@ import { resolveSoundEffects, type LoadedSoundEffects, type SoundBufferEffect } 
 import type { LoadedSound, LoadedSoundOptions, LoadSoundOptions } from "#engine/audio/types";
 
 const sounds = new Map<string, Promise<AudioBuffer>>();
+const processedSounds = new Map<string, Promise<AudioBuffer>>();
 
 export function createLoadedSound({ buffer, effects, ...options }: LoadedSoundOptions): LoadedSound {
   const resolved = effects == null ? [] : resolveSoundEffects(effects);
   const processors = getBufferEffects(resolved);
 
   if (processors.length > 0) {
-    const copy = new AudioBuffer({
-      length: buffer.length,
-      numberOfChannels: buffer.numberOfChannels,
-      sampleRate: buffer.sampleRate
-    });
-
-    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-      copy.copyToChannel(buffer.getChannelData(channel), channel);
-    }
-
-    applyBufferEffects(copy, processors);
-    buffer = copy;
+    buffer = applyBufferEffects(buffer, processors);
   }
 
   return withSoundEffects({ ...options, buffer }, resolved);
@@ -29,17 +19,13 @@ export function createLoadedSound({ buffer, effects, ...options }: LoadedSoundOp
 
 export async function loadLoadedSound(url: string, { effects, ...options }: LoadSoundOptions): Promise<LoadedSound> {
   const resolved = effects == null ? [] : resolveSoundEffects(effects);
-  const buffer = await loadBuffer(url, getBufferEffects(resolved));
+  const processors = getBufferEffects(resolved);
+  const buffer = await (processors.length === 0 ? loadSound(url) : loadProcessedSound(url, processors));
   return withSoundEffects({ ...options, buffer }, resolved);
 }
 
 export function loadSound(url: string): Promise<AudioBuffer> {
-  return loadBuffer(url, []);
-}
-
-function loadBuffer(url: string, effects: readonly SoundBufferEffect[]): Promise<AudioBuffer> {
-  const key = JSON.stringify([url, ...effects.map(({ cacheKey }) => cacheKey)]);
-  const existing = sounds.get(key);
+  const existing = sounds.get(url);
 
   if (existing != null) {
     return existing;
@@ -50,20 +36,33 @@ function loadBuffer(url: string, effects: readonly SoundBufferEffect[]): Promise
       throw new Error(`Cannot load sound "${url}": HTTP ${response.status}`);
     }
 
-    const buffer = await getAudioContext().decodeAudioData(await response.arrayBuffer());
-
-    applyBufferEffects(buffer, effects);
-    return buffer;
+    return getAudioContext().decodeAudioData(await response.arrayBuffer());
   });
 
-  sounds.set(key, pending);
-  void pending.catch(() => sounds.delete(key));
+  sounds.set(url, pending);
+  void pending.catch(() => sounds.delete(url));
+
+  return pending;
+}
+
+function loadProcessedSound(url: string, effects: readonly SoundBufferEffect[]): Promise<AudioBuffer> {
+  const key = JSON.stringify([url, ...effects.map(({ cacheKey }) => cacheKey)]);
+  const existing = processedSounds.get(key);
+
+  if (existing != null) {
+    return existing;
+  }
+
+  const pending = loadSound(url).then((buffer) => applyBufferEffects(buffer, effects));
+  processedSounds.set(key, pending);
+  void pending.catch(() => processedSounds.delete(key));
 
   return pending;
 }
 
 function getBufferEffects(effects: LoadedSoundEffects): SoundBufferEffect[] {
   const processors: SoundBufferEffect[] = [];
+
   for (const effect of effects) {
     if (effect.buffer != null) {
       processors.push(effect.buffer);
@@ -73,10 +72,22 @@ function getBufferEffects(effects: LoadedSoundEffects): SoundBufferEffect[] {
   return processors;
 }
 
-function applyBufferEffects(buffer: AudioBuffer, effects: readonly SoundBufferEffect[]) {
-  for (const effect of effects) {
-    effect.apply(buffer);
+function applyBufferEffects(buffer: AudioBuffer, effects: readonly SoundBufferEffect[]): AudioBuffer {
+  const copy = new AudioBuffer({
+    length: buffer.length,
+    numberOfChannels: buffer.numberOfChannels,
+    sampleRate: buffer.sampleRate
+  });
+
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    copy.copyToChannel(buffer.getChannelData(channel), channel);
   }
+
+  for (const effect of effects) {
+    effect.apply(copy);
+  }
+
+  return copy;
 }
 
 function withSoundEffects(sound: LoadedSound, effects: LoadedSoundEffects): LoadedSound {

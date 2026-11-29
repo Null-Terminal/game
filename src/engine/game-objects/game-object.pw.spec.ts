@@ -799,6 +799,57 @@ test("sound buffer effects leave a supplied buffer intact", async ({ page }) => 
   expect(result).toEqual({ originalEdges: [1, 1], processedEdges: [0, 0], playbackEffects: 1 });
 });
 
+test("sound buffer variants share a single download and decode", async ({ page }) => {
+  const scene = await createScene(page);
+  let requests = 0;
+
+  await page.route("**/buffer-cache.mp3", (route) => {
+    requests++;
+    return route.fulfill({ body: "sound" });
+  });
+
+  const result = await scene.evaluate(async ({ destroy, getAudioContext, loadLoadedSound, loadSound }) => {
+    const context = getAudioContext();
+    const decode = context.decodeAudioData;
+    let decodes = 0;
+
+    context.decodeAudioData = async () => {
+      decodes++;
+      const buffer = context.createBuffer(1, 8, 8000);
+      buffer.getChannelData(0).fill(1);
+      return buffer;
+    };
+
+    try {
+      const url = "/buffer-cache.mp3";
+      const options = { loop: true, volume: 1 };
+      const fade = { ...options, effects: { fadeEdges: { inMs: 0.5, outMs: 0 } } };
+      const [faded, raw, sameFade, fadeOut] = await Promise.all([
+        loadLoadedSound(url, fade),
+        loadSound(url),
+        loadLoadedSound(url, fade),
+        loadLoadedSound(url, { ...options, effects: { fadeEdges: { inMs: 0, outMs: 0.5 } } })
+      ]);
+
+      const edges = (buffer: AudioBuffer) => [buffer.getChannelData(0)[0], buffer.getChannelData(0)[7]];
+
+      return {
+        decodes,
+        original: edges(raw),
+        fadeIn: edges(faded.buffer),
+        fadeOut: edges(fadeOut.buffer),
+        sharedVariant: faded.buffer === sameFade.buffer
+      };
+    } finally {
+      context.decodeAudioData = decode;
+      destroy();
+    }
+  });
+
+  expect(requests).toBe(1);
+  expect(result).toEqual({ decodes: 1, original: [1, 1], fadeIn: [0, 1], fadeOut: [1, 0], sharedVariant: true });
+});
+
 const fixtureUrl = "/src/engine/game-objects/game-object/tests/fixture.ts";
 
 async function createScene(page: Page): Promise<JSHandle<fixture.LifecycleScene>> {
