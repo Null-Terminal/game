@@ -1,6 +1,7 @@
 import type { SpriteDescriptor } from "#lib/animation-definition";
 
 import { State } from "#sprite-editor/state";
+
 import type { Sprite } from "#sprite-editor/sprite";
 
 export class SpriteHistory extends State<Sprite, SpriteDescriptor> {

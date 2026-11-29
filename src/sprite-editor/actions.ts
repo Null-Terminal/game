@@ -1,11 +1,11 @@
-import { loadText } from "#sprite-editor/loader";
-
 import { AnimationDefinition } from "#lib/animation-definition";
-import type { SpriteEditor } from "#/sprite-editor";
+import { DomActionHandlers } from "#lib/dom-action-handlers";
 
+import { loadText } from "#sprite-editor/loader";
 import { Sprite } from "#sprite-editor/sprite";
 import { mergeSprites } from "#sprite-editor/merge-sprites";
-import { DomActionHandlers } from "#lib/dom-action-handlers";
+
+import type { SpriteEditor } from "#/sprite-editor";
 import type { AnimationParametersForm } from "#sprite-editor/animation-parameters-form";
 
 export class ActionHandlers extends DomActionHandlers<SpriteEditor> {

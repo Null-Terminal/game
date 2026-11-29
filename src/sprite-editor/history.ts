@@ -1,4 +1,5 @@
 import { Destroyable } from "#lib/destroyable";
+
 import type { State, StateEvent } from "#sprite-editor/state";
 import type { SpriteEditor } from "#/sprite-editor";
 
@@ -54,6 +55,12 @@ export class EditorHistory extends Destroyable {
   canRedo() {
     return this.#historyIndex < this.#history.length - 1;
   }
+
+  readonly pushState = (state: Command) => {
+    this.#history = this.#history.slice(0, this.#historyIndex + 1);
+    this.#history.push(state);
+    this.#historyIndex++;
+  };
 
   #initHandlers() {
     this.#initGridObserver();
@@ -131,12 +138,6 @@ export class EditorHistory extends Destroyable {
 
     this.#gridObserver.observe(grid, { childList: true });
   }
-
-  readonly pushState = (state: Command) => {
-    this.#history = this.#history.slice(0, this.#historyIndex + 1);
-    this.#history.push(state);
-    this.#historyIndex++;
-  };
 
   readonly #onStateChange = (e: Event) => {
     this.pushState((e as StateEvent).detail);

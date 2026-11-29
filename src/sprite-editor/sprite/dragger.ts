@@ -1,4 +1,5 @@
 import { Destroyable } from "#lib/destroyable";
+
 import type { Sprite } from "#sprite-editor/sprite";
 
 export interface PointerPosition {

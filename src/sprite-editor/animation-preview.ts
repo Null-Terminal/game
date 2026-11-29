@@ -1,15 +1,17 @@
-import { cache } from "#/utils/decorators/cache";
+import { cache } from "#utils/decorators/cache";
+
 import { mergeSprites } from "#sprite-editor/merge-sprites";
 
 import styles from "#sprite-editor/animation-preview/styles.css?raw";
 import template from "#sprite-editor/animation-preview/template.html?raw";
+import { ActionHandlers } from "#sprite-editor/animation-preview/actions";
 
 import type { SpriteEditor } from "#/sprite-editor";
 import type { Sprite } from "#sprite-editor/sprite";
 
-import { ActionHandlers } from "#sprite-editor/animation-preview/actions";
-
 export class AnimationPreview extends HTMLElement {
+  spriteIndex = 0;
+
   @cache
   get controls() {
     return this.shadowRoot!.getElementById("controls")!;
@@ -31,7 +33,11 @@ export class AnimationPreview extends HTMLElement {
     this.#editor.scale = value;
   }
 
-  spriteIndex = 0;
+  #editor!: SpriteEditor;
+  #actionHandlers!: ActionHandlers;
+
+  #backgroundColor: string | null = null;
+  #animationId = 0;
 
   @cache
   get #ctx() {
@@ -42,12 +48,6 @@ export class AnimationPreview extends HTMLElement {
   get #player(): HTMLCanvasElement {
     return this.shadowRoot!.getElementById("player") as HTMLCanvasElement;
   }
-
-  #editor!: SpriteEditor;
-  #actionHandlers!: ActionHandlers;
-
-  #backgroundColor: string | null = null;
-  #animationId = 0;
 
   constructor() {
     super();

@@ -1,6 +1,6 @@
-import { SpriteEditor } from "#/sprite-editor";
 import { AnimationDefinition } from "#lib/animation-definition";
 
+import { SpriteEditor } from "#/sprite-editor";
 import { AnimationParametersForm } from "#sprite-editor/animation-parameters-form";
 
 export function getEditorScene() {
