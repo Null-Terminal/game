@@ -6,22 +6,22 @@ import type { Storage } from "#lib/storage/types";
 export type { Storage } from "#lib/storage/types";
 
 export class IndexedDBStorage<S extends string> extends Destroyable implements Storage<S> {
-  readonly #databaseName: string;
-  #database: Promise<IDBDatabase> | null = null;
+  readonly #dbName: string;
+  readonly #dbVersion: number;
+  readonly #storeNames: readonly S[];
 
-  readonly #version: number;
-  readonly #stores: readonly S[];
+  #dbPromise: Promise<IDBDatabase> | null = null;
 
   constructor(databaseName: string, version: number, stores: readonly S[]) {
     super();
 
-    this.#databaseName = databaseName;
-    this.#version = version;
-    this.#stores = stores;
+    this.#dbName = databaseName;
+    this.#dbVersion = version;
+    this.#storeNames = stores;
 
     this.onDestroy(() => {
-      const pending = this.#database;
-      this.#database = null;
+      const pending = this.#dbPromise;
+      this.#dbPromise = null;
 
       if (pending != null) {
         void pending.then((database) => database.close(), () => {});
@@ -76,16 +76,16 @@ export class IndexedDBStorage<S extends string> extends Destroyable implements S
   }
 
   #open(): Promise<IDBDatabase> {
-    if (this.#database != null) {
-      return this.#database;
+    if (this.#dbPromise != null) {
+      return this.#dbPromise;
     }
 
-    const request = indexedDB.open(this.#databaseName, this.#version);
+    const request = indexedDB.open(this.#dbName, this.#dbVersion);
 
     request.addEventListener("upgradeneeded", () => {
       const database = request.result;
 
-      for (const store of this.#stores) {
+      for (const store of this.#storeNames) {
         if (!database.objectStoreNames.contains(store)) {
           database.createObjectStore(store);
         }
@@ -93,20 +93,20 @@ export class IndexedDBStorage<S extends string> extends Destroyable implements S
     });
 
     const pending = requestPromise(request);
-    this.#database = pending;
+    this.#dbPromise = pending;
 
     void pending.then((database) => {
       database.addEventListener("versionchange", () => {
         database.close();
 
-        if (this.#database === pending) {
-          this.#database = null;
+        if (this.#dbPromise === pending) {
+          this.#dbPromise = null;
         }
       });
 
     }, () => {
-      if (this.#database === pending) {
-        this.#database = null;
+      if (this.#dbPromise === pending) {
+        this.#dbPromise = null;
       }
     });
 
