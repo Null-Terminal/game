@@ -3,34 +3,25 @@ export interface Animation {
   params?: RawAnimationParameters | undefined;
 }
 
-export interface SpriteRegion {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+export interface RawAnimationParameters extends Omit<Partial<DefaultAnimationParameters>, "order">, OptionalAnimationParameters {
+  order?: string;
 }
 
-export interface SpriteDescriptor extends SpriteRegion {
-  duration: number;
-  spriteId: string;
-}
+export interface AnimationParameters extends DefaultAnimationParameters, OptionalAnimationParameters {}
 
-export type AudioCategory = "effects" | "music";
+export interface DefaultAnimationParameters {
+  // Множители скорости воспроизведения и размера кадра
+  speed: number;
+  scale: number;
 
-export interface SoundEffects {
-  readonly [name: string]: unknown;
-}
+  // Прозрачность кадра от 0 до 1
+  opacity: number;
 
-export interface AnimationSound {
-  url: string;
-  loop?: boolean;
-  volume?: number;
-  category?: AudioCategory;
-  effects?: SoundEffects;
-}
+  // Кадр, с которого анимация повторяется после завершения
+  loopFrom: number;
 
-export interface AnimationVisitors {
-  [name: string]: unknown;
+  // Порядок воспроизведения кадров
+  order: AnimationOrder;
 }
 
 export interface OptionalAnimationParameters {
@@ -57,26 +48,35 @@ export interface OptionalAnimationParameters {
 
 export type AnimationOrder = "forward" | "ping-pong" | "random";
 
-export interface DefaultAnimationParameters {
-  // Множители скорости воспроизведения и размера кадра
-  speed: number;
-  scale: number;
-
-  // Прозрачность кадра от 0 до 1
-  opacity: number;
-
-  // Кадр, с которого анимация повторяется после завершения
-  loopFrom: number;
-
-  // Порядок воспроизведения кадров
-  order: AnimationOrder;
+export interface SpriteDescriptor extends SpriteRegion {
+  duration: number;
+  spriteId: string;
 }
 
-export interface RawAnimationParameters extends Omit<Partial<DefaultAnimationParameters>, "order">, OptionalAnimationParameters {
-  order?: string;
+export interface SpriteRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
-export interface AnimationParameters extends DefaultAnimationParameters, OptionalAnimationParameters {}
+export interface AnimationSound {
+  url: string;
+  loop?: boolean;
+  volume?: number;
+  category?: AudioCategory;
+  effects?: SoundEffects;
+}
+
+export type AudioCategory = "effects" | "music";
+
+export interface SoundEffects {
+  readonly [name: string]: unknown;
+}
+
+export interface AnimationVisitors {
+  [name: string]: unknown;
+}
 
 export interface TexturePacker {
   frames: Record<string, {
