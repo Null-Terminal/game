@@ -6,6 +6,7 @@ import { resolveVisitors } from "#engine/game-objects/visitors";
 
 import type { LoadedSound } from "#engine/audio";
 import type { FrameEffects } from "#engine/animation/types";
+import type { BBoxTuple } from "#engine/rtree";
 
 const MAX_REPEAT_PATTERN_SIZE = 1024;
 
@@ -82,6 +83,29 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     this.animation = animation;
     this.sounds = sounds ?? ({} as S);
     this.visitors = resolveVisitors(this);
+  }
+
+  getCollisionBounds(bbox: BBoxTuple, effectScale = 1): BBoxTuple {
+    const bounds = this.collisionBounds;
+
+    if (bounds == null) {
+      return bbox;
+    }
+
+    const { x, y, width, height } = bounds;
+
+    const scale = this.scale * effectScale;
+    const spriteWidth = this.maxWidth * effectScale;
+    const spriteHeight = this.maxHeight * effectScale;
+
+    const [left, bottom, right, top] = bbox;
+
+    return [
+      left + x * scale,
+      bottom + (spriteHeight - (y + height) * scale),
+      right - (spriteWidth - (x + width) * scale),
+      top - y * scale
+    ];
   }
 
   getSpriteFrame(index: number, effects: FrameEffects = {}): ImageBitmap {

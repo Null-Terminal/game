@@ -42,20 +42,7 @@ export class AnimationLayer {
     const left = x - this.#anchorOffset(this.#anchorX, "right", width);
     const bottom = y - this.#anchorOffset(this.#anchorY, "top", height);
 
-    const bounds = animation.collisionBounds;
-
-    if (bounds == null) {
-      return [left, bottom, left + width, bottom + height];
-    }
-
-    const scale = animation.scale * effectScale;
-
-    return [
-      left + bounds.x * scale,
-      bottom + height - (bounds.y + bounds.height) * scale,
-      left + (bounds.x + bounds.width) * scale,
-      bottom + height - bounds.y * scale
-    ];
+    return animation.getCollisionBounds([left, bottom, left + width, bottom + height], effectScale);
   }
 
   draw(ctx: RenderContext, x: number, y: number) {
