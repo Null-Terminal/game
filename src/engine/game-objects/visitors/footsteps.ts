@@ -25,11 +25,16 @@ export function footsteps(animation: VisitorAnimation): GameObjectVisitor | null
   }
 
   const { sounds } = animation;
+  const stepSound = step == null ? undefined : resolveSound(step.sound);
+
+  if (step != null && !stepSound?.loop) {
+    throw new Error(`Footsteps step sound "${step.sound}" must be looped`);
+  }
 
   const opts: FootstepsVisitorOptions = {
     priority,
     landing: landing == null ? undefined : { sound: resolveSound(landing.sound), minSpeed },
-    step: step == null ? undefined : resolveSound(step.sound)
+    step: stepSound
   };
 
   return (_owner, go, status, impactSpeed) =>

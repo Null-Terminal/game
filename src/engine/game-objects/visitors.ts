@@ -25,6 +25,12 @@ export function resolveVisitors(animation: VisitorAnimation): GameObjectVisitors
     return [];
   }
 
+  for (const name of Object.keys(settings)) {
+    if (!factories.has(name)) {
+      throw new Error(`Unknown visitor "${name}"`);
+    }
+  }
+
   const visitors: GameObjectVisitor[] = [];
 
   for (const [name, factory] of factories) {

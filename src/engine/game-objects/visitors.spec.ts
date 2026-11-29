@@ -20,7 +20,7 @@ it("uses registered visitor factories for matching animations loaded afterward",
   });
 
   const image = {} as ImageBitmap;
-  const beforeRegistration = new LoadedAnimation(image, definition);
+  expect(() => new LoadedAnimation(image, definition)).toThrow('Unknown visitor "testContact"');
   const visit = vi.fn();
   const factory = vi.fn(() => visit);
   const unusedFactory = vi.fn(() => null);
@@ -33,7 +33,6 @@ it("uses registered visitor factories for matching animations loaded afterward",
   const visitor = new ColliderObject();
   runVisitors(animation.visitors, owner, visitor, CollisionStatus.BottomCollision, 240);
 
-  expect(beforeRegistration.visitors).toEqual([]);
   expect(factory).toHaveBeenCalledExactlyOnceWith(animation);
   expect(unusedFactory).not.toHaveBeenCalled();
   expect(visit).toHaveBeenCalledExactlyOnceWith(owner, visitor, CollisionStatus.BottomCollision, 240);
@@ -41,6 +40,18 @@ it("uses registered visitor factories for matching animations loaded afterward",
 
 it("rejects attempts to replace a built-in visitor", () => {
   expect(() => registerVisitor("footsteps", () => null)).toThrow('Visitor "footsteps" is already registered');
+});
+
+it("rejects a one-shot sound configured as a step loop", () => {
+  const definition = new AnimationDefinition({
+    params: { visitors: { footsteps: { step: { sound: "step" } } } },
+    sprites: []
+  });
+
+  const sounds = { step: { buffer: {} as AudioBuffer, loop: false, volume: 1 } };
+
+  expect(() => new LoadedAnimation({} as ImageBitmap, definition, sounds))
+    .toThrow('Footsteps step sound "step" must be looped');
 });
 
 it.each([
