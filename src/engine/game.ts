@@ -5,7 +5,7 @@ import { EventEmitter, handler } from "#lib/event-emitter";
 import { Destroyable } from "#lib/destroyable";
 
 import { GameAudio } from "#engine/game/audio";
-import { GameStatus } from "#engine/game/game-status";
+import { GameStatus } from "#engine/game/status";
 import { GameSettings } from "#engine/game/settings";
 import { GameSleep } from "#engine/game/sleep";
 
