@@ -18,7 +18,7 @@ export class Movement extends ServantObject {
     super(go);
 
     go.state.add("movement", {
-      save: () => this.#save(),
+      save: this.#save,
 
       validate: (value): value is t.MovementSnapshot | null =>
         value === null || this.#isSnapshot(value),
@@ -198,9 +198,9 @@ export class Movement extends ServantObject {
     });
   }
 
-  #save(): t.MovementSnapshot | null {
+  readonly #save = (): t.MovementSnapshot | null => {
     return this.#progress == null ? null : { ...this.#progress };
-  }
+  };
 
   #isSnapshot(snapshot: unknown): snapshot is t.MovementSnapshot {
     const progress = this.#progress;

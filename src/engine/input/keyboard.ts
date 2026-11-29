@@ -20,8 +20,8 @@ export class KeyboardInput extends Destroyable {
 
     const listenerOptions = { signal: this.abortSignal };
 
-    window.addEventListener("keydown", (event) => this.#onKeyDown(event), listenerOptions);
-    window.addEventListener("keyup", (event) => this.#onKeyUp(event), listenerOptions);
+    window.addEventListener("keydown", this.#onKeyDown, listenerOptions);
+    window.addEventListener("keyup", this.#onKeyUp, listenerOptions);
 
     this.onDestroy(() => {
       this.clear();
@@ -38,7 +38,7 @@ export class KeyboardInput extends Destroyable {
     this.#pressed.clear();
   }
 
-  #onKeyDown(event: KeyboardEvent) {
+  readonly #onKeyDown = (event: KeyboardEvent) => {
     const key = event.code;
 
     if (!this.#keys.has(key)) {
@@ -47,13 +47,13 @@ export class KeyboardInput extends Destroyable {
 
     this.#pressed.add(key);
     this.events.change.emit({ key, pressed: true, event });
-  }
+  };
 
-  #onKeyUp(event: KeyboardEvent) {
+  readonly #onKeyUp = (event: KeyboardEvent) => {
     const key = event.code;
 
     if (this.#pressed.delete(key)) {
       this.events.change.emit({ key, pressed: false, event });
     }
-  }
+  };
 }

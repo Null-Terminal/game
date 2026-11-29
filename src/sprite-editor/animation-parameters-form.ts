@@ -107,7 +107,7 @@ export class AnimationParametersForm {
     form.querySelector("details")!.open = hasAdvancedSettings;
   }
 
-  #input(name: string) {
+  readonly #input = (name: string) => {
     const element = this.#form.elements.namedItem(name);
 
     if (!(element instanceof HTMLInputElement)) {
@@ -115,7 +115,7 @@ export class AnimationParametersForm {
     }
 
     return element;
-  }
+  };
 
   #optionalNumber(name: string) {
     const element = this.#input(name);
@@ -124,7 +124,7 @@ export class AnimationParametersForm {
 
   #readRegion(prefix: string, label: string) {
     const names = ["X", "Y", "Width", "Height"].map((name) => `${prefix}${name}`);
-    const fields = names.map((name) => this.#input(name));
+    const fields = names.map(this.#input);
     const filled = fields.filter((field) => field.value !== "");
 
     for (const field of fields) {

@@ -105,7 +105,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
       }
     });
 
-    this.onDestroy(() => this.#cleanup());
+    this.onDestroy(this.#cleanup);
   }
 
   [Symbol.iterator](): IterableIterator<Arena> {
@@ -228,7 +228,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     }
   }
 
-  #cleanup() {
+  readonly #cleanup = () => {
     this.#settingsSubscription.dispose();
     cancelAnimationFrame(this.#fallbackFrame);
 
@@ -262,7 +262,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     if (errors.length > 1) {
       throw new AggregateError(errors, `${this.constructor.name}.destroy: arenas failed to unload`);
     }
-  }
+  };
 
   async #loadByRef(ref: t.ArenaRef, snapshot?: t.ArenaSnapshot): Promise<Arena> {
     const current = this.#byRef.get(ref);

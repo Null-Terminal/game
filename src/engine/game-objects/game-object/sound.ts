@@ -89,8 +89,8 @@ export class GameObjectSound extends ServantObject {
 
     const { go } = this;
 
-    const sleep = go.status.events.sleepChange.on(() => this.#syncPlayback());
-    const gameStatus = go.game.status.events.change.on(() => this.#syncPlayback());
+    const sleep = go.status.events.sleepChange.on(this.#syncPlayback);
+    const gameStatus = go.game.status.events.change.on(this.#syncPlayback);
 
     this.#cleanup = () => {
       this.#cleanup = null;
@@ -110,7 +110,7 @@ export class GameObjectSound extends ServantObject {
     };
   }
 
-  #syncPlayback() {
+  readonly #syncPlayback = () => {
     const { go } = this;
     const { sleeping } = go.status;
 
@@ -137,7 +137,7 @@ export class GameObjectSound extends ServantObject {
     }
 
     this.#stopVolumeUpdatesIfIdle();
-  }
+  };
 
   #startSource(sound: LoadedSound) {
     const context = getAudioContext();

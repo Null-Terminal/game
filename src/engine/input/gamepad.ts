@@ -112,7 +112,7 @@ export class GamepadInput extends Destroyable {
     super();
 
     this.#keys = [...keys];
-    this.#tickId = requestAnimationFrame(() => this.#tick());
+    this.#tickId = requestAnimationFrame(this.#tick);
 
     this.onDestroy(() => {
       cancelAnimationFrame(this.#tickId);
@@ -203,8 +203,8 @@ export class GamepadInput extends Destroyable {
     return value * binding.direction >= (binding.threshold ?? 0.25);
   }
 
-  #tick() {
+  readonly #tick = () => {
     this.#poll();
-    this.#tickId = requestAnimationFrame(() => this.#tick());
-  }
+    this.#tickId = requestAnimationFrame(this.#tick);
+  };
 }
