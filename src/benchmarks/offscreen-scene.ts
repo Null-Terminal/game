@@ -21,11 +21,11 @@ class BenchmarkTarget extends GameObject {
 }
 
 class BenchmarkDynamicObject extends GameObject {
-  init() {}
-
   override get redrawEvent() {
     return this.canvas.events.scene;
   }
+
+  init() {}
 
   protected override bindFlush() {
     this.world.addToWorld(this, this.world.dynamics);

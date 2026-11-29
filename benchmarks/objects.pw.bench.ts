@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+
 import type { JSHandle } from "@playwright/test";
 
-import type * as scene from "../src/benchmarks/object-count-scene";
 import { cpuRate, median, saveReport } from "./report";
+
+import type * as scene from "../src/benchmarks/object-count-scene";
 
 type ObjectScene = Awaited<ReturnType<typeof scene.createObjectCountScene>>;
 

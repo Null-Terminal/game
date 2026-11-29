@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+
 import type { JSHandle } from "@playwright/test";
 
-import type * as scene from "../src/benchmarks/offscreen-scene";
 import { cpuRate, median, saveReport } from "./report";
+
+import type * as scene from "../src/benchmarks/offscreen-scene";
 
 type OffscreenScene = Awaited<ReturnType<typeof scene.createOffscreenScene>>;
 type OffscreenSample = Awaited<ReturnType<OffscreenScene["runSample"]>>;

@@ -1,5 +1,6 @@
 import { Camera, Game, RenderCanvas, World } from "#engine/game";
 import { ColliderObject, GameObject } from "#engine/game-objects";
+
 import type { BBoxTuple } from "#engine/rtree";
 
 export const COLLIDER_API_VERSION = "collider-switch-v1";

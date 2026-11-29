@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import type * as rtreeScene from "../src/benchmarks/rtree-scene";
 import { cpuRate, saveReport } from "./report";
+
+import type * as rtreeScene from "../src/benchmarks/rtree-scene";
 
 // Запуск: npm run bench:rtree
 test("insert, search, and remove R-tree entries", async ({ page }, testInfo) => {

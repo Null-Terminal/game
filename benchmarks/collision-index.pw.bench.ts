@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import type * as collisionScene from "../src/benchmarks/collision-index-scene";
 import { cpuRate, saveReport } from "./report";
+
+import type * as collisionScene from "../src/benchmarks/collision-index-scene";
 
 test("rebuild all dynamic collisions or retain stationary entries", async ({ page }, testInfo) => {
   test.setTimeout(120_000);

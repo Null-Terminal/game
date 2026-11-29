@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import type * as colliderScene from "../src/benchmarks/collider-api-scene";
 import { cpuRate, saveReport } from "./report";
+
+import type * as colliderScene from "../src/benchmarks/collider-api-scene";
 
 test("per-frame collision rebuild versus stationary collider switching", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
