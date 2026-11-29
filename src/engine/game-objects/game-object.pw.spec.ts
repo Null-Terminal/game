@@ -25,6 +25,21 @@ test("reusing an object resets its position and size", async ({ page }) => {
   expect(result).toEqual({ reused: true, geometry: [0, 0, 0, 0] });
 });
 
+test("an accept factory returning null skips the child", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const refs = await scene.evaluate(({ createProbe, destroy }) => {
+    try {
+      const { object } = createProbe({ accept: { skipped: () => null } });
+      return Object.keys(object.refs);
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(refs).toEqual([]);
+});
+
 test("pool reuse starts a fresh destruction lifecycle", async ({ page }) => {
   const scene = await createScene(page);
 

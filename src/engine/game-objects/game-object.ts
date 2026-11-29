@@ -52,7 +52,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
   }
 
   static refs<O extends go.GameObjectOptions>() {
-    return <const E extends go.WithMap<O>>(entries: { [I in keyof E]: go.RefOf<O, E[I]> }): E => entries as E;
+    return <const E extends go.WithMap<O>>(entries: E & { [I in keyof E]: go.RefOf<O, E[I]> }): E => entries;
   }
 
   readonly refs: go.Refs<(typeof GameObject)["with"]> = {};
@@ -434,7 +434,13 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     const withMap = (this.constructor as typeof GameObject).with as go.WithMap<T>;
 
     for (const [name, entry] of Object.entries(withMap)) {
-      const [go, childOptions] = typeof entry === "function" ? entry(this.options) : entry;
+      const child = typeof entry === "function" ? entry(this.options) : entry;
+
+      if (child == null) {
+        continue;
+      }
+
+      const [go, childOptions] = child;
       const resolvedOptions = this.createRefOptions(childOptions);
 
       if (childOptions != null) {
@@ -461,7 +467,13 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
       const acceptMap = this.options.accept as go.WithMap<T>;
 
       for (const [name, entry] of Object.entries(acceptMap)) {
-        const [go, childOptions] = typeof entry === "function" ? entry(this.options) : entry;
+        const child = typeof entry === "function" ? entry(this.options) : entry;
+
+        if (child == null) {
+          continue;
+        }
+
+        const [go, childOptions] = child;
         this.#createRef(name, go, { ...childOptions, acceptor: this }, "accept");
       }
     }

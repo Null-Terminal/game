@@ -84,24 +84,31 @@ export type CreateParameters<T extends AbstractGameObjectCtor = typeof GameObjec
 export type CreateOptionsOf<C extends AbstractGameObjectCtor> =
   NonNullable<CreateParameters<C>[2]>;
 
+type ChildOptions = Tb.IntersectionOf<GameObjectOptions>;
+
 export type WithEntry = readonly [
   KindedGameObjectCtor<typeof GameObject>,
-  (Tb.IntersectionOf<GameObjectOptions> & Record<string, unknown>)?
+
+  // Именованные интерфейсы и объектные литералы с дополнительными опциями
+  (ChildOptions | (ChildOptions & Record<string, unknown>))?
 ];
 
-export type WithMap<T = never> = Record<string, WithEntry | ((opts: T) => WithEntry)>;
+export type WithMap<T = never> = Record<string, WithEntry | ((opts: T) => WithEntry | null)>;
 
 type ResolveWith<T> = T extends (...args: never[]) => infer R ? R : T;
 
+type WithInstance<T> = T extends readonly [infer C extends AbstractGameObjectCtor, ...any]
+  ? InstanceType<C>
+  : never;
+
 export type Refs<T extends WithMap> = {
-  [K in keyof T]?: ResolveWith<T[K]> extends readonly [infer C extends AbstractGameObjectCtor, ...any]
-    ? InstanceType<C> | null
-    : never;
+  [K in keyof T]?: WithInstance<ResolveWith<T[K]>> | null;
 };
 
-export type RefOf<O, E> =
-  E extends ((opts: O) => infer _ extends readonly [infer C extends KindedGameObjectCtor<typeof GameObject>, ...any])
-    ? (opts: O) => readonly [C, CreateOptionsOf<C>?]
-    : E extends (readonly [infer C extends KindedGameObjectCtor<typeof GameObject>, ...any])
-      ? readonly [C, CreateOptionsOf<C>?]
-      : E;
+type TypedWithEntry<E> = E extends readonly [infer C extends KindedGameObjectCtor<typeof GameObject>, ...any]
+  ? readonly [C, CreateOptionsOf<C>?]
+  : E;
+
+export type RefOf<O, E> = E extends (opts: O) => infer R
+  ? (opts: O) => TypedWithEntry<R>
+  : TypedWithEntry<E>;
