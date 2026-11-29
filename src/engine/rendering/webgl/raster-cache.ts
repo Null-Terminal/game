@@ -94,5 +94,4 @@ export class CanvasRasterCache extends Destroyable {
 
     return entry;
   }
-
 }

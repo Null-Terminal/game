@@ -16,5 +16,4 @@ export class Canvas2DStrategy extends Destroyable implements RenderStrategy {
 
     this.context = context;
   }
-
 }
