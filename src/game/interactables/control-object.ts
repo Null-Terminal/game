@@ -1,9 +1,10 @@
+import { InteractObject } from "#engine/game-objects";
+
 import type { LoadedAnimation } from "#engine/animation";
 import type { Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
 
 import type { StateValue } from "#engine/game-objects";
-import { InteractObject, ifAlive } from "#engine/game-objects";
 import type { DefaultGameObjectOptions, GameObject, GameObjectOptions } from "#engine/game-objects";
 
 import { controlKinds } from "#game/interactables/control-object/kinds";
@@ -20,6 +21,10 @@ export type ControlOptions = GameObjectOptions<DefaultGameObjectOptions & {
 export class ControlObject extends InteractObject<ControlOptions> {
   static readonly kinds = controlKinds;
 
+  get active(): boolean {
+    return this.#active;
+  }
+
   #active = false;
 
   constructor() {
@@ -28,7 +33,7 @@ export class ControlObject extends InteractObject<ControlOptions> {
     this.state.add("active", {
       save: () => this.active,
       validate: (value): value is boolean => typeof value === "boolean",
-      restore: (value) => this.#restoreActivation(value)
+      restore: this.#restoreActivation
     });
   }
 
@@ -43,10 +48,6 @@ export class ControlObject extends InteractObject<ControlOptions> {
     }, snapshot);
   }
 
-  get active(): boolean {
-    return this.#active;
-  }
-
   override destroy() {
     if (this.destroyed) {
       return;
@@ -56,8 +57,7 @@ export class ControlObject extends InteractObject<ControlOptions> {
     super.destroy();
   }
 
-  @ifAlive
-  override visit(go: GameObject) {
+  protected override onVisit(go: GameObject) {
     if (!(go instanceof PersonObject)) {
       return;
     }
@@ -68,23 +68,33 @@ export class ControlObject extends InteractObject<ControlOptions> {
 
     const { showActivate, showDeactivate } = this.options;
 
+    let interaction: LoadedAnimation | undefined;
+
     if (this.#active && showDeactivate != null) {
       this.play(showDeactivate);
       this.#active = false;
+      interaction = showDeactivate;
 
     } else if (showActivate != null) {
       this.play(showActivate);
       this.#active = showDeactivate != null;
+      interaction = showActivate;
+    }
+
+    const pressSound = interaction?.sounds["press"];
+
+    if (pressSound != null) {
+      this.sound.play(pressSound);
     }
 
     this.acceptor?.visit(this);
   }
 
-  #restoreActivation(active: boolean) {
+  readonly #restoreActivation = (active: boolean) => {
     this.#active = active;
 
     if (active && this.options.showActivate != null) {
       this.play(this.options.showActivate);
     }
-  }
+  };
 }

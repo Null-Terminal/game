@@ -1,4 +1,4 @@
-import { foldDeps } from "#/utils/fold-deps";
+import { foldDeps } from "#utils/fold-deps";
 
 const _ = await foldDeps({
   accessButton: import("#game/sprites/interactables/button-access"),

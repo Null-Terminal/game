@@ -46,7 +46,7 @@ test("a button without a deactivate animation does not latch active", async ({ p
     button.visit(player);
 
     const showingPress = button.nowPlaying === button.options.showActivate;
-    const active = button.active;
+    const { active } = button;
 
     destroy();
 
@@ -63,7 +63,7 @@ test("a terminal restores its active state with its arena", async ({ page }) => 
   const scene = await createInteractionScene(page);
 
   const result = await scene.evaluate(async ({ game, player, ControlObject, destroy }) => {
-    const world = game.world;
+    const { world } = game;
     const arena = await world.arenas.loadArena(() => ({
       objects: [[ControlObject, { kind: "aiTerminal", stateKey: "test-terminal", x: 400, y: 100 }]]
     }));
@@ -102,4 +102,32 @@ test("a terminal restores its active state with its arena", async ({ page }) => 
   expect(result.savedActive).toMatchObject({ destroyed: false, state: { active: true } });
   expect(result.active).toBe(true);
   expect(result.animationRestored).toBe(true);
+});
+
+test("a terminal beeps only when used", async ({ page }) => {
+  const scene = await createInteractionScene(page);
+
+  const result = await scene.evaluate(({ player, createControl, destroy }) => {
+    const terminal = createControl("aiTerminal");
+    let plays = 0;
+
+    terminal.sound.play = () => { plays++; };
+
+    terminal.state.restore({ active: true });
+    const afterRestore = plays;
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE" }));
+    terminal.visit(player);
+    terminal.visit(player);
+    const afterFirstPress = plays;
+
+    window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyE" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE" }));
+    terminal.visit(player);
+
+    destroy();
+    return { afterRestore, afterFirstPress, afterSecondPress: plays };
+  });
+
+  expect(result).toEqual({ afterRestore: 0, afterFirstPress: 1, afterSecondPress: 2 });
 });

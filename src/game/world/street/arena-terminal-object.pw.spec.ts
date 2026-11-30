@@ -7,7 +7,7 @@ test("the terminal loads and unloads its arena when used", async ({ page }) => {
 
   const result = await scene.evaluate(async ({ game, player, createArenaTerminal, destroy }) => {
     const terminal = createArenaTerminal();
-    const world = game.world;
+    const { world } = game;
 
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE" }));
     terminal.visit(player);
@@ -53,7 +53,7 @@ test("collected fuel stays gone when the terminal restores its arena", async ({ 
 
   const result = await scene.evaluate(async ({ game, player, PickupObject, createArenaTerminal, destroy }) => {
     const terminal = createArenaTerminal();
-    const world = game.world;
+    const { world } = game;
 
     async function useTerminal() {
       window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE" }));
@@ -125,7 +125,7 @@ test("reusing a terminal does not keep its previous arena", async ({ page }) => 
   const scene = await createInteractionScene(page);
 
   const result = await scene.evaluate(async ({ game, player, createArenaTerminal, destroy }) => {
-    const world = game.world;
+    const { world } = game;
     const terminal = createArenaTerminal();
 
     function useTerminal() {

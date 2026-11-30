@@ -1,4 +1,5 @@
 import { World, type Arena, type ArenaDefinition } from "#engine/game";
+
 import type { GameObject } from "#engine/game-objects";
 
 import { barrel } from "#game/sprites/platforms/barrel";
@@ -24,15 +25,6 @@ export class ArenaTerminalObject extends ControlObject {
   #pending = Promise.resolve();
   #generation = 0;
 
-  override visit(go: GameObject) {
-    const wasActive = this.active;
-    super.visit(go);
-
-    if (this.active !== wasActive) {
-      this.#queueSync();
-    }
-  }
-
   override destroy() {
     if (this.destroyed) {
       return;
@@ -54,8 +46,17 @@ export class ArenaTerminalObject extends ControlObject {
     }
   }
 
+  protected override onVisit(go: GameObject) {
+    const wasActive = this.active;
+    super.onVisit(go);
+
+    if (this.active !== wasActive) {
+      this.#queueSync();
+    }
+  }
+
   #queueSync() {
-    const world = this.world;
+    const { world } = this;
     const generation = this.#generation;
 
     this.#pending = this.#pending.then(() => {

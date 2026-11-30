@@ -1,5 +1,6 @@
 import { loadAnimation } from "#engine/animation";
 
+// CC0: https://freesound.org/people/steaq/sounds/442161/
 const sprite = import("#game/sprites/interactables/terminal-ai.webp");
 const spriteOptions = { removeBackground: true, tolerance: 30 };
 
