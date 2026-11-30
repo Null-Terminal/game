@@ -109,8 +109,12 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     this.onDestroy(this.#cleanup);
   }
 
-  [Symbol.iterator](): IterableIterator<Arena> {
-    return this.#arenas.values().filter((arena) => arena.loaded);
+  *[Symbol.iterator](): IterableIterator<Arena> {
+    for (const arena of this.#arenas.values()) {
+      if (arena.loaded) {
+        yield arena;
+      }
+    }
   }
 
   flush() {

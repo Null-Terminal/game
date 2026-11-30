@@ -15,10 +15,10 @@ export class SeededRandom {
     return this.#state / 0x100000000;
   }
 
-  values() {
-    return Iterator.from({
-      next: () => ({ value: this.next(), done: false })
-    });
+  *values(): IterableIterator<number> {
+    while (true) {
+      yield this.next();
+    }
   }
 
   [Symbol.iterator]() {

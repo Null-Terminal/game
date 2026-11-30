@@ -163,7 +163,7 @@ export class Input<Action extends string> extends Destroyable {
       this.#sources.set(source, action);
     }
 
-    if (previous != null && !this.#sources.values().some((current) => current === previous)) {
+    if (previous != null && !this.#hasSourceFor(previous)) {
       this.#held.delete(previous);
     }
 
@@ -172,6 +172,16 @@ export class Input<Action extends string> extends Destroyable {
       this.#pendingPresses.add(action);
       this.events.press.emit(action);
     }
+  }
+
+  #hasSourceFor(action: Action): boolean {
+    for (const current of this.#sources.values()) {
+      if (current === action) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   #copyBindings(bindings: InputBindings<Action>): InputBindings<Action> {

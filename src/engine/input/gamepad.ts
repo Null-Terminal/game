@@ -14,10 +14,15 @@ export class GamepadInput extends Destroyable {
       return [];
     }
 
-    return navigator.getGamepads().entries()
-      .filter((entry): entry is [number, Gamepad] => entry[1]?.connected === true)
-      .map(([index, gamepad]) => ({ index, id: gamepad.id }))
-      .toArray();
+    const devices: GamepadDevice[] = [];
+
+    for (const [index, gamepad] of navigator.getGamepads().entries()) {
+      if (gamepad?.connected === true) {
+        devices.push({ index, id: gamepad.id });
+      }
+    }
+
+    return devices;
   }
 
   static selectGamepad(index: number): string | null {

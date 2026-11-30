@@ -182,12 +182,18 @@ export class MenuInput extends Destroyable {
       return [this.#menu.startButton, this.#menu.settingsButton];
     }
 
-    return [
-      this.#menu.backButton,
-      ...this.#menu.settingsPanel.shadowRoot!.querySelectorAll<HTMLElement>(
-        "button:not(:disabled), input:not(:disabled), select:not(:disabled)"
-      ).values().filter((control) => control.closest("[hidden]") == null)
-    ];
+    const controls: HTMLElement[] = [this.#menu.backButton];
+    const settingsControls = this.#menu.settingsPanel.shadowRoot!.querySelectorAll<HTMLElement>(
+      "button:not(:disabled), input:not(:disabled), select:not(:disabled)"
+    );
+
+    for (const control of settingsControls) {
+      if (control.closest("[hidden]") == null) {
+        controls.push(control);
+      }
+    }
+
+    return controls;
   }
 
   #getFocusedControl(): Element | null {
