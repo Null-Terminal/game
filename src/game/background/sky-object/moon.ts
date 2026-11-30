@@ -1,5 +1,5 @@
-import { isInRange } from "#/utils/validators";
-import { SeededRandom } from "#/utils/seeded-random";
+import { isInRange } from "#utils/validators";
+import { SeededRandom } from "#utils/seeded-random";
 
 export interface MoonOptions {
   // Центр луны в долях ширины и высоты экрана

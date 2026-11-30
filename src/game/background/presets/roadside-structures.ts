@@ -1,4 +1,4 @@
-import { foldDeps } from "#/utils/fold-deps";
+import { foldDeps } from "#utils/fold-deps";
 
 const _ = await foldDeps({
   brickWall: import("#game/sprites/backgrounds/midground/repeatable-brick-wall"),

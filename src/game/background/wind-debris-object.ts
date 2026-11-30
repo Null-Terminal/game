@@ -1,4 +1,4 @@
-import { cache } from "#/utils/decorators/cache";
+import { cache } from "#utils/decorators/cache";
 
 import { GameObject, type AnimationInstance } from "#engine/game-objects";
 
@@ -64,13 +64,19 @@ export class WindDebrisObject extends GameObject<WindDebrisOptions> {
 
     const { seed, wind, motion, particles } = preset ?? go.options;
 
-    if (
-      seed == null || !Number.isFinite(seed) ||
-      wind == null || motion == null || particles == null ||
-      Object.values(particles).some((opts) =>
-        opts != null && (!Number.isInteger(opts.count) || opts.count < 0 || opts.count > 100)
-      )
-    ) {
+    const validSeed = seed != null && Number.isFinite(seed);
+    const hasScene = validSeed && wind != null && motion != null && particles != null;
+
+    const validParticleCounts = hasScene && Object.values(particles).every((options) => {
+      if (options == null) {
+        return true;
+      }
+
+      const { count } = options;
+      return Number.isInteger(count) && count >= 0 && count <= 100;
+    });
+
+    if (!validParticleCounts) {
       throw new RangeError("Wind debris requires a scene with a finite seed and particle counts from 0 to 100");
     }
 

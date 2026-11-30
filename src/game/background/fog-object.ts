@@ -1,5 +1,6 @@
-import { cache } from "#/utils/decorators/cache";
-import { isInRange } from "#/utils/validators";
+import { cache } from "#utils/decorators/cache";
+import { isInRange } from "#utils/validators";
+
 import { GameObject, type AnimationInstance } from "#engine/game-objects";
 
 import { FogObjectDebug } from "#game/background/fog-object/debug";
@@ -58,11 +59,11 @@ export class FogObject extends GameObject<FogObjectOptions> {
 
     const { texture, opacity, speed, flow, sway } = appearance ?? go.options;
 
-    if (
-      texture == null || opacity == null || speed == null ||
-      !isInRange(opacity, 0, 1) ||
-      !Number.isFinite(speed) || (sway != null && !Number.isFinite(sway))
-    ) {
+    const validOpacity = opacity != null && isInRange(opacity, 0, 1);
+    const validSpeed = speed != null && Number.isFinite(speed);
+    const validSway = sway == null || Number.isFinite(sway);
+
+    if (texture == null || !validOpacity || !validSpeed || !validSway) {
       throw new RangeError("Fog requires a texture, opacity between 0 and 1, and finite speed and sway");
     }
 

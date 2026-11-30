@@ -1,4 +1,4 @@
-import { foldDeps } from "#/utils/fold-deps";
+import { foldDeps } from "#utils/fold-deps";
 
 const _ = await foldDeps({
   carJunkyard: import("#game/sprites/backgrounds/midground/car-junkyard"),

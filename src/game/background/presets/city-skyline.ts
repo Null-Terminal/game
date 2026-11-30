@@ -1,4 +1,4 @@
-import { foldDeps } from "#/utils/fold-deps";
+import { foldDeps } from "#utils/fold-deps";
 
 const _ = await foldDeps({
   towersA: import("#game/sprites/backgrounds/buildings/towers/city-tower-a"),

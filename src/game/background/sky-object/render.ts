@@ -1,10 +1,8 @@
 import { GameObjectRender } from "#engine/game-objects";
+
 import type { AnimationInstance, DebugBounds, ObjectRenderPayload } from "#engine/game-objects";
 
 import type { RenderContext } from "#engine/rendering";
-
-import type { SkyObject } from "#game/background/sky-object";
-import type { SkySceneOptions } from "#game/background/sky-object/types";
 
 import { Clouds, type CloudStrip } from "#game/background/sky-object/clouds";
 import { Dusk } from "#game/background/sky-object/dusk";
@@ -12,7 +10,14 @@ import { Lightning, type LightningBounds } from "#game/background/sky-object/lig
 import { Moon, type MoonTexture } from "#game/background/sky-object/moon";
 import { Stars } from "#game/background/sky-object/stars";
 
+import type { SkyObject } from "#game/background/sky-object";
+import type { SkySceneOptions } from "#game/background/sky-object/types";
+
 export class SkyObjectRender extends GameObjectRender<SkyObject> {
+  get lightningBounds(): LightningBounds | null {
+    return this.#lightningBounds;
+  }
+
   #builtWidth = -1;
   #builtHeight = -1;
 
@@ -33,10 +38,6 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
   #lightningBounds: LightningBounds | null = null;
   #effectsEnabled = true;
 
-  get lightningBounds(): LightningBounds | null {
-    return this.#lightningBounds;
-  }
-
   getMoonBounds(): DebugBounds | null {
     const moon = this.#moon;
 
@@ -46,7 +47,7 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
 
     const { width, height } = this.go.canvas;
     const left = moon.left - this.#celestialScrollX;
-    const top = moon.top;
+    const { top } = moon;
 
     if (left >= width || left + moon.image.width <= 0 || top >= height || top + moon.image.height <= 0) {
       return null;
@@ -101,7 +102,20 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
     const starsBuilder = scene.stars ? new Stars(scene.stars) : null;
     const cloudsBuilder = scene.clouds ? new Clouds(scene.clouds) : null;
     const moonBuilder = scene.moon ? new Moon(scene.moon) : null;
-    const lightning = scene.lightning ? new Lightning(scene.lightning) : null;
+
+    let lightning: Lightning | null = null;
+
+    if (scene.lightning != null) {
+      lightning = new Lightning(scene.lightning, (image) => this.go.canvas.releaseTexture(image));
+      lightning.events.strike.on(() => {
+        const thunder = scene.sounds?.thunder;
+
+        if (thunder?.length) {
+          const selected = thunder[Math.floor(Math.random() * thunder.length)]!;
+          this.go.sound.play({ ...selected });
+        }
+      });
+    }
 
     this.#scene = scene;
     this.#duskBuilder = duskBuilder;
@@ -111,12 +125,12 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
     this.#lightning = lightning;
 
     return {
-      draw: (frame) => this.#drawSky(frame),
-      destroy: () => this.#clearTextures()
+      draw: this.#drawSky,
+      destroy: this.#clearTextures
     };
   }
 
-  #clearTextures() {
+  readonly #clearTextures = () => {
     this.#builtWidth = -1;
     this.#builtHeight = -1;
     this.#closeImages();
@@ -125,16 +139,20 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
     this.#starsBuilder = null;
     this.#cloudsBuilder = null;
     this.#moonBuilder = null;
+    this.#lightning?.emitter.off();
     this.#lightning?.clear();
     this.#lightning = null;
     this.#lightningBounds = null;
     this.#effectsEnabled = true;
     this.#celestialScrollX = 0;
     this.#cloudScrollX = 0;
-  }
+  };
 
   #closeImages() {
-    this.#sky?.close();
+    if (this.#sky != null) {
+      this.go.canvas.releaseTexture(this.#sky);
+      this.#sky.close();
+    }
     this.#stars?.close();
     this.#clouds?.image.close();
     this.#moon?.image.close();
@@ -145,11 +163,12 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
     this.#moon = null;
   }
 
-  #drawSky(frame: ObjectRenderPayload) {
+  readonly #drawSky = (frame: ObjectRenderPayload) => {
     const { ctx, elapsed } = frame;
     const { width, height } = this.go.canvas;
+
     const collectBounds = this.go.options.debug != null && this.go.debug.enabled;
-    const effectsEnabled = this.go.game.settings.get("dynamicEffects") !== false;
+    const effectsEnabled = this.go.game.settings.get("dynamicEffects");
     const sizeChanged = this.#builtWidth !== width || this.#builtHeight !== height;
 
     if (sizeChanged) {
@@ -163,7 +182,7 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
       this.#clouds = effectsEnabled ? this.#cloudsBuilder?.build(stripWidth, height, collectBounds) ?? null : null;
       this.#moon = this.#moonBuilder?.build(width, height) ?? null;
       if (effectsEnabled) {
-        this.#lightning?.resize(width, height);
+        this.#lightning?.resize();
       }
       this.#builtWidth = width;
       this.#builtHeight = height;
@@ -173,7 +192,7 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
       if (effectsEnabled) {
         if (!sizeChanged) {
           this.#clouds = this.#cloudsBuilder?.build(Math.max(2048, width), height, collectBounds) ?? null;
-          this.#lightning?.resize(width, height);
+          this.#lightning?.resize();
         }
 
       } else {
@@ -192,7 +211,7 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
     }
 
     if (this.#sky) {
-      ctx.drawImage(this.#sky, 0, 0);
+      ctx.drawImage(this.#sky, 0, 0, width, height);
     }
 
     const celestialScrollX = Math.round(
@@ -219,9 +238,11 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
       this.#drawRepeatedStrip(ctx, this.#clouds.image, cloudScrollX, width, this.#clouds.top);
     }
 
-    this.#lightningBounds = effectsEnabled
-      ? this.#lightning?.draw(ctx, elapsed, width, height, collectBounds) ?? null
-      : null;
+    this.#lightningBounds = null;
+
+    if (effectsEnabled) {
+      this.#lightningBounds = this.#lightning?.draw(ctx, elapsed, width, height, collectBounds) ?? null;
+    }
 
     // Тёмный силуэт следует за камерой по вертикали
     const groundLine = Math.round(height - 140 + frame.getScrollOffsetY());
@@ -230,7 +251,7 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
       ctx.fillStyle = "#111A2B";
       ctx.fillRect(0, Math.max(0, groundLine), width, height - groundLine);
     }
-  }
+  };
 
   #drawRepeatedStrip(ctx: RenderContext, image: ImageBitmap, scroll: number, width: number, y = 0) {
     // Нормализуем сдвиг в пределах ширины текстуры, включая отрицательный скролл

@@ -1,16 +1,16 @@
+import type { SeededRandom } from "#utils/seeded-random";
+
 import { AnimationPlayback } from "#engine/animation";
+
 import type { RenderContext } from "#engine/rendering";
 import type { DebugPart } from "#engine/game-objects";
-import type { SeededRandom } from "#/utils/seeded-random";
 
 import { sampleWindRange } from "#game/background/wind-debris-object/utils";
+
 import type { WindParticleParams } from "#game/background/wind-debris-object/types";
 
 export abstract class WindParticle {
   readonly options: Omit<WindParticleParams, "random" | "cameraX" | "viewWidth">;
-  readonly #playback: AnimationPlayback;
-  readonly #random: SeededRandom;
-
   // Запас для проверки выхода за экран с учётом поворота спрайта
   readonly radius: number;
 
@@ -21,6 +21,9 @@ export abstract class WindParticle {
   // Текущий поворот и индивидуальная фаза колебаний
   angle: number;
   phase: number;
+
+  readonly #playback: AnimationPlayback;
+  readonly #random: SeededRandom;
 
   protected constructor({ random, cameraX, viewWidth, ...options }: WindParticleParams) {
     this.options = options;

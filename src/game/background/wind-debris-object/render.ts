@@ -1,12 +1,13 @@
-import { SeededRandom } from "#/utils/seeded-random";
+import { SeededRandom } from "#utils/seeded-random";
 
 import { GameObjectRender, type AnimationInstance, type ObjectRenderPayload } from "#engine/game-objects";
 
-import type { WindDebrisObject } from "#game/background/wind-debris-object";
 import { NewspaperParticle } from "#game/background/wind-debris-object/particles/newspaper";
-import type { WindParticle } from "#game/background/wind-debris-object/particles/particle";
 import { TumbleweedParticle } from "#game/background/wind-debris-object/particles/tumbleweed";
 import { sampleWindRange } from "#game/background/wind-debris-object/utils";
+
+import type { WindDebrisObject } from "#game/background/wind-debris-object";
+import type { WindParticle } from "#game/background/wind-debris-object/particles/particle";
 import type { WindDebrisSceneOptions } from "#game/background/wind-debris-object/types";
 
 export class WindDebrisRender extends GameObjectRender<WindDebrisObject> {
@@ -63,18 +64,18 @@ export class WindDebrisRender extends GameObjectRender<WindDebrisObject> {
     }
 
     return {
-      draw: (frame) => this.#drawParticles(frame),
-      destroy: () => this.#clear()
+      draw: this.#drawParticles,
+      destroy: this.#clear
     };
   }
 
-  #clear() {
+  readonly #clear = () => {
     this.#particles.length = 0;
     this.#scene = null;
     this.#random = null;
-  }
+  };
 
-  #drawParticles(frame: ObjectRenderPayload) {
+  readonly #drawParticles = (frame: ObjectRenderPayload) => {
     const { ctx, elapsed } = frame;
 
     if (!this.go.game.settings.get("dynamicEffects")) {
@@ -128,5 +129,5 @@ export class WindDebrisRender extends GameObjectRender<WindDebrisObject> {
     }
 
     ctx.restore();
-  }
+  };
 }

@@ -42,6 +42,42 @@ test("fog inspection follows the parallax band, including camera movement", asyn
   expect(result.rows).toMatchObject([{ type: "FogObject", screenBounds: "0, 75, 320, 185" }]);
 });
 
+test("fog skips drawing when its texture is vertically outside the viewport", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(({ fog, canvas, render, destroy }) => {
+    const ctx = canvas.canvas.getContext("2d")!;
+    const original = ctx.drawImage;
+    let draws = 0;
+    ctx.drawImage = new Proxy(original, {
+      apply(target, self, args) {
+        draws++;
+        return Reflect.apply(target, self, args);
+      }
+    });
+
+    try {
+      fog.game.camera.y = -2000;
+      render(16);
+      const above = draws;
+
+      fog.game.camera.y = 2000;
+      render(32);
+      const below = draws;
+
+      fog.game.camera.y = 0;
+      render(48);
+      return { above, below, visible: draws };
+    } finally {
+      ctx.drawImage = original;
+      destroy();
+    }
+  });
+
+  expect(result.above).toBe(0);
+  expect(result.below).toBe(0);
+  expect(result.visible).toBeGreaterThan(0);
+});
+
 test("dynamic effects setting hides fog", async ({ page }) => {
   const scene = await createScene(page);
 

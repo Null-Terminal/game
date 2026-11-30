@@ -1,4 +1,4 @@
-import { isInRange } from "#/utils/validators";
+import { isInRange } from "#utils/validators";
 
 // Точка градиента: доля высоты от верхнего края (0–1) и CSS-цвет
 export type DuskStop = readonly [heightFraction: number, color: string];
@@ -56,7 +56,9 @@ export class Dusk {
 
   build(width: number, height: number): ImageBitmap {
     const { gradient, bands, bandsOpacity, overlay } = this.options;
-    const sky = new OffscreenCanvas(width, height);
+    const hasBands = bands.length > 0 && bandsOpacity > 0;
+    const textureWidth = hasBands ? width : 1;
+    const sky = new OffscreenCanvas(textureWidth, height);
 
     const ctx = sky.getContext("2d")!;
     const colorGradient = ctx.createLinearGradient(0, 0, 0, height);
@@ -66,7 +68,7 @@ export class Dusk {
     }
 
     ctx.fillStyle = colorGradient;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, 0, textureWidth, height);
 
     ctx.save();
     ctx.globalAlpha = bandsOpacity;
@@ -78,7 +80,7 @@ export class Dusk {
     ctx.restore();
 
     ctx.fillStyle = overlay;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, 0, textureWidth, height);
 
     return sky.transferToImageBitmap();
   }

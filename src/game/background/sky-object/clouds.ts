@@ -1,5 +1,5 @@
-import { SeededRandom } from "#/utils/seeded-random";
-import { isInRange } from "#/utils/validators";
+import { SeededRandom } from "#utils/seeded-random";
+import { isInRange } from "#utils/validators";
 
 export interface CloudStrip {
   image: ImageBitmap;

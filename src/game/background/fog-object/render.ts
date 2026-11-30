@@ -1,12 +1,13 @@
 import { GameObjectRender } from "#engine/game-objects";
+
 import type { AnimationInstance, DebugBounds, ObjectRenderPayload } from "#engine/game-objects";
 
 import type { RenderContext } from "#engine/rendering";
 
+import { FogTexture, type FogStrip } from "#game/background/fog-object/texture";
+
 import type { FogObject } from "#game/background/fog-object";
 import type { FogAppearanceOptions } from "#game/background/fog-object/types";
-
-import { FogTexture, type FogStrip } from "#game/background/fog-object/texture";
 
 export class FogObjectRender extends GameObjectRender<FogObject> {
   get visibleBounds(): DebugBounds | null {
@@ -23,20 +24,20 @@ export class FogObjectRender extends GameObjectRender<FogObject> {
     this.#appearance = appearance;
 
     return {
-      draw: (frame) => this.#drawFog(frame),
-      destroy: () => this.#clearTexture()
+      draw: this.#drawFog,
+      destroy: this.#clearTexture
     };
   }
 
-  #clearTexture() {
+  readonly #clearTexture = () => {
     this.#texture?.image.close();
     this.#texture = null;
     this.#builder = null;
     this.#appearance = null;
     this.#visibleBounds = null;
-  }
+  };
 
-  #drawFog(frame: ObjectRenderPayload) {
+  readonly #drawFog = (frame: ObjectRenderPayload) => {
     this.#visibleBounds = null;
 
     if (!this.go.game.settings.get("dynamicEffects")) {
@@ -66,6 +67,13 @@ export class FogObjectRender extends GameObjectRender<FogObject> {
     const screenTop = Math.round(
       viewHeight - this.go.y - bandHeight + frame.getScrollOffsetY(factorY) + swayY
     );
+
+    const textureTop = screenTop + texture.top;
+    const textureBottom = textureTop + texture.image.height;
+
+    if (textureTop >= viewHeight || textureBottom <= 0) {
+      return;
+    }
 
     const originX = Number.isFinite(this.go.x) ? this.go.x : 0;
     const scroll = Math.round(cameraX + elapsed / 1000 * speed - originX);
@@ -100,17 +108,17 @@ export class FogObjectRender extends GameObjectRender<FogObject> {
     ctx.restore();
 
     if (this.go.options.debug != null && this.go.debug.enabled) {
-      const top = Math.max(0, screenTop + texture.top);
-      const bottom = Math.min(viewHeight, screenTop + texture.top + texture.image.height);
+      const top = Math.max(0, textureTop);
+      const bottom = Math.min(viewHeight, textureBottom);
 
       if (top < bottom) {
         this.#visibleBounds = { left, top, right, bottom };
       }
     }
-  }
+  };
 
   #drawRepeatedStrip(ctx: RenderContext, texture: FogStrip, scroll: number, y: number, width: number) {
-    const image = texture.image;
+    const { image } = texture;
     const offset = ((scroll % image.width) + image.width) % image.width;
 
     for (let x = -offset; x < width; x += image.width) {

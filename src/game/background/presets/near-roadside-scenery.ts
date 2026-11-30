@@ -1,4 +1,4 @@
-import { foldDeps } from "#/utils/fold-deps";
+import { foldDeps } from "#utils/fold-deps";
 
 const _ = await foldDeps({
   resistanceWallBarrel: import("#game/sprites/backgrounds/midground/resistance-wall-barrel"),

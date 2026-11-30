@@ -1,4 +1,4 @@
-import type { SeededRandom } from "#/utils/seeded-random";
+import type { SeededRandom } from "#utils/seeded-random";
 
 import type { WindRange } from "#game/background/wind-debris-object/types";
 

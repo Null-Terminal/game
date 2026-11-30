@@ -1,10 +1,12 @@
-import { cache } from "#/utils/decorators/cache";
-import { isInRange } from "#/utils/validators";
+import { cache } from "#utils/decorators/cache";
+import { isInRange } from "#utils/validators";
+
 import { GameObject } from "#engine/game-objects";
 
 import { SkyObjectDebug } from "#game/background/sky-object/debug";
 import { overcastSky, stormSky } from "#game/background/sky-object/presets";
 import { SkyObjectRender } from "#game/background/sky-object/render";
+
 import type { SkyOptions, SkySceneOptions } from "#game/background/sky-object/types";
 import type { ProjectGame } from "#game/settings";
 
