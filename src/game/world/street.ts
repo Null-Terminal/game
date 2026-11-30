@@ -2,12 +2,13 @@ import { foldDeps } from "#utils/fold-deps";
 
 import type { WorldObjects } from "#engine/game";
 
+import { loadAmbientLoop } from "#game/audio/load-ambient-loop";
+
 const deps = {
   game: import("#engine/game"),
   objects: import("#engine/game-objects"),
 
   control: import("#game/interactables/control-object"),
-  ambientLoop: import("#game/audio/load-ambient-loop"),
   arenaTerminal: import("#game/world/street/arena-terminal-object"),
   liquid: import("#game/terrain/liquid-object"),
   pickup: import("#game/interactables/pickup-object"),
@@ -26,12 +27,12 @@ const deps = {
 };
 
 export async function createStreet(): Promise<WorldObjects> {
-  const _ = await foldDeps(deps);
+  const [_, ambience] = await Promise.all([
+    foldDeps(deps),
 
-  // CC0: https://freesound.org/people/Jeffreys2/sounds/455949/
-  const ambience = await _.loadAmbientLoop("/sounds/street.mp3", {
-    effects: { fadeIn: { durationMs: 80 } }
-  });
+    // CC0: https://freesound.org/people/Jeffreys2/sounds/455949/
+    loadAmbientLoop("/sounds/street.mp3", { effects: { fadeIn: { durationMs: 80 } } })
+  ]);
 
   const street: WorldObjects = _.World.of([
     [_.LoopingSoundObject, { sound: ambience, volume: 0.65, keepArenaLoaded: false }],

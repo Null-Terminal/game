@@ -3,11 +3,11 @@ import { foldDeps } from "#utils/fold-deps";
 import type { WorldObjects } from "#engine/game";
 import type { BackgroundObjectDebugOptions } from "#engine/game-objects";
 
+import { loadAmbientLoop } from "#game/audio/load-ambient-loop";
+
 const deps = {
   game: import("#engine/game"),
   objects: import("#engine/game-objects"),
-
-  ambientLoop: import("#game/audio/load-ambient-loop"),
 
   fog: import("#game/background/fog-object"),
   scenery: import("#game/background/scenery-flow-object"),
@@ -32,13 +32,12 @@ const floors = [[-Infinity, Infinity]] as const;
 const fogTexture = { density: 22, seed: 0x4e2d9a71 } as const;
 
 export async function createBackground(showSeams: boolean): Promise<WorldObjects> {
-  const _ = await foldDeps(deps);
+  const [_, music] = await Promise.all([
+    foldDeps(deps),
 
-  // CC0: https://opengameart.org/content/emptycity-background-music
-  const music = await _.loadAmbientLoop("/sounds/music-empty-city.mp3", {
-    volume: 0.3,
-    category: "music"
-  });
+    // CC0: https://opengameart.org/content/emptycity-background-music
+    loadAmbientLoop("/sounds/music-empty-city.mp3", { volume: 0.3, category: "music" })
+  ]);
 
   const backdropDebug: BackgroundObjectDebugOptions = { stretchSeams: showSeams };
   const background: WorldObjects = _.World.of([

@@ -1,8 +1,13 @@
-import { roadDebris } from "#game/background/wind-debris-object";
-import { asphalt } from "#game/sprites/terrain/asphalt";
-import { sidewalk } from "#game/sprites/terrain/sidewalk";
+import { foldDeps } from "#utils/fold-deps";
+
+import { roadDebris } from "#game/background/wind-debris-object/presets";
 
 import type { RoadOptions } from "#game/terrain/road-object";
+
+const { asphalt, sidewalk } = await foldDeps({
+  asphalt: import("#game/sprites/terrain/asphalt"),
+  sidewalk: import("#game/sprites/terrain/sidewalk")
+});
 
 export const asphaltRoad = {
   asphalt: { show: asphalt, bbox: [-Infinity, 0, Infinity, 245] },

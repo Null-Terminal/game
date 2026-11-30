@@ -1,3 +1,5 @@
+import { foldDeps } from "#utils/fold-deps";
+
 import { GameObject, BackgroundObject, ColliderObject } from "#engine/game-objects";
 
 import type {
@@ -10,12 +12,16 @@ import type { BBoxTuple } from "#engine/rtree";
 import type { LoadedAnimation } from "#engine/animation";
 
 import { FogObject } from "#game/background/fog-object";
-import { WindDebrisObject } from "#game/background/wind-debris-object";
 
 import type { FogObjectOptions } from "#game/background/fog-object";
 import type { WindDebrisSceneOptions } from "#game/background/wind-debris-object";
 
-export { asphaltRoad } from "#game/terrain/road-object/presets";
+const { WindDebrisObject, asphaltRoad } = await foldDeps({
+  debris: import("#game/background/wind-debris-object"),
+  presets: import("#game/terrain/road-object/presets")
+});
+
+export { asphaltRoad };
 
 export interface RoadSurfaceOptions extends DefaultBackgroundObjectOptions {
   show: LoadedAnimation;
