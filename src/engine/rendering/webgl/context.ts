@@ -211,6 +211,12 @@ export class WebGLCanvasContext extends Destroyable {
     this.drawImage(image, x - 1, y - ascent - 1);
   }
 
+  preloadTexture(image: ImageBitmap) {
+    if (!this.#lost && image.width > 0 && image.height > 0) {
+      this.#textures.bind(image, this.imageSmoothingEnabled);
+    }
+  }
+
   releaseTexture(image: ImageBitmap) {
     this.#textures.release(image);
   }

@@ -221,6 +221,12 @@ export class RenderCanvas extends Destroyable {
     this.#ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
   }
 
+  preloadTexture(image: ImageBitmap) {
+    if ("preloadTexture" in this.#ctx) {
+      this.#ctx.preloadTexture(image);
+    }
+  }
+
   releaseTexture(image: ImageBitmap) {
     if ("releaseTexture" in this.#ctx) {
       this.#ctx.releaseTexture(image);

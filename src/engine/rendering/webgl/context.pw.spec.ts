@@ -60,6 +60,47 @@ test("drawImage, alpha and rectangular clipping use the expected pixels", async 
   ]);
 });
 
+test("preloads a texture without drawing and reuses it on the first draw", async ({ page }) => {
+  await page.goto("/tests/fixture.html");
+
+  const result = await page.evaluate(async (url) => {
+    const { WebGLCanvasContext } = await import(url) as typeof webgl;
+    const source = new OffscreenCanvas(1, 1);
+    const sourceContext = source.getContext("2d")!;
+    sourceContext.fillStyle = "#ff0000";
+    sourceContext.fillRect(0, 0, 1, 1);
+    const image = source.transferToImageBitmap();
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = new WebGLCanvasContext(canvas);
+    const gl = canvas.getContext("webgl2")!;
+    const readPixel = () => {
+      const pixel = new Uint8Array(4);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      return Array.from(pixel);
+    };
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 1, 1);
+    ctx.preloadTexture(image);
+    ctx.preloadTexture(image);
+    const preloaded = { uploads: ctx.textureStats.uploads, pixel: readPixel() };
+    ctx.drawImage(image, 0, 0);
+    const drawn = { uploads: ctx.textureStats.uploads, pixel: readPixel() };
+
+    ctx.destroy();
+    image.close();
+    return { preloaded, drawn };
+  }, moduleUrl);
+
+  expect(result).toEqual({
+    preloaded: { uploads: 1, pixel: [255, 255, 255, 255] },
+    drawn: { uploads: 1, pixel: [255, 0, 0, 255] }
+  });
+});
+
 test("recovers after WebGL context loss", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
