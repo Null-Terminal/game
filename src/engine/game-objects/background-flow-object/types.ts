@@ -1,7 +1,7 @@
 import type { LoadedAnimation } from "#engine/animation";
 import type { DefaultBackgroundObjectOptions } from "#engine/game-objects/background-object";
 
-export type { BackgroundFlowRenderState } from "#engine/game-objects/background-flow-object/render";
+export type { BackgroundFlowRenderState } from "#engine/game-objects/background-flow-object/render/types";
 
 export type BackgroundFlowDirection = "horizontal" | "vertical";
 export type BackgroundFlowOrder = "shuffle" | "random" | "round-robin";

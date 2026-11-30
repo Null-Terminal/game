@@ -1,28 +1,12 @@
 import { BackgroundObjectRender } from "#engine/game-objects/background-object";
 
-import type { AnimationPlayback } from "#engine/animation";
 import type { DebugPart, ObjectRenderPayload } from "#engine/game-objects/game-object";
 
 import type { BackgroundFlowObject } from "#engine/game-objects/background-flow-object";
-import type { FlowLayout, FlowPosition } from "#engine/game-objects/background-flow-object/layout";
-import type { BackgroundFlowDirection } from "#engine/game-objects/background-flow-object/types";
+import type { FlowPosition } from "#engine/game-objects/background-flow-object/layout";
+import type { BackgroundFlowRenderState } from "#engine/game-objects/background-flow-object/render/types";
 
-interface FlowBitmapCache {
-  images: (ImageBitmap | undefined)[];
-  frames: number[];
-  scale: number;
-  opacity: number | undefined;
-  flipX: boolean | undefined;
-  flipY: boolean | undefined;
-}
-
-export interface BackgroundFlowRenderState {
-  layout: FlowLayout;
-  playbacks: AnimationPlayback[];
-  direction: BackgroundFlowDirection;
-  maxSize: number;
-  bitmapCache?: FlowBitmapCache;
-}
+export type { BackgroundFlowRenderState } from "#engine/game-objects/background-flow-object/render/types";
 
 export class BackgroundFlowObjectRender extends BackgroundObjectRender<BackgroundFlowObject> {
   #debugParts: DebugPart[] | null = null;
@@ -48,13 +32,21 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
     }
 
     const { scale, opacity, flipX, flipY } = go.effects;
-    const cache = state.bitmapCache ??= { images: [], frames: [], scale, opacity, flipX, flipY };
-    if (cache.scale !== scale || cache.opacity !== opacity || cache.flipX !== flipX || cache.flipY !== flipY) {
-      cache.images.length = 0;
-      cache.scale = scale;
-      cache.opacity = opacity;
-      cache.flipX = flipX;
-      cache.flipY = flipY;
+
+    const frames = state.spriteFrames ??= {
+      variants: [],
+      scale,
+      opacity,
+      flipX,
+      flipY
+    };
+
+    if (frames.scale !== scale || frames.opacity !== opacity || frames.flipX !== flipX || frames.flipY !== flipY) {
+      frames.variants.length = 0;
+      frames.scale = scale;
+      frames.opacity = opacity;
+      frames.flipX = flipX;
+      frames.flipY = flipY;
     }
 
     const { width: viewWidth, height: viewHeight } = go.canvas.canvas;
@@ -135,12 +127,13 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
     right: number,
     bottom: number
   ) {
+    const { go } = this;
+
     const { ctx } = frame;
     const { playbacks, direction, maxSize } = state;
-    const { effects } = this.go;
-    const cache = state.bitmapCache!;
+    const { variants } = state.spriteFrames!;
 
-    const collectDebugParts = this.go.options.debug != null && this.go.debug.enabled;
+    const collectDebugParts = go.options.debug != null && go.debug.enabled;
     const debugParts = collectDebugParts ? this.#debugParts ??= [] : null;
 
     if (debugParts != null) {
@@ -170,18 +163,18 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
       }
 
       const playback = playbacks[index]!;
+      const spriteSize = horizontal ? playback.animation.maxWidth : playback.animation.maxHeight;
+      const spriteEnd = position + spriteSize * go.effects.scale;
 
-      if (position + (horizontal ? playback.animation.maxWidth : playback.animation.maxHeight) * effects.scale <= localStart) {
+      if (spriteEnd <= localStart) {
         continue;
       }
 
       const { frameIndex } = playback;
-      let image = cache.images[index];
-      if (image == null || cache.frames[index] !== frameIndex) {
-        image = playback.animation.getSpriteFrame(frameIndex, effects);
-        cache.frames[index] = frameIndex;
-        cache.images[index] = image;
-      }
+
+      const spriteFrames = variants[index] ??= playback.animation.getSpriteFrames(go.effects);
+      const image = spriteFrames.get(frameIndex);
+
       const x = horizontal ? originX + position : originX;
       const y = horizontal ? originBottom - image.height : originBottom - position - image.height;
 
@@ -207,7 +200,7 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
 
     if (debugParts != null) {
       for (const part of debugParts) {
-        this.go.debug.drawPart(frame, part);
+        go.debug.drawPart(frame, part);
       }
     }
   }

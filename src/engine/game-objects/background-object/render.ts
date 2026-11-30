@@ -75,7 +75,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
       return;
     }
 
-    const image = payload.animation.getPatternFrame(payload.frameIndex, go.width, go.height, go.effects);
+    const image = this.getPatternBitmap(payload, go.width, go.height);
     this.drawPattern(payload, image, bounds);
   }
 
@@ -168,7 +168,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
 
     // Повторы не заходят на центральный кадр, чтобы прозрачность не накладывалась дважды
     if (repeatHeight && left < right && hasVerticalRepeat) {
-      const pattern = animation.getPatternFrame(frameIndex, viewWidth, viewHeight, "height", go.effects);
+      const pattern = this.getPatternBitmap(payload, viewWidth, viewHeight, "height");
       const patternX = originX + (repeat?.height?.x ?? 0) * image.width / sprite.width;
       const patternY = originY + image.height;
 
@@ -184,7 +184,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
     }
 
     if (repeatWidth && top < bottom && hasHorizontalRepeat) {
-      const pattern = animation.getPatternFrame(frameIndex, viewWidth, image.height, "width", go.effects);
+      const pattern = this.getPatternBitmap(payload, viewWidth, image.height, "width");
       const patternX = originX + image.width;
       const patternY = originY + (repeat?.width?.y ?? 0) * image.height / sprite.height;
 

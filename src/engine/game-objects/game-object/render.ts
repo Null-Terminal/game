@@ -2,6 +2,7 @@ import type { EventChannel } from "#lib/event-emitter";
 
 import {
   AnimationLayer, LoadedAnimation,
+  type BitmapFrames, type PatternAxis,
   type SpriteAnchorX, type SpriteAnchorY
 } from "#engine/animation";
 
@@ -38,6 +39,9 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   #onRedrawStop: Destructor | null = null;
   #onBitmapCulled: ((elapsed: number) => void) | null = null;
 
+  #spriteFrames: { animation: LoadedAnimation; frames: BitmapFrames } | null = null;
+  #patternFrames: Partial<Record<PatternAxis | "full", t.PatternFrameVariant>> | null = null;
+
   constructor(go: T) {
     super(go);
 
@@ -68,8 +72,8 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   }
 
   drawBitmap(payload: t.BitmapRenderPayload) {
-    const { bbox, width, height, effects } = this.go;
-    const { ctx, frameIndex, animation, x, y, toCanvasTop } = payload;
+    const { bbox, width, height } = this.go;
+    const { ctx, x, y, toCanvasTop } = payload;
 
     const top = toCanvasTop(y);
 
@@ -78,11 +82,11 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
     }
 
     if (bbox != null) {
-      const image = animation.getPatternFrame(frameIndex, width, height, effects);
+      const image = this.getPatternBitmap(payload, width, height);
       ctx.drawImage(image, 0, 0, width, height, x, top, width, height);
 
     } else {
-      const image = animation.getSpriteFrame(frameIndex, effects);
+      const image = this.getSpriteBitmap(payload);
       ctx.drawImage(image, x, top + height - image.height, image.width, image.height);
     }
   }
@@ -215,6 +219,8 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
     const onStop = this.#onRedrawStop;
     this.#onRedrawStop = null;
     this.#onBitmapCulled = null;
+    this.#spriteFrames = null;
+    this.#patternFrames = null;
     this.#redraw = null;
     this.#redrawElapsedStart = null;
     this.#playing = null;
@@ -230,6 +236,42 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
     for (const stop of this.#listeners) {
       stop();
     }
+  }
+
+  protected getPatternBitmap(payload: t.BitmapRenderPayload, width: number, height: number, axis?: PatternAxis): ImageBitmap {
+    const { effects } = this.go;
+    const { animation, frameIndex } = payload;
+
+    const variants = this.#patternFrames ??= {};
+
+    const key = axis ?? "full";
+    const variant = variants[key];
+
+    const samePattern = variant?.animation === animation && variant.width === width && variant.height === height;
+
+    if (samePattern && variant.frames.matches(effects)) {
+      return variant.frames.get(frameIndex);
+    }
+
+    const frames = axis == null ?
+      animation.getPatternFrames(width, height, effects) :
+      animation.getPatternFrames(width, height, axis, effects);
+
+    variants[key] = { animation, width, height, frames };
+    return frames.get(frameIndex);
+  }
+
+  protected getSpriteBitmap(payload: t.BitmapRenderPayload): ImageBitmap {
+    const { effects } = this.go;
+    const { animation, frameIndex } = payload;
+    let variant = this.#spriteFrames;
+
+    if (variant?.animation !== animation || !variant.frames.matches(effects)) {
+      variant = { animation, frames: animation.getSpriteFrames(effects) };
+      this.#spriteFrames = variant;
+    }
+
+    return variant.frames.get(frameIndex);
   }
 
   #isBitmapCulled(x: number, top: number, width: number, height: number): boolean {

@@ -32,5 +32,12 @@ export interface FrameEffects {
   flipY?: boolean;
 }
 
+export interface BitmapFrames {
+  get(index: number): ImageBitmap;
+  matches(effects: FrameEffects): boolean;
+}
+
+export type PatternAxis = "width" | "height";
+
 export type SpriteAnchorX = "left" | "center" | "right";
 export type SpriteAnchorY = "bottom" | "center" | "top";
