@@ -23,6 +23,38 @@ test("composition animates its sprites independently", async ({ page }) => {
   await scene.evaluate((value) => value.destroy());
 });
 
+test("composition reuses frame bitmaps until the frame or effects change", async ({ page }) => {
+  const scene = await createScene(page);
+  const lookups = await scene.evaluate(({ flow, first, second, renderAt, destroy }) => {
+    const original = first.getSpriteFrame;
+    const calls: { frame: number; opacity: number | undefined }[] = [];
+    first.getSpriteFrame = function (frame, effects) {
+      calls.push({ frame, opacity: effects?.opacity });
+      return original.call(this, frame, effects);
+    };
+
+    try {
+      flow.play([first, second]);
+      renderAt(1);
+      renderAt(2);
+      renderAt(52);
+      renderAt(53);
+      flow.effects.opacity = 0.5;
+      renderAt(54);
+      return calls;
+    } finally {
+      first.getSpriteFrame = original;
+      destroy();
+    }
+  });
+
+  expect(lookups).toEqual([
+    { frame: 0, opacity: undefined },
+    { frame: 1, opacity: undefined },
+    { frame: 1, opacity: 0.5 }
+  ]);
+});
+
 test("playing one sprite replaces the composition without changing its options", async ({ page }) => {
   const scene = await createScene(page);
 

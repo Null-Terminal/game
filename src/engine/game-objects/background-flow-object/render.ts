@@ -7,11 +7,21 @@ import type { BackgroundFlowObject } from "#engine/game-objects/background-flow-
 import type { FlowLayout, FlowPosition } from "#engine/game-objects/background-flow-object/layout";
 import type { BackgroundFlowDirection } from "#engine/game-objects/background-flow-object/types";
 
+interface FlowBitmapCache {
+  images: (ImageBitmap | undefined)[];
+  frames: number[];
+  scale: number;
+  opacity: number | undefined;
+  flipX: boolean | undefined;
+  flipY: boolean | undefined;
+}
+
 export interface BackgroundFlowRenderState {
   layout: FlowLayout;
   playbacks: AnimationPlayback[];
   direction: BackgroundFlowDirection;
   maxSize: number;
+  bitmapCache?: FlowBitmapCache;
 }
 
 export class BackgroundFlowObjectRender extends BackgroundObjectRender<BackgroundFlowObject> {
@@ -35,6 +45,16 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
 
     if (bounds == null) {
       return;
+    }
+
+    const { scale, opacity, flipX, flipY } = go.effects;
+    const cache = state.bitmapCache ??= { images: [], frames: [], scale, opacity, flipX, flipY };
+    if (cache.scale !== scale || cache.opacity !== opacity || cache.flipX !== flipX || cache.flipY !== flipY) {
+      cache.images.length = 0;
+      cache.scale = scale;
+      cache.opacity = opacity;
+      cache.flipX = flipX;
+      cache.flipY = flipY;
     }
 
     const { width: viewWidth, height: viewHeight } = go.canvas.canvas;
@@ -117,6 +137,8 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
   ) {
     const { ctx } = frame;
     const { playbacks, direction, maxSize } = state;
+    const { effects } = this.go;
+    const cache = state.bitmapCache!;
 
     const collectDebugParts = this.go.options.debug != null && this.go.debug.enabled;
     const debugParts = collectDebugParts ? this.#debugParts ??= [] : null;
@@ -149,11 +171,17 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
 
       const playback = playbacks[index]!;
 
-      if (position + (horizontal ? playback.animation.maxWidth : playback.animation.maxHeight) * this.go.effects.scale <= localStart) {
+      if (position + (horizontal ? playback.animation.maxWidth : playback.animation.maxHeight) * effects.scale <= localStart) {
         continue;
       }
 
-      const image = playback.animation.getSpriteFrame(playback.frameIndex, this.go.effects);
+      const { frameIndex } = playback;
+      let image = cache.images[index];
+      if (image == null || cache.frames[index] !== frameIndex) {
+        image = playback.animation.getSpriteFrame(frameIndex, effects);
+        cache.frames[index] = frameIndex;
+        cache.images[index] = image;
+      }
       const x = horizontal ? originX + position : originX;
       const y = horizontal ? originBottom - image.height : originBottom - position - image.height;
 
