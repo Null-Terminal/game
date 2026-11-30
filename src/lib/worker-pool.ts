@@ -2,7 +2,7 @@ import { isPositive } from "#utils/validators";
 
 import { Destroyable } from "#lib/destroyable";
 
-import type { WorkerClass, WorkerJob, WorkerPoolOptions, WorkerRequest, WorkerResponse, WorkerSlot } from "#lib/worker-pool/types";
+import type * as t from "#lib/worker-pool/types";
 
 export type { WorkerPoolOptions, WorkerRequest, WorkerResponse } from "#lib/worker-pool/types";
 
@@ -15,15 +15,15 @@ export abstract class WorkerClient<Request, Result> {
 }
 
 export class WorkerPool extends Destroyable {
-  readonly #slots: WorkerSlot[] = [];
-  readonly #queue: WorkerJob[] = [];
+  readonly #slots: t.WorkerSlot[] = [];
+  readonly #queue: t.WorkerJob[] = [];
 
   readonly #maxWorkers: number;
   readonly #idleTimeout: number | null;
 
   #nextId = 0;
 
-  constructor(maxWorkers: number, opts: WorkerPoolOptions = {}) {
+  constructor(maxWorkers: number, opts: t.WorkerPoolOptions = {}) {
     super();
 
     if (!Number.isInteger(maxWorkers) || maxWorkers < 1) {
@@ -84,7 +84,7 @@ export class WorkerPool extends Destroyable {
   #dispatch() {
     while (this.#queue.length > 0) {
       const job = this.#queue[0]!;
-      let slot: WorkerSlot | null;
+      let slot: t.WorkerSlot | null;
 
       try {
         slot = this.#getSlot(job.workerClass);
@@ -103,7 +103,7 @@ export class WorkerPool extends Destroyable {
       slot.job = job;
 
       try {
-        slot.worker.postMessage({ id: job.id, payload: job.payload } satisfies WorkerRequest<unknown>, job.transfer);
+        slot.worker.postMessage({ id: job.id, payload: job.payload } satisfies t.WorkerRequest<unknown>, job.transfer);
 
       } catch (err) {
         slot.job = null;
@@ -113,7 +113,7 @@ export class WorkerPool extends Destroyable {
     }
   }
 
-  #getSlot(WorkerClass: WorkerClass): WorkerSlot | null {
+  #getSlot(WorkerClass: t.WorkerClass): t.WorkerSlot | null {
     const same = this.#slots.find((slot) => slot.job == null && slot.workerClass === WorkerClass);
 
     if (same != null) {
@@ -146,17 +146,17 @@ export class WorkerPool extends Destroyable {
     return replacement;
   }
 
-  #createSlot(WorkerClass: WorkerClass): WorkerSlot {
+  #createSlot(WorkerClass: t.WorkerClass): t.WorkerSlot {
     const { worker } = new WorkerClass();
 
-    const slot: WorkerSlot = {
+    const slot: t.WorkerSlot = {
       workerClass: WorkerClass,
       worker,
       job: null,
       idleTimer: null
     };
 
-    worker.addEventListener("message", ({ data }: MessageEvent<WorkerResponse<unknown>>) => {
+    worker.addEventListener("message", ({ data }: MessageEvent<t.WorkerResponse<unknown>>) => {
       const { job } = slot;
 
       if (job == null || data.id !== job.id) {
@@ -197,7 +197,7 @@ export class WorkerPool extends Destroyable {
     return slot;
   }
 
-  #scheduleIdle(slot: WorkerSlot) {
+  #scheduleIdle(slot: t.WorkerSlot) {
     if (this.#idleTimeout === null || this.destroyed || slot.job != null || !this.#slots.includes(slot)) {
       return;
     }
@@ -220,7 +220,7 @@ export class WorkerPool extends Destroyable {
     }, this.#idleTimeout);
   }
 
-  #clearIdleTimer(slot: WorkerSlot) {
+  #clearIdleTimer(slot: t.WorkerSlot) {
     if (slot.idleTimer != null) {
       clearTimeout(slot.idleTimer);
       slot.idleTimer = null;

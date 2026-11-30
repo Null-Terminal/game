@@ -3,9 +3,9 @@ import { alias, tuple, usize2 } from "#lib/bindata";
 import { RTreeNode } from "#engine/rtree/node";
 import { nanToInfinity } from "#engine/rtree/utils";
 
-import type { BestSearchState, RTreeEntry, RTreePublicNode, RTreePredicate, RTreeScore, RTreeView, Ptr32 } from "#engine/rtree/types";
+import type * as t from "#engine/rtree/types";
 
-export type { RTreeEntry, RTreePublicNode, RTreePredicate, RTreeScore };
+export type { RTreeEntry, RTreePublicNode, RTreePredicate, RTreeScore } from "#engine/rtree/types";
 export type { BBoxTuple } from "#engine/rtree/bbox";
 
 export const header = tuple("header", [
@@ -15,7 +15,7 @@ export const header = tuple("header", [
 
 const BLOCKS32_PER_ELEMENT = RTreeNode.BYTES_PER_ELEMENT / 4;
 const HEADER32_OFFSET = header.size / 4;
-const EMPTY_RESULTS = Object.freeze([] as RTreePublicNode[]);
+const EMPTY_RESULTS = Object.freeze([] as t.RTreePublicNode[]);
 
 export class RTree {
   static readonly Header = header;
@@ -44,26 +44,26 @@ export class RTree {
     this.#header[header.at.size.index] = value;
   }
 
-  readonly #view: RTreeView;
+  readonly #view: t.RTreeView;
   readonly #node: RTreeNode;
   readonly #header: Uint16Array;
   readonly #buffer;
 
   #size;
-  #rootPtr: Ptr32 = 0;
+  #rootPtr: t.Ptr32 = 0;
 
-  readonly #bestSearchPool: BestSearchState[] = [{ node: null, score: Infinity }];
+  readonly #bestSearchPool: t.BestSearchState[] = [{ node: null, score: Infinity }];
 
-  get #root(): Ptr32 {
+  get #root(): t.Ptr32 {
     return this.#rootPtr;
   }
 
-  set #root(ptr: Ptr32) {
+  set #root(ptr: t.Ptr32) {
     this.#rootPtr = ptr;
     this.#header[header.at.root.index] = this.#view.packPtr(ptr);
   }
 
-  get #freePtr32(): Ptr32 {
+  get #freePtr32(): t.Ptr32 {
     const ptr = this.#view.unpackPtr(this.size + 1);
 
     if (ptr + BLOCKS32_PER_ELEMENT > this.#view.uints32.length) {
@@ -110,8 +110,8 @@ export class RTree {
     minY: number,
     maxX: number,
     maxY: number,
-    pred?: RTreePredicate
-  ): readonly RTreePublicNode[] {
+    pred?: t.RTreePredicate
+  ): readonly t.RTreePublicNode[] {
     if (minX > maxX) {
       const swap = minX;
       minX = maxX;
@@ -132,8 +132,8 @@ export class RTree {
     minY: number,
     maxX: number,
     maxY: number,
-    pred?: RTreePredicate
-  ): RTreePublicNode | null {
+    pred?: t.RTreePredicate
+  ): t.RTreePublicNode | null {
     if (minX > maxX) {
       const swap = minX;
       minX = maxX;
@@ -154,8 +154,8 @@ export class RTree {
     minY: number,
     maxX: number,
     maxY: number,
-    score: RTreeScore
-  ): RTreePublicNode | null {
+    score: t.RTreeScore
+  ): t.RTreePublicNode | null {
     if (minX > maxX) {
       const swap = minX;
       minX = maxX;
@@ -188,7 +188,7 @@ export class RTree {
     minY: number,
     maxX: number,
     maxY: number,
-  ): Ptr32 {
+  ): t.Ptr32 {
     if (minX > maxX) {
       const swap = minX;
       minX = maxX;
@@ -273,7 +273,7 @@ export class RTree {
       maxY = swap;
     }
 
-    const orphans: Ptr32[] = [];
+    const orphans: t.Ptr32[] = [];
     const child = this.#findEntry(this.#root, kind, index, minX, minY, maxX, maxY);
 
     if (child !== 0) {
@@ -295,10 +295,10 @@ export class RTree {
     return child !== 0;
   }
 
-  forEach(cb: (node: RTreePublicNode) => void) {
+  forEach(cb: (node: t.RTreePublicNode) => void) {
     const node = this.#node;
 
-    function traverse(ptr: Ptr32) {
+    function traverse(ptr: t.Ptr32) {
       cb({ bbox: node.getBBox(ptr), pointer: node.getData(ptr) });
       node.forEachChild(ptr, traverse);
     }
@@ -306,7 +306,7 @@ export class RTree {
     traverse(this.#root);
   }
 
-  #createEmptyNode(level = 0): Ptr32 {
+  #createEmptyNode(level = 0): t.Ptr32 {
     const newPtr = this.#freePtr32;
 
     this.#node.createEmpty(newPtr, level);
@@ -315,7 +315,7 @@ export class RTree {
     return newPtr;
   }
 
-  #createEmptyNodeFrom(ptr: Ptr32): Ptr32 {
+  #createEmptyNodeFrom(ptr: t.Ptr32): t.Ptr32 {
     const node = this.#node;
 
     const newPtr = this.#createEmptyNode(node.getLevel(ptr));
@@ -326,14 +326,14 @@ export class RTree {
   }
 
   #searchNode(
-    ptr: Ptr32,
+    ptr: t.Ptr32,
     minX: number,
     minY: number,
     maxX: number,
     maxY: number,
-    results: RTreePublicNode[] | null,
-    pred?: RTreePredicate
-  ): RTreePublicNode[] | null {
+    results: t.RTreePublicNode[] | null,
+    pred?: t.RTreePredicate
+  ): t.RTreePublicNode[] | null {
     const node = this.#node;
 
     if (!node.hasIntersection(ptr, minX, minY, maxX, maxY)) {
@@ -361,13 +361,13 @@ export class RTree {
   }
 
   #searchFirstNode(
-    ptr: Ptr32,
+    ptr: t.Ptr32,
     minX: number,
     minY: number,
     maxX: number,
     maxY: number,
-    pred?: RTreePredicate
-  ): RTreePublicNode | null {
+    pred?: t.RTreePredicate
+  ): t.RTreePublicNode | null {
     const node = this.#node;
 
     if (!node.hasIntersection(ptr, minX, minY, maxX, maxY)) {
@@ -392,13 +392,13 @@ export class RTree {
   }
 
   #searchBestNode(
-    ptr: Ptr32,
+    ptr: t.Ptr32,
     minX: number,
     minY: number,
     maxX: number,
     maxY: number,
-    score: RTreeScore,
-    best: BestSearchState
+    score: t.RTreeScore,
+    best: t.BestSearchState
   ) {
     const node = this.#node;
 
@@ -428,11 +428,11 @@ export class RTree {
     }
   }
 
-  #chooseLeaf(ptr: Ptr32, minX: number, minY: number, maxX: number, maxY: number): number {
+  #chooseLeaf(ptr: t.Ptr32, minX: number, minY: number, maxX: number, maxY: number): number {
     return this.#chooseNode(ptr, minX, minY, maxX, maxY, 0);
   }
 
-  #chooseNode(ptr: Ptr32, minX: number, minY: number, maxX: number, maxY: number, level: number): Ptr32 {
+  #chooseNode(ptr: t.Ptr32, minX: number, minY: number, maxX: number, maxY: number, level: number): t.Ptr32 {
     const node = this.#node;
 
     if (node.getLevel(ptr) === level) {
@@ -472,7 +472,7 @@ export class RTree {
     return this.#chooseNode(bestChildPtr, minX, minY, maxX, maxY, level);
   }
 
-  #splitNode(ptr: Ptr32) {
+  #splitNode(ptr: t.Ptr32) {
     const node = this.#node;
 
     const root = this.#root;
@@ -550,7 +550,7 @@ export class RTree {
     }
   }
 
-  #pickSeeds(ptr: Ptr32): { index1: number; index2: number; item1: Ptr32; item2: Ptr32 } {
+  #pickSeeds(ptr: t.Ptr32): { index1: number; index2: number; item1: t.Ptr32; item2: t.Ptr32 } {
     const node = this.#node;
 
     let maxWaste = -Infinity;
@@ -583,14 +583,14 @@ export class RTree {
   }
 
   #findEntry(
-    ptr: Ptr32,
+    ptr: t.Ptr32,
     kind: number,
     index: number,
     minX: number,
     minY: number,
     maxX: number,
     maxY: number,
-  ): Ptr32 {
+  ): t.Ptr32 {
     const node = this.#node;
 
     if (!node.hasIntersection(ptr, minX, minY, maxX, maxY)) {
@@ -620,7 +620,7 @@ export class RTree {
     }) ?? 0;
   }
 
-  #condense(ptr: Ptr32, orphans: Ptr32[]) {
+  #condense(ptr: t.Ptr32, orphans: t.Ptr32[]) {
     const node = this.#node;
 
     let current = ptr;
@@ -663,7 +663,7 @@ export class RTree {
     this.#adjustTree(current);
   }
 
-  #attachNode(ptr: Ptr32) {
+  #attachNode(ptr: t.Ptr32) {
     const node = this.#node;
     const parentLevel = node.getSize(ptr) === 0 ? 0 : node.getLevel(ptr) + 1;
 
@@ -694,7 +694,7 @@ export class RTree {
     this.#updateBBox(newRoot);
   }
 
-  #release(ptr: Ptr32, orphans?: Ptr32[]): Ptr32 {
+  #release(ptr: t.Ptr32, orphans?: t.Ptr32[]): t.Ptr32 {
     const last = this.#view.unpackPtr(this.size);
 
     if (ptr === last) {
@@ -740,7 +740,7 @@ export class RTree {
     return last;
   }
 
-  #adjustTree(ptr: Ptr32) {
+  #adjustTree(ptr: t.Ptr32) {
     let currentNode = ptr;
 
     while (currentNode !== 0) {
@@ -749,7 +749,7 @@ export class RTree {
     }
   }
 
-  #updateBBox(ptr: Ptr32) {
+  #updateBBox(ptr: t.Ptr32) {
     const node = this.#node;
 
     if (node.getSize(ptr) === 0) {

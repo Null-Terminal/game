@@ -1,6 +1,10 @@
 import { AnimationDefinition } from "#lib/animation-definition";
 
-import { createLoadedSound, getAudioContext, loadLoadedSound, loadSound, type LoadedSound } from "#engine/audio";
+import {
+  getAudioContext,
+  loadSound, loadLoadedSound,
+  createLoadedSound, type LoadedSound
+} from "#engine/audio";
 
 import { LoadedAnimation } from "#engine/animation";
 import { Camera, Game, RenderCanvas, World } from "#engine/game";

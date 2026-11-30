@@ -1,7 +1,6 @@
 import { isInRange } from "#utils/validators";
 
-import type { TexturePacker } from "#lib/animation-definition/types";
-import type { Animation, AnimationParameters, SpriteDescriptor, SpriteRegion } from "#lib/animation-definition/types";
+import type * as t from "#lib/animation-definition/types";
 
 export type * from "#lib/animation-definition/types";
 
@@ -26,8 +25,8 @@ export class AnimationDefinition {
     return new AnimationDefinition(data);
   }
 
-  static fromTexturePacker(data: TexturePacker): { sprites: SpriteDescriptor[] } {
-    const sprites: SpriteDescriptor[] = [];
+  static fromTexturePacker(data: t.TexturePacker): { sprites: t.SpriteDescriptor[] } {
+    const sprites: t.SpriteDescriptor[] = [];
 
     for (const { frame, duration } of Object.values(data.frames)) {
       sprites.push({
@@ -43,15 +42,15 @@ export class AnimationDefinition {
     return { sprites };
   }
 
-  readonly params: Readonly<AnimationParameters>;
+  readonly params: Readonly<t.AnimationParameters>;
 
   get length(): number {
     return this.#sprites.length;
   }
 
-  readonly #sprites: readonly SpriteDescriptor[];
+  readonly #sprites: readonly t.SpriteDescriptor[];
 
-  constructor(animation: Animation) {
+  constructor(animation: t.Animation) {
     this.#sprites = animation.sprites;
 
     const order = animation.params?.order ?? "forward";
@@ -86,7 +85,7 @@ export class AnimationDefinition {
     return this.#sprites.length === 0;
   }
 
-  at(index: number): Readonly<SpriteDescriptor> | undefined {
+  at(index: number): Readonly<t.SpriteDescriptor> | undefined {
     return this.#sprites.at(index);
   }
 
@@ -103,7 +102,7 @@ export class AnimationDefinition {
     return this.#sprites.values();
   }
 
-  #validateRegion(region: SpriteRegion | undefined, name: string) {
+  #validateRegion(region: t.SpriteRegion | undefined, name: string) {
     if (region == null) {
       return;
     }
