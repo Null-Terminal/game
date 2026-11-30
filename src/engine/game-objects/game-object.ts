@@ -326,6 +326,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
   protected bindFlush() {}
 
   protected mountFlush() {
+    // Подписка на flush нужна только объектам со своей реализацией bindFlush
     if (this.bindFlush === GameObject.prototype.bindFlush) {
       return;
     }

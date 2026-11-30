@@ -62,6 +62,17 @@ export class ColliderObject<T extends GameObjectOptions = GameObjectOptions> ext
     this.collision.flush(this.canvas.delta);
   }
 
+  protected override mountFlush() {
+    // Статический коллайдер остаётся в дереве, пока его подписка на flush спит.
+    // Переопределённый bindFlush может выполнять работу и у неподвижного объекта.
+    if (this.bindFlush === ColliderObject.prototype.bindFlush) {
+      this.collision.mountFlush();
+
+    } else {
+      super.mountFlush();
+    }
+  }
+
   protected override onMove(_status: number) {
     this.collision.moved();
   }

@@ -1,3 +1,5 @@
+import type { Subscription } from "#lib/event-emitter";
+
 import { ifAlive } from "#engine/game-objects/decorators";
 import { ServantObject } from "#engine/game-objects/servant-object";
 
@@ -45,6 +47,7 @@ export class CollisionBody extends ServantObject<ColliderObject> {
   #moved = false;
   #mounted = false;
   #sleeping = false;
+  #flushSubscription: Subscription | null = null;
 
   get #staticTree(): RTree {
     return this.#kind === Kind.Solid ? this.go.world.statics : this.go.world.staticInteracts;
@@ -55,7 +58,8 @@ export class CollisionBody extends ServantObject<ColliderObject> {
   }
 
   get #shouldSyncStatic() {
-    return this.#mounted && this.#mode === Mode.Static &&
+    return this.#mounted &&
+      this.#mode === Mode.Static &&
       (!this.#sleeping || this.#entries[0] != null);
   }
 
@@ -75,7 +79,6 @@ export class CollisionBody extends ServantObject<ColliderObject> {
   addShape(shape: CollisionShape) {
     this.#shapes.push(shape);
     this.#entries.push(null);
-
     this.geometryChanged();
   }
 
@@ -99,6 +102,15 @@ export class CollisionBody extends ServantObject<ColliderObject> {
     }
   }
 
+  mountFlush() {
+    const { go } = this;
+
+    this.#flushSubscription = go.redrawEvent.flush?.on(() => this.flush(go.canvas.delta)) ?? null;
+
+    // Коллайдер начинает в статическом режиме, flush понадобится при движении
+    this.#flushSubscription?.sleep();
+  }
+
   moved() {
     const { go } = this;
 
@@ -119,6 +131,10 @@ export class CollisionBody extends ServantObject<ColliderObject> {
     if (this.#mode === Mode.Static) {
       this.#removeStatic();
       this.#mode = Mode.Dynamic;
+
+      if (!this.#sleeping) {
+        this.#flushSubscription?.wake();
+      }
     }
   }
 
@@ -135,7 +151,13 @@ export class CollisionBody extends ServantObject<ColliderObject> {
 
     this.#sleeping = sleeping;
 
-    if (!sleeping && this.#mounted && this.#mode === Mode.Static && this.#entries[0] == null) {
+    if (sleeping) {
+      this.#flushSubscription?.sleep();
+
+    } else if (this.#mode === Mode.Dynamic) {
+      this.#flushSubscription?.wake();
+
+    } else if (this.#mounted && this.#entries[0] == null) {
       this.#syncStatic();
     }
   }
@@ -150,6 +172,7 @@ export class CollisionBody extends ServantObject<ColliderObject> {
 
     if (this.#idleSeconds >= CollisionBody.IDLE_SECONDS) {
       this.#mode = Mode.Static;
+      this.#flushSubscription?.sleep();
       this.#syncStatic();
       return;
     }
@@ -187,6 +210,9 @@ export class CollisionBody extends ServantObject<ColliderObject> {
       return;
     }
 
+    this.#flushSubscription?.dispose();
+    this.#flushSubscription = null;
+
     super.destroy();
     this.#removeStatic();
 
@@ -215,6 +241,7 @@ export class CollisionBody extends ServantObject<ColliderObject> {
     }
 
     this.#kind = kind;
+
     if (syncStatic) {
       this.#syncStatic();
     }

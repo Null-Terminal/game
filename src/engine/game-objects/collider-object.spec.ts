@@ -20,11 +20,11 @@ function createGame() {
 
   const game = {
     world,
-    canvas: { events, emitter, canvas: { height: 600 } },
+    canvas: { events, emitter, delta: 0.5, canvas: { height: 600 } },
     sleep: { register() {} }
   } as unknown as Game;
 
-  return { game, world };
+  return { game, world, events };
 }
 
 function createAnimation(collisionY: number) {
@@ -79,6 +79,52 @@ describe("ColliderObject collision", () => {
 
     object.destroy();
     expect(world.staticInteracts.search(0, 0, 200, 200)).toEqual([]);
+  });
+
+  it("flushes only awake dynamic colliders and resets the subscription on reuse", () => {
+    const { game, world, events } = createGame();
+    const options = { bbox: [0, 0, 100, 20] as const };
+    const pointer = world.objects.add(ColliderObject, game, options);
+    const object = getObject(world, pointer, ColliderObject);
+    const flush = vi.spyOn(object.collision, "flush");
+    const frame = () => {
+      world.dynamics.clear();
+      events.scene.emit(undefined);
+    };
+
+    frame();
+    expect(flush).not.toHaveBeenCalled();
+
+    object.x = 10;
+    object.collision.moved();
+    frame();
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(world.dynamics.search(0, 0, 120, 30)).toHaveLength(1);
+
+    object.status.sleep();
+    frame();
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(world.dynamics.search(0, 0, 120, 30)).toHaveLength(0);
+
+    object.status.wake();
+    frame();
+    frame();
+    expect(flush).toHaveBeenCalledTimes(3);
+    expect(world.statics.search(0, 0, 120, 30)).toHaveLength(1);
+
+    frame();
+    expect(flush).toHaveBeenCalledTimes(3);
+
+    object.x = 20;
+    object.collision.moved();
+    object.destroy();
+    expect(events.scene.flush!.size).toBe(0);
+
+    const reused = world.objects.add(ColliderObject, game, options);
+    expect(world.objects.get(...reused)).toBe(object);
+    frame();
+    expect(flush).toHaveBeenCalledTimes(3);
+    object.destroy();
   });
 
   it("restores the default kind when a pooled object is created again", () => {
