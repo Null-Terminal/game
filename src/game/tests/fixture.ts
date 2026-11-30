@@ -3,7 +3,7 @@ import { GameInput } from "#game/input";
 import { defaultProjectSettings, type ProjectGame } from "#game/settings";
 
 import { ControlObject, type ControlKind } from "#game/interactables/control-object";
-import { LiquidObject, type LiquidKind } from "#game/liquids/liquid-object";
+import { LiquidObject, type LiquidKind } from "#game/terrain/liquid-object";
 import { PersonObject } from "#game/characters/person-object";
 import { PickupObject, type PickupKind } from "#game/interactables/pickup-object";
 import { ArenaBoundaryObject, ArenaTerminalObject } from "#game/world";
