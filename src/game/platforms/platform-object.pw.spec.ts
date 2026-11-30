@@ -84,8 +84,8 @@ test("a stationary platform still allows a small step up", async ({ page }) => {
     const result = {
       x: player.x,
       y: player.y,
-      allowed: platform.allows(player, "stepUp", 8),
-      rejected: platform.allows(player, "stepUp", 9)
+      allowed: platform.ask(player, "stepUp", 8),
+      rejected: platform.ask(player, "stepUp", 9)
     };
 
     destroy();

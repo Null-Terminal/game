@@ -1,10 +1,14 @@
-import { cache } from "#/utils/decorators/cache";
+import { cache } from "#utils/decorators/cache";
+
 import { GameObject, ifAlive, type StateValue, type WithEntry } from "#engine/game-objects";
+
+import type { LoadedAnimation } from "#engine/animation";
 import type { Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
 
 import { PlatformObject } from "#game/platforms/platform-object";
 import { ElevatorObjectRender } from "#game/platforms/elevator-object/render";
+
 import type { ElevatorOptions } from "#game/platforms/elevator-object/types";
 
 export { ElevatorPanelObject, type ElevatorPanelOptions } from "#game/platforms/elevator-object/panel-object";
@@ -25,6 +29,11 @@ export class ElevatorObject extends PlatformObject<ElevatorOptions> {
       }];
     }
   });
+
+  @cache
+  override get render(): ElevatorObjectRender {
+    return new ElevatorObjectRender(this);
+  }
 
   get targetStop() {
     return this.#targetStop;
@@ -49,11 +58,6 @@ export class ElevatorObject extends PlatformObject<ElevatorOptions> {
     });
   }
 
-  @cache
-  override get render(): ElevatorObjectRender {
-    return new ElevatorObjectRender(this);
-  }
-
   override init() {
     super.init();
 
@@ -76,6 +80,19 @@ export class ElevatorObject extends PlatformObject<ElevatorOptions> {
 
     this.render.mountCabin(this.options.cabin);
     this.addCollisionShape(() => this.render.ceilingBounds);
+
+    const movingSound = this.options.show.sounds["moving"];
+
+    if (movingSound != null) {
+      this.render.on(this.canvas.events.scene, () => {
+        if (this.isMoving) {
+          this.sound.ensurePlaying(movingSound);
+
+        } else {
+          this.sound.stop(movingSound);
+        }
+      });
+    }
   }
 
   override create(game: Game, pointer: PoolPointer, opts?: ElevatorOptions, snapshot?: StateValue): ElevatorOptions {
@@ -87,7 +104,7 @@ export class ElevatorObject extends PlatformObject<ElevatorOptions> {
       return super.create(game, pointer, opts, snapshot);
     }
 
-    const targetStop = snapshot["targetStop"];
+    const { targetStop } = snapshot;
 
     if (typeof targetStop !== "number" || snapshot["movement"] == null) {
       return super.create(game, pointer, opts, snapshot);
@@ -142,6 +159,16 @@ export class ElevatorObject extends PlatformObject<ElevatorOptions> {
   @ifAlive
   nextStop() {
     this.goToStop((this.#targetStop + 1) % this.options.stops.length);
+  }
+
+  protected override getVisitAnimation(go: GameObject): LoadedAnimation | null {
+    const ceiling = this.render.ceilingBounds;
+
+    if (ceiling != null && go.y >= ceiling[3] - 0.01) {
+      return this.options.cabin.ceiling ?? super.getVisitAnimation(go);
+    }
+
+    return super.getVisitAnimation(go);
   }
 
   protected override createRefOptions(childOptions?: WithEntry[1]) {

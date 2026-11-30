@@ -1,6 +1,6 @@
-import { ElevatorPanelObject } from "#game/platforms/elevator-object/panel-object";
+import { foldDeps } from "#utils/fold-deps";
 
-import { foldDeps } from "#/utils/fold-deps";
+import { ElevatorPanelObject } from "#game/platforms/elevator-object/panel-object";
 
 const _ = await foldDeps({
   cabin: import("#game/sprites/platforms/elevator/cabin"),

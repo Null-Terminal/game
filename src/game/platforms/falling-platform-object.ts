@@ -1,9 +1,10 @@
+import { ColliderObject, CollisionStatus } from "#engine/game-objects";
+
 import type { LoadedAnimation } from "#engine/animation";
 import type { Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
 
 import type { StateValue } from "#engine/game-objects";
-import { CollisionStatus, ColliderObject, ifAlive } from "#engine/game-objects";
 import type { GameObject } from "#engine/game-objects";
 import type { DefaultGameObjectOptions, GameObjectOptions } from "#engine/game-objects";
 
@@ -19,6 +20,10 @@ export interface DefaultFallingPlatformObjectOptions extends DefaultGameObjectOp
 export type FallingPlatformOptions = GameObjectOptions<DefaultFallingPlatformObjectOptions>;
 
 export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions> {
+  override get redrawEvent() {
+    return this.canvas.events.scene;
+  }
+
   #triggered = false;
 
   override create(game: Game, poolPointer: PoolPointer, opts?: FallingPlatformOptions, snapshot?: StateValue) {
@@ -35,27 +40,22 @@ export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions
     return super.create(game, poolPointer, resolvedOptions, snapshot);
   }
 
-  override get redrawEvent() {
-    return this.canvas.events.scene;
-  }
-
   override init() {
     this.#triggered = false;
     this.motion.toKinematic();
   }
 
-  override allows(go: GameObject, kind: "stepUp", height: number): boolean;
-  override allows(go: GameObject, kind: string, opts?: unknown): boolean | null;
-  override allows(_go: GameObject, kind: string, opts?: unknown): boolean | null {
+  override ask(go: GameObject, kind: "stepUp", height: number): boolean;
+  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null;
+  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null {
     if (kind !== "stepUp") {
-      return null;
+      return super.ask(go, kind, opts);
     }
 
     return typeof opts === "number" && opts <= this.options.maxStepHeight!;
   }
 
-  @ifAlive
-  override visit(go: GameObject) {
+  protected override onVisit(go: GameObject) {
     if (this.#triggered || !(go instanceof PersonObject)) {
       return;
     }
@@ -83,18 +83,18 @@ export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions
     });
   }
 
-  #fall() {
-    this.play(this.options.showBroken);
-    this.motion.toSolid();
-    this.movement.follow({ path: [] });
-    this.initPhysics();
-  }
-
   protected override onMove(status: number) {
     super.onMove(status);
 
     if (status & CollisionStatus.BottomCollision) {
       this.destroy();
     }
+  }
+
+  #fall() {
+    this.play(this.options.showBroken);
+    this.motion.toSolid();
+    this.movement.follow({ path: [] });
+    this.initPhysics();
   }
 }

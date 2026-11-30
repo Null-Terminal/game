@@ -1,13 +1,23 @@
+import { AnimationDefinition } from "#lib/animation-definition";
+
 import { Camera, Game, GameSettings, RenderCanvas, World } from "#engine/game";
+import { LoadedAnimation } from "#engine/animation";
 
 import { GameInput } from "#game/input";
 import { PersonObject } from "#game/characters/person-object";
-import { PlatformObject } from "#game/platforms/platform-object";
+import { PlatformObject, type PlatformOptions } from "#game/platforms/platform-object";
 import { defaultProjectSettings } from "#game/settings";
+import { scaffoldPlank } from "#game/sprites/platforms/scaffold-plank";
+
+const { image, animation, sounds } = scaffoldPlank.intact;
+const params = { ...animation.params };
+delete params.collisionBounds;
+const plank = new LoadedAnimation(image, new AnimationDefinition({ params, sprites: [...animation] }), sounds);
 
 export interface MovingPlatformScene {
   player: PersonObject;
   platform: PlatformObject;
+  plank: LoadedAnimation;
   step(delta: number, now: number): void;
   destroy(): void;
 }
@@ -34,7 +44,11 @@ export async function createMovingPlatformScene({
 
   const world = await game.loadLevel(async () => new World({ persistentObjects: [] }));
 
-  const platformPointer = world.createObject(PlatformObject, { bbox: [100, 230, 260, 250] });
+  const platformOptions: PlatformOptions = {
+    bbox: [100, 230, 260, 250], show: plank
+  };
+
+  const platformPointer = world.createObject(PlatformObject, platformOptions);
   const playerPointer = world.createObject(PersonObject, { x: 150, y: playerY });
 
   const platform = world.objects.get(...platformPointer);
@@ -55,6 +69,7 @@ export async function createMovingPlatformScene({
   return {
     player,
     platform,
+    plank,
 
     step(delta, now) {
       const ctx = element.getContext("2d")!;
@@ -67,6 +82,7 @@ export async function createMovingPlatformScene({
       canvas.events.main.emit(frame);
       canvas.events.overlay.emit(frame);
       canvas.events.ui.emit(frame);
+      canvas.events.afterRender.emit();
     },
 
     destroy: () => game.destroy()

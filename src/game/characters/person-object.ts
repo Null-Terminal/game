@@ -1,10 +1,13 @@
-import type { RenderPayload } from "#engine/game";
 import { CollisionStatus, PhysicsObject } from "#engine/game-objects";
+
+import type { RenderPayload } from "#engine/game";
+import type { MoveEffect } from "#engine/game-objects";
 import type { RenderContext } from "#engine/rendering";
 
 import { fly, flyEnd } from "#game/sprites/character/fly";
 import { run, jump } from "#game/sprites/character/run";
 import { stay } from "#game/sprites/character/stay";
+
 import type { ProjectGame } from "#game/settings";
 
 // Нажатие незадолго до приземления не теряется
@@ -14,7 +17,6 @@ export class PersonObject extends PhysicsObject {
   declare game: ProjectGame;
 
   static override readonly animations = { stay, run, jump, fly, flyEnd };
-  override readonly animations = PersonObject.animations;
 
   static override readonly stats = {
     ...PhysicsObject.stats,
@@ -31,9 +33,24 @@ export class PersonObject extends PhysicsObject {
     fallDamage: 0.05
   };
 
+  override readonly animations = PersonObject.animations;
+
   override get stats() {
     return super.stats as typeof PersonObject.stats;
   }
+
+  get input() {
+    return this.game.input;
+  }
+
+  get actions() {
+    return this.input.held;
+  }
+
+  #fallPeak = 0;
+  #forgiveFall = true;
+  #grounded = false;
+  #jumpBufferRemaining = 0;
 
   override updateStats(patch: (stats: PersonObject["stats"]) => Partial<PersonObject["stats"]>) {
     const next = patch(this.stats);
@@ -51,19 +68,6 @@ export class PersonObject extends PhysicsObject {
     }
 
     super.updateStats(() => next);
-  }
-
-  #fallPeak = 0;
-  #forgiveFall = true;
-  #grounded = false;
-  #jumpBufferRemaining = 0;
-
-  get input() {
-    return this.game.input;
-  }
-
-  get actions() {
-    return this.input.held;
   }
 
   init() {
@@ -159,9 +163,9 @@ export class PersonObject extends PhysicsObject {
     }
   };
 
-  #initEffects = (moveStatus: number) => {
+  #initEffects: MoveEffect = (moveStatus, impactSpeed) => {
     this.findInteractCollisions().forEach(({ object }) => {
-      object.visit(this);
+      object.visit(this, CollisionStatus.NoCollision, impactSpeed);
     });
 
     const grounded = (moveStatus & CollisionStatus.BottomCollision) !== 0;

@@ -1,4 +1,5 @@
 import { Camera, Game, GameSettings, RenderCanvas, World } from "#engine/game";
+
 import type { MovementOptions } from "#engine/game-objects";
 
 import { PersonObject } from "#game/characters/person-object";

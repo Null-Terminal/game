@@ -1,7 +1,17 @@
 {
   "params": {
     "maxHeight": 40,
-    "collisionBounds": { "x": 50, "y": 152, "width": 2052, "height": 170 }
+    "collisionBounds": { "x": 50, "y": 152, "width": 2052, "height": 170 },
+    "visitors": {
+      "footsteps": {
+        "landing": { "sound": "landing" },
+        "step": { "sound": "footstep" }
+      }
+    },
+    "sounds": {
+      "footstep": { "url": "/sounds/footstep-wood.mp3", "loop": true, "volume": 0.3 },
+      "landing": { "url": "/sounds/landing-wood.mp3", "volume": 0.3 }
+    }
   },
   "sprites": [
     {

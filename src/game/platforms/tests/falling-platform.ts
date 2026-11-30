@@ -1,7 +1,6 @@
-import { scaffoldPlank } from "#game/sprites/platforms/scaffold-plank";
-
 import { Camera, Game, GameSettings, RenderCanvas, World } from "#engine/game";
 
+import { scaffoldPlank } from "#game/sprites/platforms/scaffold-plank";
 import { GameInput } from "#game/input";
 import { PersonObject } from "#game/characters/person-object";
 import { defaultProjectSettings } from "#game/settings";

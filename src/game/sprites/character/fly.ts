@@ -1,5 +1,6 @@
 import { loadAnimation } from "#engine/animation";
 
+// CC0: https://freesound.org/people/velcronator/sounds/733981/
 const sprite = import("#game/sprites/character/fly.webp");
 const spriteOptions = { removeBackground: true };
 

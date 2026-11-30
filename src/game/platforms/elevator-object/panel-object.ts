@@ -1,8 +1,9 @@
+import { InteractObject, type GameObject, type GameObjectOptions } from "#engine/game-objects";
+
 import type { LoadedAnimation } from "#engine/animation";
 
-import { InteractObject, ifAlive, type GameObject, type GameObjectOptions } from "#engine/game-objects";
-
 import { PersonObject } from "#game/characters/person-object";
+
 import type { ElevatorObject } from "#game/platforms/elevator-object";
 
 export type ElevatorPanelOptions = GameObjectOptions<{
@@ -22,8 +23,7 @@ export class ElevatorPanelObject extends InteractObject<ElevatorPanelOptions> {
     });
   }
 
-  @ifAlive
-  override visit(go: GameObject) {
+  protected override onVisit(go: GameObject) {
     if (!(go instanceof PersonObject)) {
       return;
     }

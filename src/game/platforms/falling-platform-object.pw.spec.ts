@@ -32,6 +32,24 @@ test("a falling plank drops between adjacent static planks", async ({ page }) =>
   expect(result.destroyed).toBe(false);
 });
 
+test("a plank cracks once when it breaks", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const plays = await scene.evaluate(({ middle, player, destroy }) => {
+    const breakingSound = middle.options.showBroken.sounds["default"];
+    let plays = 0;
+
+    middle.sound.play = (sound) => { plays += Number(sound === breakingSound); };
+    middle.visit(player);
+    middle.visit(player);
+
+    destroy();
+    return plays;
+  });
+
+  expect(plays).toBe(1);
+});
+
 async function createScene(page: Page): Promise<JSHandle<fixture.FallingPlatformScene>> {
   await page.goto("/tests/fixture.html");
 

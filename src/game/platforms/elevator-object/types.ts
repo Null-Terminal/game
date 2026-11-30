@@ -18,6 +18,7 @@ export interface ElevatorCabin {
 
 export type ElevatorPanelEntry = readonly [
   object: KindedGameObjectCtor<typeof InteractObject>,
+
   // Координаты относительно кабины; y по умолчанию совпадает с поверхностью пола
   options: { x?: number; y?: number; [key: string]: unknown }
 ];

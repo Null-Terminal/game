@@ -1,5 +1,7 @@
 import { expect, test, type JSHandle, type Page } from "@playwright/test";
 
+import type * as AudioModule from "#engine/audio";
+
 import type * as fixture from "#game/platforms/elevator-object/tests/fixture";
 
 test("player rides on the elevator roof along both axes", async ({ page }, testInfo) => {
@@ -66,6 +68,68 @@ test("panel lights during travel and goes dark at each stop", async ({ page }) =
   await expect.poll(async () => (await getSnapshot(scene)).panel.active).toBe(false);
 });
 
+test("the elevator motor plays only during travel", async ({ page }) => {
+  const scene = await createScene(page, { rider: "floor" });
+
+  const counts = await scene.evaluate(async ({ elevator }) => {
+    const audioUrl = "/src/engine/audio.ts";
+    const { getAudioContext } = await import(audioUrl) as typeof AudioModule;
+    const context = getAudioContext();
+    const createBufferSource = context.createBufferSource.bind(context);
+    const motor = elevator.options.show.sounds["moving"];
+    let starts = 0;
+    let stops = 0;
+
+    context.createBufferSource = () => {
+      const source = createBufferSource();
+      const start = source.start.bind(source);
+      const stop = source.stop.bind(source);
+
+      source.start = () => {
+        if (source.buffer === motor?.buffer) {
+          starts++;
+        }
+
+        start();
+      };
+
+      source.stop = () => {
+        if (source.buffer === motor?.buffer) {
+          stops++;
+        }
+
+        stop();
+      };
+
+      return source;
+    };
+
+    try {
+      elevator.goToStop(1);
+
+      await new Promise<void>((resolve) => {
+        const check = () => {
+          if (elevator.x >= 450 && !elevator.isMoving) {
+            resolve();
+
+          } else {
+            requestAnimationFrame(check);
+          }
+        };
+
+        requestAnimationFrame(check);
+      });
+
+      return { starts, stops };
+
+    } finally {
+      context.createBufferSource = createBufferSource;
+    }
+  });
+
+  expect(counts).toEqual({ starts: 1, stops: 1 });
+});
+
 test("calling a stop replaces the initial movement", async ({ page }) => {
   const scene = await createScene(page, {
     rider: "roof",
@@ -112,7 +176,7 @@ test("a pooled elevator registers its state only once", async ({ page }) => {
   const scene = await createScene(page, { rider: "floor" });
 
   const result = await scene.evaluate(({ world, ElevatorObject, elevator }) => {
-    const options = elevator.options;
+    const { options } = elevator;
     elevator.destroy();
 
     const pointer = world.createObject(ElevatorObject, options);
@@ -126,6 +190,46 @@ test("a pooled elevator registers its state only once", async ({ page }) => {
   });
 
   expect(result).toEqual({ sameObject: true, state: 0 });
+});
+
+test("reloading the level removes the previous elevator drawing", async ({ page }) => {
+  const scene = await createScene(page, { rider: "floor" });
+
+  const result = await scene.evaluate(async ({ world, World, ElevatorObject, elevator }) => {
+    const { game } = world;
+    const { canvas } = game;
+    const { options, render } = elevator;
+    const drawBitmap = render.drawBitmap.bind(render);
+    let staleDraws = 0;
+
+    render.drawBitmap = (frame) => {
+      if (elevator.destroyed) {
+        staleDraws++;
+      }
+
+      drawBitmap(frame);
+    };
+
+    try {
+      const currentWorld = await game.loadLevel(async () => new World({
+        persistentObjects: World.of([[ElevatorObject, options]])
+      }));
+
+      canvas.stop();
+
+      const current = currentWorld.objects.get(ElevatorObject.kind, 0)!;
+      current.move(0, 100);
+
+      const ctx = canvas.canvas.getContext("2d")!;
+      canvas.events.scene.emit({ ctx, delta: 1 / 60, now: performance.now() });
+
+      return { destroyed: elevator.destroyed, currentY: current.y, previousY: elevator.y, staleDraws };
+    } finally {
+      game.destroy();
+    }
+  });
+
+  expect(result).toEqual({ destroyed: true, currentY: 200, previousY: 100, staleDraws: 0 });
 });
 
 test("an elevator resumes its selected stop after its arena is restored", async ({ page }) => {

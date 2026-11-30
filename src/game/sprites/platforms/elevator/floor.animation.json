@@ -1,6 +1,22 @@
 {
-  "params": { "maxWidth": 190 },
-  "sprites": [
-    { "x": 0, "y": 0, "width": 950, "height": 95, "duration": 100, "spriteId": "" }
-  ]
+  "params": {
+    "maxWidth": 190,
+    "visitors": {
+      "footsteps": {
+        "landing": { "sound": "landing" },
+        "step": { "sound": "footstep" }
+      }
+    },
+    "sounds": {
+      "footstep": { "url": "/sounds/footstep-metal.mp3", "loop": true, "volume": 0.45 },
+      "landing": { "url": "/sounds/landing-metal.mp3", "volume": 0.3 },
+      "moving": {
+        "url": "/sounds/elevator-moving.mp3",
+        "loop": true,
+        "volume": 0.25,
+        "effects": { "falloff": { "near": 100, "far": 600 } }
+      }
+    }
+  },
+  "sprites": [{ "x": 0, "y": 0, "width": 950, "height": 95, "duration": 100, "spriteId": "" }]
 }

@@ -1,7 +1,10 @@
 {
   "params": {
     "maxHeight": 40,
-    "collisionBounds": { "x": 50, "y": 152, "width": 2052, "height": 170 }
+    "collisionBounds": { "x": 50, "y": 152, "width": 2052, "height": 170 },
+    "sounds": {
+      "default": { "url": "/sounds/wood-break.mp3", "volume": 0.35 }
+    }
   },
   "sprites": [
     {

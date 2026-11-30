@@ -1,6 +1,13 @@
 {
   "params": {
-    "maxHeight": 130
+    "maxHeight": 130,
+    "sounds": {
+      "default": {
+        "url": "/sounds/jetpack.mp3",
+        "loop": true,
+        "volume": 0.4
+      }
+    }
   },
   "sprites": [
     {
