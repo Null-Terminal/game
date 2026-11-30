@@ -1,5 +1,6 @@
-import type { Game } from "#engine/game";
+import type { Game, RenderCanvasOptions } from "#engine/game";
 import type { GamepadBinding } from "#engine/input";
+
 import type { GameInput } from "#game/input";
 import type { GameAction } from "#game/input/types";
 
@@ -16,7 +17,9 @@ export interface MenuGamepadProfile {
 }
 
 export interface ProjectSettings {
+  renderer: NonNullable<RenderCanvasOptions["backend"]>;
   dynamicEffects: boolean;
+  backgroundDensity: number;
   vibrationIntensity: number;
   gamepadLayout: "playstation" | "xbox";
   gamepadId: string;

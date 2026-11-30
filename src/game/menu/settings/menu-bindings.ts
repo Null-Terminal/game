@@ -1,7 +1,13 @@
-import { GamepadInput } from "#engine/input";
 import { DomActionHandlers } from "#lib/dom-action-handlers";
+
+import { GamepadInput } from "#engine/input";
+
 import { getDefaultMenuGamepadBindings, menuGamepadActions, menuGamepadLabels } from "#game/menu/gamepad-defaults";
-import { areBindingsEqual, formatGamepadBinding, getActiveGamepadBindings, getBindingKey } from "#game/menu/settings/gamepad-binding";
+
+import {
+  areBindingsEqual, formatGamepadBinding,
+  getActiveGamepadBindings, getBindingKey
+} from "#game/menu/settings/gamepad-binding";
 
 import type { MenuGamepadAction } from "#game/settings";
 import type { GameSettingsPanel } from "#game/menu/settings";

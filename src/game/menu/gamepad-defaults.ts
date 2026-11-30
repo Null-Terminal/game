@@ -1,4 +1,5 @@
 import type { GamepadBinding } from "#engine/input";
+
 import type { MenuGamepadAction, ProjectSettings } from "#game/settings";
 
 export const menuGamepadActions: MenuGamepadAction[] = ["confirm", "back", "previousGroup", "nextGroup"];

@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+import type * as engineInput from "#engine/input";
+
 import type * as interactionFixture from "#game/tests/fixture";
 import type * as platformFixture from "#game/platforms/tests/moving-platform";
 import type * as projectSettings from "#game/settings";
-import type * as engineInput from "#engine/input";
 
 type TestWindow = Window & { fakeGamepadButtons?: { pressed: boolean }[] };
 
@@ -14,7 +15,7 @@ test("Game owns the same input used by the player and destroys it", async ({ pag
     const fixtureUrl = "/src/game/tests/fixture.ts";
     const { createInteractionScene } = await import(fixtureUrl) as typeof interactionFixture;
     const scene = await createInteractionScene();
-    const input = scene.game.input;
+    const { input } = scene.game;
     const shared = scene.player.input === input;
 
     scene.destroy();
@@ -108,7 +109,7 @@ test("keyboard, touch, and gamepad sources share actions without releasing each 
   }, fixtureUrl);
 
   const result = await scene.evaluate(async ({ player, destroy }) => {
-    const input = player.input;
+    const { input } = player;
     const nextFrame = async () => {
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     };
@@ -173,7 +174,7 @@ test("a quick press reaches the next game update and expires after it", async ({
     const fixtureUrl = "/src/game/tests/fixture.ts";
     const { createInteractionScene } = await import(fixtureUrl) as typeof interactionFixture;
     const { player, canvas, destroy } = await createInteractionScene();
-    const input = player.input;
+    const { input } = player;
 
     input.press("test:jump", "jump");
     input.release("test:jump");

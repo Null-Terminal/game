@@ -1,5 +1,7 @@
 import { DomActionHandlers } from "#lib/dom-action-handlers";
+
 import { GamepadInput } from "#engine/input";
+
 import { audioChannels } from "#game/menu/settings/audio-channels";
 
 import type { GameSettingsPanel } from "#game/menu/settings";
@@ -31,11 +33,35 @@ export class SettingsActions extends DomActionHandlers<GameSettingsPanel> {
     settings.set("audio", { ...audio, [input.id]: input.valueAsNumber });
   }
 
+  setRenderer(event: Event) {
+    const select = event.target;
+
+    if (event.type !== "change" || !(select instanceof HTMLSelectElement)) {
+      return;
+    }
+
+    const { value } = select;
+
+    if (value === "webgl" || value === "2d") {
+      this.#settings?.set("renderer", value);
+    }
+  }
+
   setDynamicEffects(event: Event) {
     const input = event.target;
 
     if (event.type === "change" && input instanceof HTMLInputElement) {
       this.#settings?.set("dynamicEffects", input.checked);
+    }
+  }
+
+  setBackgroundDensity(event: Event) {
+    const input = event.target;
+    const settings = this.#settings;
+
+    if (event.type === "input" && input instanceof HTMLInputElement && settings != null &&
+      input.valueAsNumber !== settings.get("backgroundDensity")) {
+      settings.set("backgroundDensity", input.valueAsNumber);
     }
   }
 
@@ -64,8 +90,11 @@ export class SettingsActions extends DomActionHandlers<GameSettingsPanel> {
   setGamepadLayout(event: Event) {
     const select = event.target;
 
-    if (event.type === "change" && select instanceof HTMLSelectElement &&
-      (select.value === "playstation" || select.value === "xbox")) {
+    if (
+      event.type === "change" &&
+      select instanceof HTMLSelectElement &&
+      (select.value === "playstation" || select.value === "xbox")
+    ) {
       this.#settings?.set("gamepadLayout", select.value);
     }
   }
@@ -98,23 +127,7 @@ export class SettingsActions extends DomActionHandlers<GameSettingsPanel> {
     const input = event.target;
 
     if (event.type === "change" && input instanceof HTMLInputElement) {
-      this.#settings?.set("arenaUnload", input.checked ? { distanceScreens: this.parent.lastArenaUnloadDistance } : null);
-    }
-  }
-
-  setArenaDistance(event: Event) {
-    const input = event.target;
-    const settings = this.#settings;
-
-    if (event.type !== "change" || !(input instanceof HTMLInputElement) || settings == null) {
-      return;
-    }
-
-    if (Number.isFinite(input.valueAsNumber) && input.valueAsNumber > 0) {
-      settings.set("arenaUnload", { distanceScreens: input.valueAsNumber });
-
-    } else {
-      this.parent.sync();
+      this.#settings?.set("arenas", { autoUnload: input.checked });
     }
   }
 

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import type * as storageModule from "#engine/storage";
 import type * as engineInputModule from "#engine/input";
+
 import type { GameMenu } from "#game/menu";
 import type { GameInput } from "#game/input";
 
@@ -239,7 +240,7 @@ test("unmapped Razer Raiju uses Cross, not Square, to confirm in the menu", asyn
   await expect(menu).toBeVisible();
 
   await page.evaluate(() => {
-    const buttons = (window as TestGamepadWindow).testGamepad!.buttons;
+    const { buttons } = ((window as TestGamepadWindow).testGamepad!);
     buttons[0]!.pressed = false;
     buttons[1]!.pressed = true;
   });
@@ -565,7 +566,7 @@ test("menu buttons are saved for each gamepad and can be reset", async ({ page }
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expect(menu).toBeVisible();
   await page.evaluate(() => {
-    const buttons = (window as TestGamepadWindow).testGamepads![0]!.buttons;
+    const { buttons } = ((window as TestGamepadWindow).testGamepads![0]!);
     buttons[0]!.pressed = false;
     buttons[17]!.pressed = true;
   });

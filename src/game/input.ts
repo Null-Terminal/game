@@ -1,7 +1,9 @@
 import { GamepadInput, Input, type GamepadBinding, type InputBindings } from "#engine/input";
-import { gameActions, type GameAction } from "#game/input/types";
 
 import type { Game } from "#engine/game";
+
+import { gameActions, type GameAction } from "#game/input/types";
+
 import type { ProjectControls, ProjectSettings } from "#game/settings";
 
 export type { GameAction } from "#game/input/types";
@@ -9,7 +11,7 @@ export type { GameAction } from "#game/input/types";
 export class GameInput extends Input<GameAction> {
   constructor(game: Game<ProjectSettings>) {
     super(gameActions, controlsToBindings(game.settings.get("controls")), {
-      active: () => game.status.playing && game.hasWorld
+      active: () => game.status.active && game.hasWorld
     });
 
     GamepadInput.setPreferredId(game.settings.get("gamepadId"));
@@ -22,8 +24,8 @@ export class GameInput extends Input<GameAction> {
 
     this.onDestroy(game.canvas.events.ui.on(() => this.clearPresses()));
 
-    this.onDestroy(game.canvas.events.pauseChange.on((paused) => {
-      if (paused) {
+    this.onDestroy(game.status.events.change.on(() => {
+      if (!game.status.active) {
         this.clear();
 
       } else {

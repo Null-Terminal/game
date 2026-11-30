@@ -1,15 +1,18 @@
 import type { ProjectSettings } from "#game/settings/types";
 
 export const defaultDistanceScreens = {
-  sleep: 3,
-  arenaUnload: 0.75
+  sleep: 3
 } as const;
 
+export const minBackgroundDensity = 0.25;
+
 export const defaultProjectSettings: ProjectSettings = {
+  renderer: "webgl",
   dynamicEffects: true,
-  vibrationIntensity: 1,
-  gamepadLayout: "playstation",
+  backgroundDensity: 1,
   gamepadId: "",
+  gamepadLayout: "playstation",
+  vibrationIntensity: 1,
   menuGamepadProfiles: [],
   controls: {
     keyboard: {

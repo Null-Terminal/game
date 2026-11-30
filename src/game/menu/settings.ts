@@ -1,5 +1,10 @@
-import { SettingsActions } from "#game/menu/settings/actions";
+import type { Subscription } from "#lib/event-emitter";
+
 import { GamepadInput } from "#engine/input";
+
+import type { Game } from "#engine/game";
+
+import { SettingsActions } from "#game/menu/settings/actions";
 import { audioChannels } from "#game/menu/settings/audio-channels";
 import { BindingActions } from "#game/menu/settings/bindings";
 import { MenuBindingActions } from "#game/menu/settings/menu-bindings";
@@ -8,8 +13,6 @@ import { defaultDistanceScreens } from "#game/settings/defaults";
 import styles from "#game/menu/settings/styles.css?raw";
 import template from "#game/menu/settings/template.html?raw";
 
-import type { Subscription } from "#lib/event-emitter";
-import type { Game } from "#engine/game";
 import type { ProjectSettings } from "#game/settings";
 
 export class GameSettingsPanel extends HTMLElement {
@@ -21,10 +24,6 @@ export class GameSettingsPanel extends HTMLElement {
     return this.#lastSleepDistance;
   }
 
-  get lastArenaUnloadDistance() {
-    return this.#lastArenaUnloadDistance;
-  }
-
   #game: Game<ProjectSettings> | null = null;
   #settingsSubscription: Subscription | null = null;
 
@@ -33,7 +32,6 @@ export class GameSettingsPanel extends HTMLElement {
   #menuBindingActions: MenuBindingActions | null = null;
 
   #lastSleepDistance: number = defaultDistanceScreens.sleep;
-  #lastArenaUnloadDistance: number = defaultDistanceScreens.arenaUnload;
 
   #selectedGamepadId: string | null = null;
   #gamepadDevicesSignature = "";
@@ -87,6 +85,11 @@ export class GameSettingsPanel extends HTMLElement {
     }
 
     this.#getInput("dynamic-effects").checked = settings.get("dynamicEffects");
+    const backgroundDensity = settings.get("backgroundDensity");
+    this.#getInput("background-density").value = String(backgroundDensity);
+    this.#getOutput("background-density-value").textContent = `${Math.round(backgroundDensity * 100)}%`;
+
+    this.#getSelect("renderer").value = settings.get("renderer");
     this.#getSelect("gamepad-layout").value = settings.get("gamepadLayout");
 
     const vibrationInput = this.#getInput("vibration-intensity");
@@ -105,15 +108,8 @@ export class GameSettingsPanel extends HTMLElement {
     this.#getInput("sleep-distance").disabled = sleep == null;
     this.#getInput("sleep-distance").value = String(this.#lastSleepDistance);
 
-    const unload = settings.get("arenaUnload");
-
-    if (unload != null) {
-      this.#lastArenaUnloadDistance = unload.distanceScreens;
-    }
-
-    this.#getInput("arena-unload").checked = unload != null;
-    this.#getInput("arena-distance").disabled = unload == null;
-    this.#getInput("arena-distance").value = String(this.#lastArenaUnloadDistance);
+    this.#getInput("arena-unload").checked = settings.get("arenas")?.autoUnload === true;
+    this.#getInput("arena-unload").disabled = sleep == null;
 
     if (changedKey == null || changedKey === "controls") {
       this.#bindingActions?.sync();
@@ -173,7 +169,7 @@ export class GameSettingsPanel extends HTMLElement {
       select.disabled = unavailable;
     }
 
-    const selectedIndex = GamepadInput.selectedIndex;
+    const { selectedIndex } = GamepadInput;
     const value = selectedIndex == null ? "" : String(selectedIndex);
 
     if (select.value !== value) {

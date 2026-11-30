@@ -1,5 +1,7 @@
 import { Destroyable } from "#lib/destroyable";
+
 import { GamepadInput, Input, type GamepadBinding, type InputBindings } from "#engine/input";
+
 import { getDefaultMenuGamepadBindings, menuGamepadActions } from "#game/menu/gamepad-defaults";
 
 import type { GameMenu } from "#game/menu";
@@ -22,7 +24,7 @@ export class MenuInput extends Destroyable {
   constructor(menu: GameMenu) {
     super();
 
-    const game = menu.game;
+    const { game } = menu;
 
     if (game == null) {
       throw new Error(`${this.constructor.name}: game is not mounted`);
@@ -64,7 +66,7 @@ export class MenuInput extends Destroyable {
       this.#ready = !this.#menu.hidden;
     }, 0);
 
-    this.#pollFrameId = requestAnimationFrame(() => this.#pollInput());
+    this.#pollFrameId = requestAnimationFrame(this.#pollInput);
   }
 
   deactivate() {
@@ -78,7 +80,7 @@ export class MenuInput extends Destroyable {
     this.#input.clear();
   }
 
-  #pollInput() {
+  readonly #pollInput = () => {
     if (this.#menu.hidden) {
       return;
     }
@@ -128,9 +130,9 @@ export class MenuInput extends Destroyable {
     }
 
     if (!this.#menu.hidden) {
-      this.#pollFrameId = requestAnimationFrame(() => this.#pollInput());
+      this.#pollFrameId = requestAnimationFrame(this.#pollInput);
     }
-  }
+  };
 
   #updateGamepadStatus() {
     const gamepad = GamepadInput.getGamepad();
@@ -291,7 +293,7 @@ export class MenuInput extends Destroyable {
   }
 
   #createMenuBindings(controls: ProjectControls): InputBindings<MenuAction> {
-    const settings = this.#menu.game!.settings;
+    const { settings } = (this.#menu.game!);
     const gamepadDevice = GamepadInput.getGamepad();
     const defaults = getDefaultMenuGamepadBindings(settings.get("gamepadLayout"), gamepadDevice);
     const profile = settings.get("menuGamepadProfiles").find(({ id }) => id === gamepadDevice?.id);

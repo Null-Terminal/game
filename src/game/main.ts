@@ -4,6 +4,8 @@ import "#game/touch-controls";
 import { Camera, Game, RenderCanvas, World, type WorldObjects } from "#engine/game";
 import { createGameStorage } from "#engine/storage";
 
+import type { LoadedAnimation } from "#engine/animation";
+
 import { GameInput } from "#game/input";
 import { loadProjectSettings } from "#game/settings";
 
@@ -14,21 +16,20 @@ const query = new URLSearchParams(location.search);
 
 const person = import("#game/characters/person-object");
 const demoWorld = import("#game/world");
+const settings = await loadProjectSettings(createGameStorage());
 
 const canvas = new RenderCanvas(document.getElementById("game") as HTMLCanvasElement, {
   width: window.innerWidth,
   height: window.innerHeight,
   backgroundColor: "#080E1F",
   showFPS: true,
-  backend: query.get("renderer") === "2d" ? "2d" : "webgl"
+  backend: settings.get("renderer")
 });
 
 window.addEventListener("resize", () => {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
 });
-
-const settings = await loadProjectSettings(createGameStorage());
 
 const game = Game
   .camera(new Camera({
@@ -77,12 +78,25 @@ async function loadInitialWorld() {
 
     const { createDemoArenas } = await demoWorld;
     const arenas = createDemoArenas(query.get("seams") === "1", query.get("debug") === "1");
+    preloadPersonAnimations(Object.values(PersonObject.animations));
 
     return new World({
       persistentObjects: player,
       arenas
     });
   });
+}
+
+function preloadPersonAnimations(animations: readonly LoadedAnimation[]) {
+  for (const animation of animations) {
+    for (const flipX of [false, true]) {
+      const effects = { flipX };
+
+      for (let index = 0; index < animation.animation.length; index++) {
+        canvas.preloadTexture(animation.getSpriteFrame(index, effects));
+      }
+    }
+  }
 }
 
 function enableDebug(objects: WorldObjects) {

@@ -1,14 +1,17 @@
 import "#game/menu/settings";
 
-import { cache } from "#/utils/decorators/cache";
+import { cache } from "#utils/decorators/cache";
+
+import type { Subscription } from "#lib/event-emitter";
+
+import type { Game } from "#engine/game";
+
 import { MenuActions } from "#game/menu/actions";
 import { MenuInput } from "#game/menu/input";
 
 import styles from "#game/menu/styles.css?raw";
 import template from "#game/menu/template.html?raw";
 
-import type { Subscription } from "#lib/event-emitter";
-import type { Game } from "#engine/game";
 import type { GameSettingsPanel } from "#game/menu/settings";
 import type { ProjectSettings } from "#game/settings";
 
@@ -64,7 +67,7 @@ export class GameMenu extends HTMLElement {
 
   #input: MenuInput | null = null;
   #actions: MenuActions | null = null;
-  #pauseSubscription: Subscription | null = null;
+  #statusSubscription: Subscription | null = null;
 
   @cache
   get #error() {
@@ -88,7 +91,7 @@ export class GameMenu extends HTMLElement {
 
     this.#actions = new MenuActions(this);
 
-    const game = this.game;
+    const { game } = this;
     const loadInitialWorld = this.#loadInitialWorld;
 
     if (game != null && loadInitialWorld != null) {
@@ -101,8 +104,8 @@ export class GameMenu extends HTMLElement {
   }
 
   disconnectedCallback() {
-    this.#pauseSubscription?.dispose();
-    this.#pauseSubscription = null;
+    this.#statusSubscription?.dispose();
+    this.#statusSubscription = null;
     this.#input?.destroy();
     this.#input = null;
     this.#actions?.destroy();
@@ -110,14 +113,14 @@ export class GameMenu extends HTMLElement {
   }
 
   mount(game: Game<ProjectSettings>, loadInitialWorld: () => Promise<void>) {
-    this.#pauseSubscription?.dispose();
+    this.#statusSubscription?.dispose();
     this.#input?.destroy();
 
     this.game = game;
     this.#loadInitialWorld = loadInitialWorld;
     this.settingsPanel.mount(game);
     this.#input = new MenuInput(this);
-    this.#pauseSubscription = game.canvas.events.pauseChange.on(() => this.#sync());
+    this.#statusSubscription = game.status.events.change.on(this.#sync);
 
     const wasHidden = this.hidden;
     this.#sync();
@@ -128,7 +131,7 @@ export class GameMenu extends HTMLElement {
   }
 
   async playGame() {
-    const game = this.game;
+    const { game } = this;
 
     if (game == null || game.status.loadingLevel) {
       return;
@@ -157,7 +160,7 @@ export class GameMenu extends HTMLElement {
   }
 
   async restartGame() {
-    const game = this.game;
+    const { game } = this;
 
     if (game == null || !game.status.finished) {
       return;
@@ -198,8 +201,8 @@ export class GameMenu extends HTMLElement {
     this.settingsButton.focus();
   }
 
-  #sync() {
-    const game = this.game;
+  readonly #sync = () => {
+    const { game } = this;
 
     if (game == null) {
       return;
@@ -232,7 +235,7 @@ export class GameMenu extends HTMLElement {
     } else if (!visible && !wasHidden) {
       this.#input?.deactivate();
     }
-  }
+  };
 }
 
 customElements.define("game-menu", GameMenu);
