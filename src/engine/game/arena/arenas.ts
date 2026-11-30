@@ -77,6 +77,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
   readonly #pendingByArena = new Map<Arena, Promise<unknown>>();
 
   readonly #pendingCommits: PendingCommit[] = [];
+  readonly #readyToUnload = new Set<Arena>();
   readonly #scheduledUnloads = new Set<Arena>();
 
   #fallbackFrame = 0;
@@ -113,6 +114,10 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
   }
 
   flush() {
+    if (this.#pendingCommits.length === 0) {
+      return;
+    }
+
     const pending = this.#pendingCommits.splice(0);
 
     for (const commit of pending) {
@@ -168,6 +173,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
 
     return this.#commitArena(arena, () => {
       arena.restore();
+      this.updateAutoUnload(arena);
       return arena;
     });
   }
@@ -177,6 +183,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
 
     return this.#commitArena(arena, () => {
       this.#arenas.delete(arena);
+      this.#readyToUnload.delete(arena);
 
       for (const [ref, current] of this.#byRef) {
         if (current === arena) {
@@ -189,14 +196,19 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     });
   }
 
-  checkAutoUnload(now: number) {
-    const settings = this.#settings;
+  updateAutoUnload(arena: Arena) {
+    if (arena.loaded && this.#arenas.has(arena) && arena.allAsleep) {
+      this.#readyToUnload.add(arena);
 
-    if (settings == null) {
+    } else {
+      this.#readyToUnload.delete(arena);
+    }
+  }
+
+  checkAutoUnload(now: number) {
+    if (!this.#autoUnloadEnabled() || this.#readyToUnload.size === 0) {
       return;
     }
-
-    const { distanceScreens } = settings;
 
     if (now - this.#lastAutoUnloadCheckAt < this.options.unload.checkInterval) {
       return;
@@ -204,22 +216,24 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
 
     this.#lastAutoUnloadCheckAt = now;
 
-    for (const arena of this) {
-      const shouldIgnore =
-        !arena.autoUnload ||
-        this.#scheduledUnloads.has(arena) ||
-        !arena.isFarFromViewport(distanceScreens);
+    const { sleep } = this.world.game;
 
-      if (shouldIgnore) {
+    for (const arena of this.#readyToUnload) {
+      if (!arena.autoUnload || this.#scheduledUnloads.has(arena)) {
         continue;
       }
 
       this.#scheduledUnloads.add(arena);
 
       void this.#commitArena(arena, () => {
-        const currentDistance = this.#settings?.distanceScreens;
+        sleep.wakeNearby();
 
-        if (arena.loaded && currentDistance != null && arena.isFarFromViewport(currentDistance)) {
+        const readyToUnload =
+          arena.loaded &&
+          arena.autoUnload &&
+          arena.allAsleep;
+
+        if (readyToUnload && !sleep.hasPendingWake(arena) && this.#autoUnloadEnabled()) {
           this.#unloadArena(arena);
         }
       })
@@ -253,6 +267,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     this.#arenas.clear();
     this.#loadingByRef.clear();
     this.#pendingByArena.clear();
+    this.#readyToUnload.clear();
     this.#scheduledUnloads.clear();
 
     if (errors.length === 1) {
@@ -312,6 +327,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
       }
 
       this.#arenas.add(arena);
+      this.updateAutoUnload(arena);
       return arena;
     });
   }
@@ -377,11 +393,16 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     }
   }
 
+  #autoUnloadEnabled() {
+    return this.#settings?.autoUnload === true && this.world.game.settings.get("sleep") != null;
+  }
+
   #unloadArena(arena: Arena) {
     if (!arena.loaded) {
       return;
     }
 
+    this.#readyToUnload.delete(arena);
     arena.unload();
   }
 }

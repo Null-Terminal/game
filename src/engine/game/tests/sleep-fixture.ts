@@ -1,6 +1,8 @@
 import { Camera, Game, GameSettings, RenderCanvas, World } from "#engine/game";
 import { BackgroundObject, ColliderObject } from "#engine/game-objects";
 
+import type { GameSleepOptions } from "#engine/game/sleep/types";
+
 class Probe extends ColliderObject {
   renderTicks = 0;
 
@@ -10,7 +12,7 @@ class Probe extends ColliderObject {
   }
 }
 
-export async function createSleepScene() {
+export async function createSleepScene(options: Pick<GameSleepOptions, "wakeBatchSize"> = {}) {
   const element = document.getElementById("game") as HTMLCanvasElement;
   const canvas = new RenderCanvas(element, { width: 100, height: 100, backend: "2d" });
   const settings = new GameSettings({
@@ -18,7 +20,7 @@ export async function createSleepScene() {
   });
 
   const game = Game.camera(new Camera()).settings(settings).create(canvas, {
-    sleep: { wakeDistanceFactor: 0.5, checkInterval: 100 }
+    sleep: { wakeDistanceFactor: 0.5, ...options }
   });
 
   const world = await game.loadLevel(async () => new World({ persistentObjects: [] }));
@@ -44,6 +46,10 @@ export async function createSleepScene() {
     canvas,
     world,
     probe,
+    createProbe(x: number) {
+      const pointer = world.createObject(Probe, { bbox: [x, 0, x + 10, 10] });
+      return world.objects.get(...pointer) as Probe;
+    },
     initialStaticInsertions,
     createBackground: (opts: Parameters<BackgroundObject["create"]>[2]) => {
       const background = world.objects.get(...world.createObject(BackgroundObject, opts));

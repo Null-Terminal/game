@@ -39,6 +39,9 @@ export interface DefaultGameObjectOptions {
   // Может ли объект уходить в сон при удалении от viewport
   sleep?: boolean;
 
+  // Удерживает ли бодрствующий объект арену от выгрузки
+  keepArenaLoaded?: boolean;
+
   // Дочерние объекты, которые создаются вместе с этим объектом
   accept?: WithMap | null;
 

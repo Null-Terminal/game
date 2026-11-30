@@ -14,6 +14,11 @@ const baseDefaults: BaseGameSettings = {
   arenas: null
 };
 
+const optionalSettings = new Map([
+  ["sleep", "distanceScreens"],
+  ["arenas", "autoUnload"]
+]);
+
 export class GameSettings<T extends object = object> {
   static async load<T extends object>(defaults: T, storage: GameStorage): Promise<GameSettings<T>> {
     const settings = new GameSettings(defaults, storage);
@@ -84,8 +89,8 @@ export class GameSettings<T extends object = object> {
 
     const { arenas } = settings;
 
-    if (arenas != null && !isPositive(arenas.distanceScreens)) {
-      throw new RangeError("Arena unload distance must be positive");
+    if (arenas != null && typeof arenas.autoUnload !== "boolean") {
+      throw new TypeError("Arena autoUnload must be a boolean");
     }
   }
 
@@ -102,14 +107,14 @@ export class GameSettings<T extends object = object> {
 
     for (const [key, value] of Object.entries(defaults)) {
       const saved = (stored as Record<string, unknown>)[key];
-      const isDistanceSetting = root && (key === "sleep" || key === "arenas");
+      const option = root ? optionalSettings.get(key) : undefined;
 
-      if (isDistanceSetting) {
+      if (option != null) {
         if (saved === null) {
           result[key] = null;
 
-        } else if (typeof saved === "object" && "distanceScreens" in saved && !Array.isArray(saved)) {
-          result[key] = { distanceScreens: saved.distanceScreens };
+        } else if (typeof saved === "object" && option in saved && !Array.isArray(saved)) {
+          result[key] = { [option]: (saved as Record<string, unknown>)[option] };
 
         } else {
           result[key] = value;

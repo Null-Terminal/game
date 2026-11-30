@@ -70,6 +70,7 @@ export class World extends Destroyable {
     const subscription = game.canvas.events.beforeRender.on(({ now }) => {
       this.dynamics.clear();
       this.dynamicInteracts.clear();
+      game.sleep.tick(now);
       this.arenas.flush();
       this.arenas.checkAutoUnload(now);
     });

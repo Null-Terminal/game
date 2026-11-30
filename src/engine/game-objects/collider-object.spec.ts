@@ -21,7 +21,7 @@ function createGame() {
   const game = {
     world,
     canvas: { events, emitter, canvas: { height: 600 } },
-    sleep: { sleepIfFar() {} }
+    sleep: { register() {} }
   } as unknown as Game;
 
   return { game, world };
@@ -62,6 +62,23 @@ describe("ColliderObject collision", () => {
     expect(world.statics.search(-1, -1, 101, 21)).toHaveLength(1);
 
     object.destroy();
+  });
+
+  it("updates retained static geometry while the collider sleeps", () => {
+    const { game, world } = createGame();
+    const first = createAnimation(0);
+    const second = createAnimation(25);
+    const pointer = world.objects.add(ColliderObject, game, { show: first, x: 10, y: 20 });
+    const object = getObject(world, pointer, ColliderObject);
+
+    object.status.sleep();
+    object.play(second);
+    object.collision.toInteract();
+    expect(world.statics.search(0, 0, 200, 200)).toEqual([]);
+    expect(world.staticInteracts.search(0, 0, 200, 200)[0]?.bbox).toEqual([10, 45, 110, 95]);
+
+    object.destroy();
+    expect(world.staticInteracts.search(0, 0, 200, 200)).toEqual([]);
   });
 
   it("restores the default kind when a pooled object is created again", () => {

@@ -25,6 +25,163 @@ test("destroy removes an object before the sleep update", async ({ page }) => {
   expect(result).toEqual({ destroyed: true, inPool: false });
 });
 
+test("a sleeping object still wakes after its pool slot changes", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(({ game, world, probe, createProbe, destroy }) => {
+    try {
+      const moved = createProbe(900);
+      const initialSlot = moved.poolPointer[1];
+      const initiallyAsleep = moved.status.sleeping;
+
+      probe.destroy();
+      game.camera.x = 850;
+      game.sleep.sync();
+
+      return {
+        initialSlot,
+        finalSlot: moved.poolPointer[1],
+        initiallyAsleep,
+        awake: !moved.status.sleeping,
+        collides: world.hasCollision(900, 0, 910, 10)
+      };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ initialSlot: 1, finalSlot: 0, initiallyAsleep: true, awake: true, collides: true });
+});
+
+test("nearby objects take batch slots and farther objects wake in distance order on subsequent frames", async ({ page }) => {
+  const scene = await createScene(page, { wakeBatchSize: 2 });
+
+  const result = await scene.evaluate(({ game, canvas, probe, createProbe, world, destroy }) => {
+    try {
+      const farthest = createProbe(490);
+      const farther = createProbe(480);
+      const middle = createProbe(470);
+      const closer = createProbe(460);
+      const ctx = canvas.canvas.getContext("2d")!;
+      const now = performance.now() + 1000;
+
+      const sample = (offset: number) => {
+        const frame = { ctx, now: now + offset, delta: 0.016 };
+        canvas.events.beforeRender.emit(frame);
+        canvas.events.scene.emit(frame);
+        return [probe, closer, middle, farther, farthest].map((go) => !go.status.sleeping);
+      };
+
+      game.camera.x = 300;
+      const first = sample(0);
+      const nearestCollides = world.hasCollision(350, 0, 360, 10);
+      const second = sample(16);
+
+      game.camera.x = 340;
+      const third = sample(32);
+      return { first, second, third, nearestCollides };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    first: [true, true, false, false, false],
+    second: [true, true, true, true, false],
+    third: [true, true, true, true, true],
+    nearestCollides: true
+  });
+});
+
+test("all distant objects sleep on the next sleep check", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(({ game, canvas, world, probe, createProbe, destroy }) => {
+    try {
+      game.camera.x = 300;
+      game.sleep.sync();
+
+      const second = createProbe(420);
+      const third = createProbe(440);
+      const ctx = canvas.canvas.getContext("2d")!;
+      const now = performance.now() + 1000;
+      const sample = (offset: number) => {
+        canvas.events.beforeRender.emit({ ctx, now: now + offset, delta: 0.016 });
+        return [probe, second, third].map((go) => go.status.sleeping);
+      };
+
+      const initial = sample(0);
+      game.camera.x = 0;
+      const beforeCheck = sample(999);
+      const afterCheck = sample(1000);
+      const collides = world.hasCollision(420, 0, 430, 10);
+      return { initial, beforeCheck, afterCheck, collides };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    initial: [false, false, false],
+    beforeCheck: [false, false, false],
+    afterCheck: [true, true, true],
+    collides: false
+  });
+});
+
+test("sleep and wake keep static entries while collision queries filter sleeping objects", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(({ game, world, createProbe, destroy }) => {
+    try {
+      game.camera.x = 300;
+      const solid = createProbe(420);
+      const interact = createProbe(440);
+      interact.collision.toInteract();
+
+      let writes = 0;
+      for (const tree of [world.statics, world.staticInteracts]) {
+        const insert = tree.insert.bind(tree);
+        const remove = tree.remove.bind(tree);
+        tree.insert = (...args) => {
+          writes++;
+          return insert(...args);
+        };
+        tree.remove = (...args) => {
+          writes++;
+          return remove(...args);
+        };
+      }
+
+      solid.status.sleep();
+      interact.status.sleep();
+      const asleep = [
+        world.statics.search(420, 0, 430, 10).length,
+        world.staticInteracts.search(440, 0, 450, 10).length,
+        world.hasCollision(420, 0, 430, 10),
+        world.findInteractCollisions(440, 0, 450, 10).length
+      ];
+
+      solid.status.wake();
+      interact.status.wake();
+      const awake = [
+        world.hasCollision(420, 0, 430, 10),
+        world.findInteractCollisions(440, 0, 450, 10).length
+      ];
+
+      return { asleep, awake, writes };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    asleep: [1, 1, false, 0],
+    awake: [true, 1],
+    writes: 0
+  });
+});
+
 test("changing sleep settings wakes and resleeps distant objects", async ({ page }) => {
   const scene = await createScene(page);
 
@@ -208,7 +365,7 @@ test("waking a background restores its original drawing order", async ({ page })
   expect(result).toEqual(["first", "middle", "last"]);
 });
 
-test("sleep checks use frame time instead of capped delta", async ({ page }) => {
+test("sleep and wake checks use separate frame time intervals", async ({ page }) => {
   const scene = await createScene(page);
 
   const result = await scene.evaluate(({ game, canvas, probe, destroy }) => {
@@ -224,25 +381,38 @@ test("sleep checks use frame time instead of capped delta", async ({ page }) => 
 
     game.camera.x = 0;
     game.settings.set("audio", { master: 0.8, effects: 1, music: 1 });
-    tick(now + 99);
+    tick(now + 750);
     const awakeBeforeInterval = !probe.status.sleeping;
 
-    tick(now + 100);
+    tick(now + 1000);
     const sleepingAfterInterval = probe.status.sleeping;
+
+    game.camera.x = 300;
+    tick(now + 1249);
+    const stayedAsleepBeforeNextInterval = probe.status.sleeping;
+
+    tick(now + 1250);
+    const wokeAfterNextInterval = !probe.status.sleeping;
 
     destroy();
 
-    return { awake, awakeBeforeInterval, sleepingAfterInterval };
+    return { awake, awakeBeforeInterval, sleepingAfterInterval, stayedAsleepBeforeNextInterval, wokeAfterNextInterval };
   });
 
-  expect(result).toEqual({ awake: true, awakeBeforeInterval: true, sleepingAfterInterval: true });
+  expect(result).toEqual({
+    awake: true,
+    awakeBeforeInterval: true,
+    sleepingAfterInterval: true,
+    stayedAsleepBeforeNextInterval: true,
+    wokeAfterNextInterval: true
+  });
 });
 
-async function createScene(page: Page): Promise<JSHandle<SleepScene>> {
+async function createScene(page: Page, options?: Parameters<typeof fixture.createSleepScene>[0]): Promise<JSHandle<SleepScene>> {
   await page.goto("/tests/fixture.html");
 
-  return page.evaluateHandle(async (url) => {
+  return page.evaluateHandle(async ({ url, options }) => {
     const module = await import(url) as typeof fixture;
-    return module.createSleepScene();
-  }, "/src/engine/game/tests/sleep-fixture.ts");
+    return module.createSleepScene(options);
+  }, { url: "/src/engine/game/tests/sleep-fixture.ts", options });
 }

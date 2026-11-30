@@ -429,7 +429,13 @@ test("object sound follows object sleep and game pause, then stops on destroy", 
     try {
       const { object } = createProbe();
       const animation = createSoundAnimation(buffer);
-      const soundListeners = () => [object.status.events.sleepChange.size, game.status.events.change.size];
+      const listeners = () => [object.status.events.sleepChange.size, game.status.events.change.size] as const;
+      const [objectListeners, gameListeners] = listeners();
+      const soundListeners = () => [
+        object.status.events.sleepChange.size - objectListeners,
+        game.status.events.change.size - gameListeners
+      ];
+
       const originalSound = object.sound;
 
       originalSound.play(animation.sounds.default);
@@ -446,7 +452,7 @@ test("object sound follows object sleep and game pause, then stops on destroy", 
       game.status.pause();
       game.status.resume();
       object.destroy();
-      const released = soundListeners();
+      const released = listeners();
       let deadPlayRejected = false;
 
       try {
@@ -482,7 +488,7 @@ test("object sound follows object sleep and game pause, then stops on destroy", 
         rebound,
         released,
         resubscribed,
-        cleared: soundListeners(),
+        cleared: listeners(),
         sources: sources.length,
         looped: sources.every((source) => source.loop),
         starts,

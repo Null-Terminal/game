@@ -54,6 +54,11 @@ export class CollisionBody extends ServantObject<ColliderObject> {
     return this.#kind === Kind.Solid ? this.go.world.dynamics : this.go.world.dynamicInteracts;
   }
 
+  get #shouldSyncStatic() {
+    return this.#mounted && this.#mode === Mode.Static &&
+      (!this.#sleeping || this.#entries[0] != null);
+  }
+
   constructor(go: ColliderObject) {
     super(go);
   }
@@ -71,9 +76,7 @@ export class CollisionBody extends ServantObject<ColliderObject> {
     this.#shapes.push(shape);
     this.#entries.push(null);
 
-    if (this.#mounted && this.#mode === Mode.Static && !this.#sleeping) {
-      this.#syncStatic();
-    }
+    this.geometryChanged();
   }
 
   mount() {
@@ -120,7 +123,7 @@ export class CollisionBody extends ServantObject<ColliderObject> {
   }
 
   geometryChanged() {
-    if (this.#mounted && this.#mode === Mode.Static && !this.#sleeping) {
+    if (this.#shouldSyncStatic) {
       this.#syncStatic();
     }
   }
@@ -132,13 +135,8 @@ export class CollisionBody extends ServantObject<ColliderObject> {
 
     this.#sleeping = sleeping;
 
-    if (this.#mounted && this.#mode === Mode.Static) {
-      if (sleeping) {
-        this.#removeStatic();
-
-      } else {
-        this.#syncStatic();
-      }
+    if (!sleeping && this.#mounted && this.#mode === Mode.Static && this.#entries[0] == null) {
+      this.#syncStatic();
     }
   }
 
@@ -210,13 +208,14 @@ export class CollisionBody extends ServantObject<ColliderObject> {
       return;
     }
 
-    if (this.#mounted && this.#mode === Mode.Static && !this.#sleeping) {
+    const syncStatic = this.#shouldSyncStatic;
+
+    if (syncStatic) {
       this.#removeStatic();
     }
 
     this.#kind = kind;
-
-    if (this.#mounted && this.#mode === Mode.Static && !this.#sleeping) {
+    if (syncStatic) {
       this.#syncStatic();
     }
   }

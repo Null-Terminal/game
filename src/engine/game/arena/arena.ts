@@ -46,7 +46,13 @@ export class Arena extends Destroyable {
     return this.#objects.size;
   }
 
+  get allAsleep() {
+    return this.#awakeObjects.size === 0;
+  }
+
   readonly #objects = new Set<GameObject>();
+  readonly #awakeObjects = new Set<GameObject>();
+
   readonly #stateSlots = new Map<string, GameObject | null>();
   readonly #stateKeyByObject = new WeakMap<GameObject, string>();
   readonly #creatingPaths: (string | null)[] = [];
@@ -76,16 +82,6 @@ export class Arena extends Destroyable {
     });
   }
 
-  isFarFromViewport(distanceScreens: number): boolean {
-    for (const go of this.#objects) {
-      if (!go.isFarFromViewport(distanceScreens)) {
-        return false;
-      }
-    }
-
-    return true;
-  }
-
   createObject(go: WorldObject[0], opts?: WorldObject[1]): PoolPointer | null {
     // У созданного вручную объекта нет позиционного ключа; для снапшота нужен stateKey
     return this.#createObject(go, opts, null);
@@ -99,6 +95,8 @@ export class Arena extends Destroyable {
 
   releaseObject(go: GameObject) {
     this.#objects.delete(go);
+    this.#awakeObjects.delete(go);
+    this.world.arenas.updateAutoUnload(this);
 
     const key = this.#stateKeyByObject.get(go);
 
@@ -205,6 +203,11 @@ export class Arena extends Destroyable {
 
       this.#objects.add(object);
 
+      if (object.options.keepArenaLoaded !== false) {
+        this.#syncObjectSleep(object);
+        object.onDestroy(object.status.events.sleepChange.on(() => this.#syncObjectSleep(object)));
+      }
+
       if (key != null) {
         this.#stateSlots.set(key, object);
         this.#stateKeyByObject.set(object, key);
@@ -222,6 +225,17 @@ export class Arena extends Destroyable {
     } finally {
       this.#creatingPaths.pop();
     }
+  }
+
+  #syncObjectSleep(object: GameObject) {
+    if (object.status.sleeping) {
+      this.#awakeObjects.delete(object);
+
+    } else {
+      this.#awakeObjects.add(object);
+    }
+
+    this.world.arenas.updateAutoUnload(this);
   }
 
   #destroyObjects() {

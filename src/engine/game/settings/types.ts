@@ -10,7 +10,7 @@ export interface AudioSettings {
 }
 
 export interface ArenasSettings {
-  distanceScreens: number;
+  autoUnload: boolean;
 }
 
 export interface BaseGameSettings {

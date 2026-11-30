@@ -122,6 +122,16 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     return true;
   }
 
+  get sleepBounds(): BBoxTuple | null {
+    // Пользовательские проверки, например параллакс, используют свои координаты
+    if (this.isFarFromViewport !== GameObject.prototype.isFarFromViewport) {
+      return null;
+    }
+
+    const bounds: BBoxTuple = [this.x, this.y, this.x + this.width, this.y + this.height];
+    return bounds.every(Number.isFinite) ? bounds : null;
+  }
+
   get nowPlaying(): go.PlayableAnimation | null {
     return this.render.nowPlaying;
   }
@@ -181,6 +191,10 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
   }
 
   reindex(index: number) {
+    if (this.status.sleeping) {
+      this.game.sleep.reindex(this, index);
+    }
+
     this.poolPointer = [this.poolPointer[0], index];
   }
 
@@ -216,7 +230,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
         this.state.restore(snapshot);
       }
 
-      game.sleep.sleepIfFar(this);
+      game.sleep.register(this);
       this.mountFlush();
 
       return resolvedOptions;

@@ -5,7 +5,7 @@ import type { Arenas } from "#engine/game/arena/arenas";
 export interface ArenaDefinition {
   objects: WorldObjects;
 
-  // Автоматическая выгрузка при удалении всех объектов от камеры; по умолчанию включена
+  // Автоматическая выгрузка, когда все удерживающие арену объекты уснули
   autoUnload?: boolean;
 }
 
@@ -31,7 +31,7 @@ export interface ArenasOptions {
 }
 
 export interface ArenaUnloadOptions {
-  // Как часто проверять расстояние, в миллисекундах
+  // Интервал проверки арен, готовых к выгрузке, в миллисекундах
   checkInterval?: number;
 }
 

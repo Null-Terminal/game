@@ -1,7 +1,9 @@
 import {
-  Arena, Arenas, Camera, Game, GameSettings, RenderCanvas, World,
-  type ArenasOptions
+  Arena, Arenas, type ArenasOptions,
+  Game, GameSettings, World,
+  Camera, RenderCanvas
 } from "#engine/game";
+
 import { ColliderObject, GameObject, PhysicsObject } from "#engine/game-objects";
 
 export class ArenaProbe extends ColliderObject {
@@ -36,11 +38,12 @@ export class CameraProbe extends PhysicsObject {
   }
 }
 
-export function createArenaScene(arenas?: ArenasOptions, unloadDistanceScreens?: number) {
+export function createArenaScene(arenas?: ArenasOptions, sleepDistanceScreens?: number) {
   const element = document.getElementById("game") as HTMLCanvasElement;
   const canvas = new RenderCanvas(element, { width: 320, height: 240, backend: "2d" });
   const settings = new GameSettings({
-    arenas: unloadDistanceScreens == null ? null : { distanceScreens: unloadDistanceScreens }
+    sleep: sleepDistanceScreens == null ? null : { distanceScreens: sleepDistanceScreens },
+    arenas: { autoUnload: sleepDistanceScreens != null }
   });
 
   const game = Game.camera(new Camera()).settings(settings).create(canvas);
