@@ -16,6 +16,7 @@ import { GameObjectSound } from "#engine/game-objects/game-object/sound";
 import { GameObjectRender, type BitmapRenderPayload } from "#engine/game-objects/game-object/render";
 import { Movement } from "#engine/game-objects/game-object/movement";
 import { runVisitors } from "#engine/game-objects/visitors";
+import { attachAnimationHooks } from "#engine/animation/hooks";
 
 import { registerPositionState } from "#engine/game-objects/game-object/state/position";
 
@@ -281,6 +282,9 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     let playback: go.AnimationInstance;
     let onBitmapCulled: ((elapsed: number) => void) | undefined;
 
+    let detachHooks: Destructor | undefined;
+    let stopHooks: LoadedAnimation["hooks"]["stop"] | undefined;
+
     if (typeof animation === "function") {
       playback = animation(this);
 
@@ -288,6 +292,8 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
       const bitmapPlayback = this.#createBitmapPlayback(animation);
       playback = bitmapPlayback;
       onBitmapCulled = bitmapPlayback.onCulled;
+      detachHooks = attachAnimationHooks(animation.hooks.play, this);
+      stopHooks = animation.hooks.stop;
     }
 
     const defaultSound = playback.sounds?.default;
@@ -308,11 +314,22 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
       onBitmapCulled,
 
       onStop: () => {
-        if (defaultSound != null) {
-          this.#sound?.stop(defaultSound);
+        try {
+          detachHooks?.();
+
+        } finally {
+          if (defaultSound != null) {
+            this.#sound?.stop(defaultSound);
+          }
+
+          playback.destroy?.();
         }
 
-        playback.destroy?.();
+        if (stopHooks != null) {
+          for (const hook of stopHooks) {
+            hook(this);
+          }
+        }
       }
     });
   }
@@ -433,6 +450,10 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     const playback = new AnimationPlayback(animation);
     const { bbox, effects } = this;
 
+    const frameHooks = animation.hooks.frames;
+
+    let enteredFrame = true;
+
     // Для объекта без bbox фиксируем ширину и высоту по самому широкому спрайту
     if (bbox == null) {
       this.width = animation.maxWidth * effects.scale;
@@ -443,6 +464,24 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
       if (playback.shouldEmitEvent) {
         this.animation.events[animation.name]?.emit(playback.sprite.spriteId);
       }
+
+      const shouldRunFrameHooks = enteredFrame && frameHooks != null;
+
+      if (shouldRunFrameHooks && this.nowPlaying === animation) {
+        enteredFrame = false;
+
+        const hooks = frameHooks.get(playback.sprite.spriteId);
+
+        if (hooks != null) {
+          for (const hook of hooks) {
+            hook(this);
+          }
+        }
+      }
+    };
+
+    const advance = (elapsed: number) => {
+      enteredFrame = playback.advance(elapsed);
     };
 
     return {
@@ -458,11 +497,11 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
         emitFrame();
       },
 
-      advance: (elapsed) => playback.advance(elapsed),
+      advance,
 
       onCulled: (elapsed) => {
         emitFrame();
-        playback.advance(elapsed);
+        advance(elapsed);
       }
     };
   }

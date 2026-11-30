@@ -1,5 +1,7 @@
 import { AnimationDefinition } from "#lib/animation-definition";
 
+import type { AnimationHooks } from "#lib/animation-definition/types";
+
 import {
   getAudioContext,
   loadSound, loadLoadedSound,
@@ -7,6 +9,7 @@ import {
 } from "#engine/audio";
 
 import { LoadedAnimation } from "#engine/animation";
+import { registerAnimationHook } from "#engine/animation/hooks";
 import { Camera, Game, RenderCanvas, World } from "#engine/game";
 import { GameObject } from "#engine/game-objects";
 
@@ -111,7 +114,8 @@ export async function createLifecycleScene() {
         sprites: [{ x: 0, y: 0, width: 1, height: 1, duration: 100, spriteId: "" }]
       }));
     },
-    createColorAnimation() {
+    registerAnimationHook,
+    createColorAnimation(hooks?: AnimationHooks) {
       const canvas = new OffscreenCanvas(2, 1);
       const ctx = canvas.getContext("2d")!;
       ctx.fillStyle = "red";
@@ -119,6 +123,7 @@ export async function createLifecycleScene() {
       ctx.fillStyle = "blue";
       ctx.fillRect(1, 0, 1, 1);
       return new LoadedAnimation(canvas.transferToImageBitmap(), new AnimationDefinition({
+        params: hooks == null ? {} : { hooks },
         sprites: [
           { x: 0, y: 0, width: 1, height: 1, duration: 100, spriteId: "red" },
           { x: 1, y: 0, width: 1, height: 1, duration: 100, spriteId: "blue" }

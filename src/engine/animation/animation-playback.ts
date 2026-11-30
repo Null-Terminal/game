@@ -34,11 +34,14 @@ export class AnimationPlayback {
     this.#duration = this.#pickDuration();
   }
 
-  advance(elapsed: number) {
+  advance(elapsed: number): boolean {
     const sprites = this.animation.animation;
+
     const { params } = sprites;
 
-    if (elapsed - this.#lastFrameElapsed >= this.#duration / params.speed) {
+    const advanced = elapsed - this.#lastFrameElapsed >= this.#duration / params.speed;
+
+    if (advanced) {
       if (params.order === "random") {
         this.#frameIndex = sprites.randomIndex();
 
@@ -68,6 +71,8 @@ export class AnimationPlayback {
     }
 
     this.#rendered ||= 1;
+
+    return advanced;
   }
 
   #pickDuration(): number {

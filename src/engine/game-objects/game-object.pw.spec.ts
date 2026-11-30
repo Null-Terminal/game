@@ -292,6 +292,48 @@ test("an offscreen bitmap keeps advancing and emitting frame events", async ({ p
   expect(result).toEqual({ events: ["red", "red", "blue"], pixel: [0, 0, 255, 255] });
 });
 
+test("animation hooks follow play, sprite IDs and stop while offscreen", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(({ canvas, createAnimatedProbe, createColorAnimation, registerAnimationHook, destroy }) => {
+    const { object } = createAnimatedProbe();
+    const events: unknown[] = [];
+    registerAnimationHook("record", {
+      play: (_animation, value) => () => {
+        events.push(value);
+        return () => { events.push("cleanup"); };
+      },
+      frame: (_animation, value) => () => { events.push(value); },
+      stop: (_animation, value) => () => { events.push(value); }
+    });
+
+    const animation = createColorAnimation({
+      play: { record: "play" },
+      frames: { red: { record: "red" }, blue: { record: "blue" } },
+      stop: { record: "stop" }
+    });
+
+    object.x = 1000;
+    object.play(animation);
+
+    try {
+      const ctx = canvas.canvas.getContext("2d")!;
+      for (const now of [1, 51, 101, 102, 152, 201, 202]) {
+        canvas.events.main.emit({ ctx, now, delta: 0 });
+      }
+
+      object.play(() => ({ draw() {} }));
+      canvas.events.main.emit({ ctx, now: 203, delta: 0 });
+      return events;
+    } finally {
+      destroy();
+      animation.image.close();
+    }
+  });
+
+  expect(result).toEqual(["play", "red", "blue", "red", "cleanup", "stop"]);
+});
+
 test("animation listeners do not survive pool reuse", async ({ page }) => {
   const scene = await createScene(page);
 

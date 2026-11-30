@@ -44,6 +44,9 @@ export interface OptionalAnimationParameters {
 
   // Настройки обработчиков контакта для этой анимации
   visitors?: AnimationVisitors;
+
+  // Настройки хуков жизненного цикла анимации
+  hooks?: AnimationHooks;
 }
 
 export type AnimationOrder = "forward" | "ping-pong" | "random";
@@ -75,6 +78,20 @@ export interface SoundEffects {
 }
 
 export interface AnimationVisitors {
+  [name: string]: unknown;
+}
+
+export interface AnimationHooks {
+  play?: AnimationPlayHooks;
+  stop?: AnimationEventHooks;
+  frames?: Record<string, AnimationEventHooks>;
+}
+
+export interface AnimationPlayHooks {
+  [name: string]: unknown;
+}
+
+export interface AnimationEventHooks {
   [name: string]: unknown;
 }
 

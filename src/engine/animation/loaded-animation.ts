@@ -3,6 +3,7 @@ import { cache } from "#utils/decorators/cache";
 import type { AnimationDefinition } from "#lib/animation-definition";
 
 import { resolveVisitors } from "#engine/game-objects/visitors";
+import { resolveAnimationHooks } from "#engine/animation/hooks";
 
 import type { LoadedSound } from "#engine/audio";
 import type { BitmapFrames, FrameEffects, PatternAxis } from "#engine/animation/types";
@@ -17,7 +18,9 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
   readonly image;
   readonly animation: Readonly<AnimationDefinition>;
   readonly sounds: Readonly<S>;
+
   readonly visitors;
+  readonly hooks;
 
   @cache
   get maxWidth(): number {
@@ -85,6 +88,7 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     this.animation = animation;
     this.sounds = sounds ?? ({} as S);
     this.visitors = resolveVisitors(this);
+    this.hooks = resolveAnimationHooks(this);
   }
 
   getCollisionBounds(bbox: BBoxTuple, effectScale = 1): BBoxTuple {
