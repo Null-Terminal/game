@@ -32,6 +32,7 @@ export async function createCameraScene() {
   return {
     camera,
     canvas,
+
     destroy: () => {
       unbind();
       game.destroy();

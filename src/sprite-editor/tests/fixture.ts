@@ -15,6 +15,7 @@ export function getEditorScene() {
     form: editor.settings,
     parameters: new AnimationParametersForm(editor.settings),
     defaults: new AnimationDefinition({ sprites: [] }).params,
+
     input(name: string) {
       const field = editor.settings.elements.namedItem(name);
 

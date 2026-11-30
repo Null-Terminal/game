@@ -61,6 +61,7 @@ export function createArenaScene(arenas?: ArenasOptions, sleepDistanceScreens?: 
     Arena,
     Arenas,
     World,
+
     createWorld: (defaultX = 0) => {
       const declared = Arenas.declare({
         start: () => ({

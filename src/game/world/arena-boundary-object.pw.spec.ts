@@ -15,6 +15,7 @@ test("a transition loads on either side without duplicate requests", async ({ pa
         objects: [[ArenaBoundaryObject, {
           bbox: [0, 0, 200, 200],
           isLoaded: () => targetLoaded,
+
           load: async (world: GameWorld) => {
             loads++;
             await world.arenas.loadArena(() => ({ objects: [] }));
@@ -86,6 +87,7 @@ test("a horizontal transition responds from either side", async ({ page }) => {
         objects: [[ArenaBoundaryObject, {
           bbox: [0, 0, 200, 200],
           isLoaded: () => targetLoaded,
+
           load: async () => {
             loads++;
             targetLoaded = true;

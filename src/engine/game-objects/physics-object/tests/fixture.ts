@@ -52,6 +52,7 @@ export async function createMovementScene(bounds: readonly BBoxTuple[]) {
 
   return {
     obstacles,
+
     createProbe(opts: Parameters<Probe["create"]>[2] = {}) {
       const pointer = world.createObject(Probe, opts);
       const object = world.objects.get(...pointer);

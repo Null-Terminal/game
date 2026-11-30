@@ -303,6 +303,7 @@ test("animation hooks follow play, sprite IDs and stop while offscreen", async (
         events.push(value);
         return () => { events.push("cleanup"); };
       },
+
       frame: (_animation, value) => () => { events.push(value); },
       stop: (_animation, value) => () => { events.push(value); }
     });

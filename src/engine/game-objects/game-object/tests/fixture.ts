@@ -94,6 +94,7 @@ export async function createLifecycleScene() {
     createLoadedSound,
     loadSound,
     loadSoundBuffer,
+
     createSoundAnimation(buffer: AudioBuffer) {
       const animation = new AnimationDefinition({
         sprites: [{ x: 0, y: 0, width: 1, height: 1, duration: 100, spriteId: "" }]
@@ -111,7 +112,9 @@ export async function createLifecycleScene() {
         sprites: [{ x: 0, y: 0, width: 1, height: 1, duration: 100, spriteId: "" }]
       }));
     },
+
     registerAnimationHook,
+
     createColorAnimation(hooks?: AnimationHooks) {
       const canvas = new OffscreenCanvas(2, 1);
       const ctx = canvas.getContext("2d")!;
@@ -127,6 +130,7 @@ export async function createLifecycleScene() {
         ]
       }));
     },
+
     createProbe(opts: Parameters<Probe["create"]>[2] = {}) {
       const pointer = pool.add(Probe, game, opts);
 

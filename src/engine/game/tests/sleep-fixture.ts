@@ -46,11 +46,14 @@ export async function createSleepScene(options: Pick<GameSleepOptions, "wakeBatc
     canvas,
     world,
     probe,
+
     createProbe(x: number) {
       const pointer = world.createObject(Probe, { bbox: [x, 0, x + 10, 10] });
       return world.objects.get(...pointer) as Probe;
     },
+
     initialStaticInsertions,
+
     createBackground: (opts: Parameters<BackgroundObject["create"]>[2]) => {
       const background = world.objects.get(...world.createObject(BackgroundObject, opts));
 
@@ -60,6 +63,7 @@ export async function createSleepScene(options: Pick<GameSleepOptions, "wakeBatc
 
       return background;
     },
+
     destroy: () => {
       game.destroy();
     }
