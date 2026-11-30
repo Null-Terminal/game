@@ -7,7 +7,7 @@ const deps = {
   game: import("#engine/game"),
   objects: import("#engine/game-objects"),
 
-  loopingSound: import("#game/audio/looping-sound-object"),
+  ambientLoop: import("#game/audio/load-ambient-loop"),
 
   fog: import("#game/background/fog-object"),
   scenery: import("#game/background/scenery-flow-object"),

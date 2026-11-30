@@ -20,5 +20,7 @@ export type { MoveEffect } from "#engine/game-objects/physics-object";
 
 export { InteractObject } from "#engine/game-objects/interact-object";
 
+export { LoopingSoundObject, type LoopingSoundOptions } from "#engine/game-objects/looping-sound-object";
+
 export { registerVisitor } from "#engine/game-objects/visitors";
 export type { GameObjectVisitor, GameObjectVisitorFactory } from "#engine/game-objects/visitors/types";

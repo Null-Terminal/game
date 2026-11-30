@@ -7,7 +7,7 @@ const deps = {
   objects: import("#engine/game-objects"),
 
   control: import("#game/interactables/control-object"),
-  loopingSound: import("#game/audio/looping-sound-object"),
+  ambientLoop: import("#game/audio/load-ambient-loop"),
   arenaTerminal: import("#game/world/street/arena-terminal-object"),
   liquid: import("#game/terrain/liquid-object"),
   pickup: import("#game/interactables/pickup-object"),

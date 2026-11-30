@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import type * as AudioModule from "#engine/audio";
 import type * as GameModule from "#engine/game";
 
-import type * as LoopingSoundModule from "#game/audio/looping-sound-object";
+import type * as AmbientLoopModule from "#game/audio/load-ambient-loop";
 import type * as ShaftModule from "#game/sprites/platforms/elevator/shaft";
 import type * as WorldModule from "#game/world";
 import type * as PersonModule from "#game/characters/person-object";
@@ -90,12 +90,12 @@ test("scaffold transition loads the upper arena after the street unloads", async
 test("street ambience follows its arena lifecycle", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
-  const result = await page.evaluate(async ({ audioUrl, gameUrl, worldUrl, loopingSoundUrl }) => {
+  const result = await page.evaluate(async ({ audioUrl, gameUrl, worldUrl, ambientLoopUrl }) => {
     const [{ getAudioContext, loadSound, loadSoundBuffer }, { Camera, Game, RenderCanvas, World }, { createDemoArenas }, { loadAmbientLoop }] = await Promise.all([
       import(audioUrl) as Promise<typeof AudioModule>,
       import(gameUrl) as Promise<typeof GameModule>,
       import(worldUrl) as Promise<typeof WorldModule>,
-      import(loopingSoundUrl) as Promise<typeof LoopingSoundModule>
+      import(ambientLoopUrl) as Promise<typeof AmbientLoopModule>
     ]);
 
     const context = getAudioContext();
@@ -203,7 +203,7 @@ test("street ambience follows its arena lifecycle", async ({ page }) => {
     audioUrl: "/src/engine/audio.ts",
     gameUrl: "/src/engine/game.ts",
     worldUrl: "/src/game/world.ts",
-    loopingSoundUrl: "/src/game/audio/looping-sound-object.ts"
+    ambientLoopUrl: "/src/game/audio/load-ambient-loop.ts"
   });
 
   expect(result).toEqual({
