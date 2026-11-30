@@ -31,9 +31,13 @@ export function loadSoundBuffer(url: string): Promise<AudioBuffer> {
     return existing;
   }
 
-  const pending = fetch(url).then(async (response) => {
+  const base = import.meta.env.BASE_URL;
+  const isPublicPath = url.startsWith("/") && !url.startsWith("//") && !url.startsWith(base);
+  const source = isPublicPath ? `${base}${url.slice(1)}` : url;
+
+  const pending = fetch(source).then(async (response) => {
     if (!response.ok) {
-      throw new Error(`Cannot load sound "${url}": HTTP ${response.status}`);
+      throw new Error(`Cannot load sound "${source}": HTTP ${response.status}`);
     }
 
     return getAudioContext().decodeAudioData(await response.arrayBuffer());
