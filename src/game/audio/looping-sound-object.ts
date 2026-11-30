@@ -1,4 +1,4 @@
-import { loadLoadedSound, type LoadedSound, type LoadSoundOptions } from "#engine/audio";
+import { loadSound, type LoadedSound, type LoadSoundOptions } from "#engine/audio";
 
 import { GameObject, type GameObjectOptions } from "#engine/game-objects";
 
@@ -12,7 +12,7 @@ export function loadAmbientLoop(
   url: string,
   options?: Partial<Pick<LoadSoundOptions, "category" | "volume" | "effects">>
 ) {
-  return loadLoadedSound(url, {
+  return loadSound(url, {
     loop: true,
     volume: 1,
     effects: { fadeEdges: { inMs: 15, outMs: 15 } },

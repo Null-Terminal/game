@@ -2,14 +2,11 @@ import { AnimationDefinition } from "#lib/animation-definition";
 
 import type { AnimationHooks } from "#lib/animation-definition/types";
 
-import {
-  getAudioContext,
-  loadSound, loadLoadedSound,
-  createLoadedSound, type LoadedSound
-} from "#engine/audio";
+import { getAudioContext, loadSoundBuffer, loadSound, createLoadedSound, type LoadedSound } from "#engine/audio";
 
 import { LoadedAnimation } from "#engine/animation";
 import { registerAnimationHook } from "#engine/animation/hooks";
+
 import { Camera, Game, RenderCanvas, World } from "#engine/game";
 import { GameObject } from "#engine/game-objects";
 
@@ -95,8 +92,8 @@ export async function createLifecycleScene() {
     canvas,
     getAudioContext,
     createLoadedSound,
-    loadLoadedSound,
     loadSound,
+    loadSoundBuffer,
     createSoundAnimation(buffer: AudioBuffer) {
       const animation = new AnimationDefinition({
         sprites: [{ x: 0, y: 0, width: 1, height: 1, duration: 100, spriteId: "" }]

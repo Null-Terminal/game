@@ -17,14 +17,14 @@ export function createLoadedSound({ buffer, effects, ...options }: LoadedSoundOp
   return withSoundEffects({ ...options, buffer }, resolved);
 }
 
-export async function loadLoadedSound(url: string, { effects, ...options }: LoadSoundOptions): Promise<LoadedSound> {
+export async function loadSound(url: string, { effects, ...options }: LoadSoundOptions): Promise<LoadedSound> {
   const resolved = effects == null ? [] : resolveSoundEffects(effects);
   const processors = getBufferEffects(resolved);
-  const buffer = await (processors.length === 0 ? loadSound(url) : loadProcessedSound(url, processors));
+  const buffer = await (processors.length === 0 ? loadSoundBuffer(url) : loadProcessedSound(url, processors));
   return withSoundEffects({ ...options, buffer }, resolved);
 }
 
-export function loadSound(url: string): Promise<AudioBuffer> {
+export function loadSoundBuffer(url: string): Promise<AudioBuffer> {
   const existing = sounds.get(url);
 
   if (existing != null) {
@@ -53,7 +53,7 @@ function loadProcessedSound(url: string, effects: readonly SoundBufferEffect[]):
     return existing;
   }
 
-  const pending = loadSound(url).then((buffer) => applyBufferEffects(buffer, effects));
+  const pending = loadSoundBuffer(url).then((buffer) => applyBufferEffects(buffer, effects));
   processedSounds.set(key, pending);
   void pending.catch(() => processedSounds.delete(key));
 

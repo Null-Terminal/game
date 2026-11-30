@@ -91,7 +91,7 @@ test("street ambience follows its arena lifecycle", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
   const result = await page.evaluate(async ({ audioUrl, gameUrl, worldUrl, loopingSoundUrl }) => {
-    const [{ getAudioContext, loadLoadedSound, loadSound }, { Camera, Game, RenderCanvas, World }, { createDemoArenas }, { loadAmbientLoop }] = await Promise.all([
+    const [{ getAudioContext, loadSound, loadSoundBuffer }, { Camera, Game, RenderCanvas, World }, { createDemoArenas }, { loadAmbientLoop }] = await Promise.all([
       import(audioUrl) as Promise<typeof AudioModule>,
       import(gameUrl) as Promise<typeof GameModule>,
       import(worldUrl) as Promise<typeof WorldModule>,
@@ -110,17 +110,17 @@ test("street ambience follows its arena lifecycle", async ({ page }) => {
       loadAmbientLoop("/sounds/street.mp3", { effects: { fadeIn: { durationMs: 80 } } }),
       loadAmbientLoop("/sounds/music-empty-city.mp3"),
       loadAmbientLoop("/sounds/street.mp3"),
-      loadLoadedSound("/sounds/street.mp3", {
+      loadSound("/sounds/street.mp3", {
         loop: true,
         volume: 0.5,
         effects: { fadeEdges: { inMs: 15, outMs: 15 }, fadeIn: { durationMs: 80 } }
       }),
-      loadLoadedSound("/sounds/street.mp3", {
+      loadSound("/sounds/street.mp3", {
         loop: true,
         volume: 1,
         effects: { fadeEdges: { inMs: 30, outMs: 15 } }
       }),
-      loadSound("/sounds/street.mp3")
+      loadSoundBuffer("/sounds/street.mp3")
     ]);
 
     const hasSilentEdges = (buffer: AudioBuffer) => {

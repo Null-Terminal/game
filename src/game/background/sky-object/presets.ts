@@ -1,10 +1,10 @@
-import { createLoadedSound, loadSound } from "#engine/audio";
+import { createLoadedSound, loadSoundBuffer } from "#engine/audio";
 
 import type { SkySceneOptions } from "#game/background/sky-object/types";
 
 // BigSoundBank, CC0: https://bigsoundbank.com/search?CatID=THUN
 const thunder = await Promise.all([2, 3, 4, 6, 7].map(async (number) => createLoadedSound({
-  buffer: await loadSound(`/sounds/thunder-${number}.mp3`),
+  buffer: await loadSoundBuffer(`/sounds/thunder-${number}.mp3`),
   loop: false,
   volume: 0.65
 })));

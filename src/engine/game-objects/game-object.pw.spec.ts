@@ -902,7 +902,7 @@ test("sound buffer variants share a single download and decode", async ({ page }
     return route.fulfill({ body: "sound" });
   });
 
-  const result = await scene.evaluate(async ({ destroy, getAudioContext, loadLoadedSound, loadSound }) => {
+  const result = await scene.evaluate(async ({ destroy, getAudioContext, loadSound, loadSoundBuffer }) => {
     const context = getAudioContext();
     const decode = context.decodeAudioData;
     let decodes = 0;
@@ -919,10 +919,10 @@ test("sound buffer variants share a single download and decode", async ({ page }
       const options = { loop: true, volume: 1 };
       const fade = { ...options, effects: { fadeEdges: { inMs: 0.5, outMs: 0 } } };
       const [faded, raw, sameFade, fadeOut] = await Promise.all([
-        loadLoadedSound(url, fade),
-        loadSound(url),
-        loadLoadedSound(url, fade),
-        loadLoadedSound(url, { ...options, effects: { fadeEdges: { inMs: 0, outMs: 0.5 } } })
+        loadSound(url, fade),
+        loadSoundBuffer(url),
+        loadSound(url, fade),
+        loadSound(url, { ...options, effects: { fadeEdges: { inMs: 0, outMs: 0.5 } } })
       ]);
 
       const edges = (buffer: AudioBuffer) => [buffer.getChannelData(0)[0], buffer.getChannelData(0)[7]];
