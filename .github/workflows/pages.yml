@@ -7,47 +7,75 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
-      - name: Checkout
+      - name: Checkout main
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: stable
+          persist-credentials: false
+
+      - name: Checkout step-9
+        uses: actions/checkout@v6
+        with:
+          ref: step-9
+          path: preview
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            stable/package-lock.json
+            preview/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Build stable demo
+        working-directory: stable
+        run: |
+          npm ci
+          npm run build:game -- --base=/game/
+          cp dist/game.html dist/index.html
 
-      - name: Build game
-        run: npm run build:game -- --base=/game/
+      - name: Build step-9 demo
+        working-directory: preview
+        run: |
+          npm ci
+          npm run build:game -- --base=/game/step-9/
+          cp dist/game.html dist/index.html
 
-      - name: Prepare entry page
-        run: cp dist/game.html dist/index.html
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v6
+      - name: Combine demos
+        run: mv preview/dist stable/dist/step-9
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: stable/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
 
       - name: Deploy site
         id: deployment
