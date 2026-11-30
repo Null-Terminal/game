@@ -3,6 +3,7 @@ import type { Subscription } from "#lib/event-emitter";
 import { ifAlive } from "#engine/game-objects/decorators";
 import { ServantObject } from "#engine/game-objects/servant-object";
 
+import type { GameObject } from "#engine/game-objects/game-object";
 import type { ColliderObject } from "#engine/game-objects/collider-object";
 import type { BBoxTuple, RTree, RTreeEntry } from "#engine/rtree";
 
@@ -73,6 +74,38 @@ export class CollisionBody extends ServantObject<ColliderObject> {
 
   toInteract() {
     this.#set(Kind.Interact);
+  }
+
+  allowsRest(rider: GameObject, bounds: readonly unknown[]): boolean | null {
+    if (!this.#mounted || this.#sleeping || this.#kind !== Kind.Solid) {
+      return false;
+    }
+
+    const { go } = this;
+
+    if (this.#mode !== Mode.Static || this.#shapes.length !== 0 || go.x !== go.prevX || go.y !== go.prevY) {
+      return null;
+    }
+
+    const entry = this.#entries[0];
+
+    if (entry == null) {
+      return false;
+    }
+
+    const left = Math.fround(entry[2]);
+    const bottom = Math.fround(entry[3]);
+    const right = Math.fround(entry[4]);
+    const top = Math.fround(entry[5]);
+
+    if (left !== bounds[0] || bottom !== bounds[1] || right !== bounds[2] || top !== bounds[3]) {
+      return false;
+    }
+
+    const overlap = Math.min(rider.x + rider.width, right) - Math.max(rider.x, left);
+    const queryY = rider.y - 1;
+
+    return overlap > 0 && queryY < top && queryY + rider.height > bottom;
   }
 
   @ifAlive

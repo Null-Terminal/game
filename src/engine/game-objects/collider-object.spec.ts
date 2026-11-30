@@ -20,7 +20,7 @@ function createGame() {
 
   const game = {
     world,
-    canvas: { events, emitter, delta: 0.5, canvas: { height: 600 } },
+    canvas: { events, emitter, delta: 0.5, fps: 60, canvas: { height: 600 } },
     sleep: { register() {} }
   } as unknown as Game;
 
@@ -45,6 +45,40 @@ function getObject<T extends ColliderObject>(world: World, pointer: PoolPointer,
 }
 
 describe("ColliderObject collision", () => {
+  it("reuses a stationary support until the solid surface changes", () => {
+    class RestingObject extends InteractObject {
+      protected override get canRestOnSupport() {
+        return true;
+      }
+
+      override init() {
+        super.init();
+        this.initPhysics();
+      }
+    }
+
+    const { game, world, events } = createGame();
+    const supportPointer = world.objects.add(ColliderObject, game, { bbox: [0, 0, 100, 50] });
+    const support = getObject(world, supportPointer, ColliderObject);
+    const pointer = world.objects.add(RestingObject, game, { bbox: [10, 50, 30, 70] });
+    const rider = getObject(world, pointer, RestingObject);
+    const find = vi.spyOn(world, "findBestCollision");
+    const visit = vi.spyOn(support, "visit");
+    const frame = (now: number) => events.interact.emit({ now, delta: 1 / 60 });
+
+    frame(16);
+    frame(32);
+    expect(find).toHaveBeenCalledTimes(1);
+    expect(visit).toHaveBeenCalledTimes(2);
+    expect(rider.stats.onGround).toBe(true);
+
+    support.collision.toInteract();
+    frame(48);
+    expect(find).toHaveBeenCalledTimes(2);
+    expect(rider.stats.onGround).toBe(false);
+    expect(rider.y).toBeLessThan(50);
+  });
+
   it("moves its geometry between solid and interaction trees", () => {
     const { game, world } = createGame();
     const pointer = world.objects.add(ColliderObject, game, { bbox: [0, 0, 100, 20] });

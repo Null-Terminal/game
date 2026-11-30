@@ -34,13 +34,15 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     return this.canvas.events.main;
   }
 
+  protected get canRestOnSupport() {
+    return false;
+  }
+
   #stats = PhysicsObject.stats;
   #riding: GameObject | null = null;
 
   // Опора может быть отдельной частью объекта, например крышей лифта
-  #ridingLeft = 0;
-  #ridingRight = 0;
-  #ridingTop = 0;
+  readonly #ridingBounds: [number, number, number, number] = [0, 0, 0, 0];
 
   readonly #MAX_RIDING_TOLERANCE = 10;
   readonly #INITIAL_RIDING_TOLERANCE = 5;
@@ -151,7 +153,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     this.prevX = this.x;
     this.prevY = this.y;
 
-    let impactSpeed = this.#updateRiding(dy, deltaSeconds);
+    let impactSpeed = this.#updateRiding(dx, dy, deltaSeconds);
     let moveStatus: CollisionStatus = this.#riding == null ? CollisionStatus.NoCollision : CollisionStatus.BottomCollision;
 
     if (dy < 0 && moveStatus & CollisionStatus.BottomCollision) {
@@ -195,12 +197,33 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     return this.#finishMove(moveStatus, impactSpeed, effect);
   }
 
-  #updateRiding(dy: number, deltaSeconds?: number) {
+  #updateRiding(dx: number, dy: number, deltaSeconds?: number) {
     // При движении вверх отрываемся от платформы, чтобы она не притягивала объект обратно
     if (dy > 0) {
       this.#riding = null;
       this.render.setVisualOffsetY(0);
       return undefined;
+    }
+
+    const lastRiding = this.#riding;
+    const bounds = this.#ridingBounds;
+
+    let restPermission: boolean | null = null;
+
+    const canStayAtRest = this.canRestOnSupport && this.stats.onGround && dx === 0;
+    const hasLiveSupport = lastRiding != null && !lastRiding.destroyed;
+
+    // При таком зазоре прежняя опора выигрывает поиск за счёт приоритета
+    const atSupportHeight = this.y === bounds[3] + this.#COLLISION_EPSILON;
+
+    if (canStayAtRest && hasLiveSupport && atSupportHeight) {
+      restPermission = lastRiding.ask(this, "restOn", bounds);
+
+      if (restPermission === true) {
+        this.render.setVisualOffsetY(0);
+        lastRiding.visit(this, CollisionStatus.BottomCollision);
+        return undefined;
+      }
     }
 
     const { fps } = this.canvas;
@@ -213,9 +236,6 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     );
 
     ridingTolerance[fps] = RIDING_TOLERANCE;
-
-    // Платформа, на которой стоял игрок в прошлый раз
-    const lastRiding = this.#riding;
 
     const lastShiftX = lastRiding == null ? 0 : this.#shift(lastRiding.x, lastRiding.prevX);
     const lastShiftY = lastRiding == null ? 0 : this.#shift(lastRiding.y, lastRiding.prevY);
@@ -230,7 +250,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       Math.ceil(Math.abs(lastShiftX)) :
       RIDING_TOLERANCE;
 
-    const predictedTop = this.#ridingTop + lastShiftY;
+    const predictedTop = bounds[3] + lastShiftY;
 
     // Выбираем поверхность у ног, сохраняя прежнюю опору при близких результатах
     const collision = this.findBestCollision(this.x, this.y - ridingYTolerance, (bbox, object) => {
@@ -253,7 +273,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       return distance - (sameSurface ? 0.25 : 0);
     });
 
-    const riding = collision != null ? collision.object : lastRiding;
+    const riding = collision?.object ?? (restPermission === false ? null : lastRiding);
 
     let shiftX = 0;
     let shiftY = 0;
@@ -269,9 +289,9 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       }
     }
 
-    const left = collision?.bbox[0] ?? this.#ridingLeft + shiftX;
-    const right = collision?.bbox[2] ?? this.#ridingRight + shiftX;
-    const top = collision?.bbox[3] ?? this.#ridingTop + shiftY;
+    const left = collision?.bbox[0] ?? bounds[0] + shiftX;
+    const right = collision?.bbox[2] ?? bounds[2] + shiftX;
+    const top = collision?.bbox[3] ?? bounds[3] + shiftY;
 
     // Проверяем, что мы все еще стоим на платформе
     const distanceToPlatform = riding == null ? Infinity : this.y - top;
@@ -283,9 +303,10 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
 
     if (riding != null && isStandingOnPlatform) {
       this.#riding = riding;
-      this.#ridingLeft = left;
-      this.#ridingRight = right;
-      this.#ridingTop = top;
+      bounds[0] = left;
+      bounds[1] = collision?.bbox[1] ?? bounds[1] + shiftY;
+      bounds[2] = right;
+      bounds[3] = top;
 
       // Корректирую позицию объекта под позицию платформы на которой он стоит
       this.x += shiftX;
@@ -419,7 +440,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
 
       const height = bbox[3] - this.y;
 
-      if (height <= 0 || !Number.isFinite(height) || object.allows(this, "stepUp", height) !== true) {
+      if (height <= 0 || !Number.isFinite(height) || object.ask(this, "stepUp", height) !== true) {
         return false;
       }
 

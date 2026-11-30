@@ -252,9 +252,10 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     this.onVisit(go);
   }
 
-  allows(go: GameObject, kind: "stepUp", height: number): boolean | null;
-  allows(go: GameObject, kind: string, opts?: unknown): boolean | null;
-  allows(_go: GameObject, _kind: string, _opts?: unknown): boolean | null {
+  ask(go: GameObject, kind: "stepUp", height: number): boolean | null;
+  ask(go: GameObject, kind: "restOn", bounds: BBoxTuple): boolean | null;
+  ask(go: GameObject, kind: string, opts?: unknown): boolean | null;
+  ask(_go: GameObject, _kind: string, _opts?: unknown): boolean | null {
     return null;
   }
 
