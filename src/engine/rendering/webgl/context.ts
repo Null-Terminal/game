@@ -211,6 +211,10 @@ export class WebGLCanvasContext extends Destroyable {
     this.drawImage(image, x - 1, y - ascent - 1);
   }
 
+  releaseTexture(image: ImageBitmap) {
+    this.#textures.release(image);
+  }
+
   clearTextures() {
     this.#textures.clear();
   }

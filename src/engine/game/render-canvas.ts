@@ -221,6 +221,12 @@ export class RenderCanvas extends Destroyable {
     this.#ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
   }
 
+  releaseTexture(image: ImageBitmap) {
+    if ("releaseTexture" in this.#ctx) {
+      this.#ctx.releaseTexture(image);
+    }
+  }
+
   protected drawFPS() {
     this.#ctx.font = "16px monospace";
     this.#ctx.fillStyle = "#00FF00";
