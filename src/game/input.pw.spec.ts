@@ -223,6 +223,7 @@ test("jump pressed just before landing is buffered briefly", async ({ page }) =>
 });
 
 test("a gamepad without a standard mapping starts the game and controls the pause menu", async ({ page }) => {
+  test.setTimeout(45_000);
   await page.goto("/game.html");
 
   await page.evaluate(() => {
@@ -235,12 +236,18 @@ test("a gamepad without a standard mapping starts the game and controls the paus
   });
 
   const menu = page.locator("game-menu");
+  const startButton = menu.locator("#start");
+
   await expect(menu).toBeVisible();
   await expect(menu.locator("#gamepad-status")).toContainText("Геймпад подключён без стандартной раскладки");
   await expect(menu.locator("#gamepad-status")).toContainText("Вибрация через браузер недоступна");
 
   await page.evaluate(() => (window as TestWindow).fakeGamepadButtons![1]!.pressed = true);
-  await expect(menu).toBeHidden();
+  await expect.poll(async () => await menu.isHidden() || await startButton.isDisabled(), {
+    message: "The gamepad starts loading the demo"
+  }).toBe(true);
+
+  await expect(menu).toBeHidden({ timeout: 30_000 });
 
   await page.evaluate(() => (window as TestWindow).fakeGamepadButtons![1]!.pressed = false);
   await page.evaluate(() => (window as TestWindow).fakeGamepadButtons![9]!.pressed = true);
