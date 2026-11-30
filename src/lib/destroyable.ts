@@ -2,7 +2,7 @@ type Cleanup = Destructor | Disposable;
 
 export abstract class Destroyable implements Disposable {
   get abortSignal() {
-    return this.#abortController.signal;
+    return (this.#abortController ??= new AbortController()).signal;
   }
 
   get destroyed() {
@@ -12,7 +12,7 @@ export abstract class Destroyable implements Disposable {
   #destroyed = false;
 
   readonly #destructors: Destructor[] = [];
-  #abortController = new AbortController();
+  #abortController: AbortController | null = null;
 
   constructor(destroyed = false) {
     this.#destroyed = destroyed;
@@ -46,8 +46,8 @@ export abstract class Destroyable implements Disposable {
       }
     }
 
-    this.#abortController.abort();
-    this.#abortController = new AbortController();
+    this.#abortController?.abort();
+    this.#abortController = null;
 
     if (errors.length === 1) {
       throw errors[0];

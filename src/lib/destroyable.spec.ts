@@ -49,6 +49,35 @@ describe("Destroyable", () => {
     expect(signal.aborted).toBe(true);
   });
 
+  it("creates a controller only when the signal is requested", () => {
+    const NativeAbortController = globalThis.AbortController;
+    const created = vi.fn();
+
+    class TrackedAbortController extends NativeAbortController {
+      constructor() {
+        super();
+        created();
+      }
+    }
+
+    vi.stubGlobal("AbortController", TrackedAbortController);
+
+    try {
+      new Resource().destroy();
+      expect(created).not.toHaveBeenCalled();
+
+      const resource = new Resource();
+      const signal = resource.abortSignal;
+      expect(resource.abortSignal).toBe(signal);
+      resource.destroy();
+
+      expect(created).toHaveBeenCalledTimes(1);
+      expect(signal.aborted).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("runs every destructor and combines their errors", () => {
     const resource = new Resource();
     const signal = resource.abortSignal;
