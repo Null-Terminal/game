@@ -1,8 +1,9 @@
+import { InteractObject } from "#engine/game-objects";
+
 import type { Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
 
 import type { StateValue } from "#engine/game-objects";
-import { InteractObject, ifAlive } from "#engine/game-objects";
 import type { DefaultGameObjectOptions, GameObject, GameObjectOptions } from "#engine/game-objects";
 
 import { PersonObject } from "#game/characters/person-object";
@@ -18,6 +19,10 @@ export class PickupObject extends InteractObject<PickupOptions> {
     fuel: { show: fuelCanister, stat: "fuel", max: "fuelMax", gain: 20 },
     medkit: { show: medkit, stat: "hp", max: "hpMax", gain: 35 }
   } as const;
+
+  protected override get canRestOnSupport() {
+    return true;
+  }
 
   override init() {
     super.init();
@@ -35,8 +40,7 @@ export class PickupObject extends InteractObject<PickupOptions> {
     }, snapshot);
   }
 
-  @ifAlive
-  override visit(go: GameObject) {
+  protected override onVisit(go: GameObject) {
     if (!(go instanceof PersonObject)) {
       return;
     }
@@ -45,6 +49,13 @@ export class PickupObject extends InteractObject<PickupOptions> {
 
     if (go.stats[stat] < go.stats[max]) {
       go.updateStats((stats) => ({ [stat]: stats[stat] + gain }));
+
+      const sound = this.getVisitAnimation(go)?.sounds["pickup"];
+
+      if (sound != null) {
+        go.sound.play(sound);
+      }
+
       this.destroy();
     }
   }
