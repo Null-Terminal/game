@@ -2,6 +2,7 @@ const loading = document.getElementById("loading")!;
 const message = document.getElementById("loading-message")!;
 
 try {
+  await import("#engine/prelude");
   await import("#game/main");
   loading.hidden = true;
 
