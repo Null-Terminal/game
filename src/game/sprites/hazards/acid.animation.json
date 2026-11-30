@@ -1,71 +1,93 @@
 {
-    "params":  {
-                   "maxWidth":  210
-               },
-    "sprites":  [
-                    {
-                        "x":  0,
-                        "y":  0,
-                        "width":  648,
-                        "height":  230,
-                        "duration":  140,
-                        "spriteId":  ""
-                    },
-                    {
-                        "x":  648,
-                        "y":  0,
-                        "width":  648,
-                        "height":  230,
-                        "duration":  125,
-                        "spriteId":  ""
-                    },
-                    {
-                        "x":  1296,
-                        "y":  0,
-                        "width":  648,
-                        "height":  230,
-                        "duration":  155,
-                        "spriteId":  ""
-                    },
-                    {
-                        "x":  1944,
-                        "y":  0,
-                        "width":  648,
-                        "height":  230,
-                        "duration":  130,
-                        "spriteId":  ""
-                    },
-                    {
-                        "x":  0,
-                        "y":  230,
-                        "width":  648,
-                        "height":  230,
-                        "duration":  160,
-                        "spriteId":  ""
-                    },
-                    {
-                        "x":  648,
-                        "y":  230,
-                        "width":  648,
-                        "height":  230,
-                        "duration":  135,
-                        "spriteId":  ""
-                    },
-                    {
-                        "x":  1296,
-                        "y":  230,
-                        "width":  648,
-                        "height":  230,
-                        "duration":  145,
-                        "spriteId":  ""
-                    },
-                    {
-                        "x":  1944,
-                        "y":  230,
-                        "width":  648,
-                        "height":  230,
-                        "duration":  120,
-                        "spriteId":  ""
-                    }
-                ]
+  "params": {
+    "maxWidth": 210,
+    "visitors": {
+      "footsteps": {
+        "priority": 10,
+        "step": { "sound": "footstep" }
+      },
+      "contactSound": "contact"
+    },
+    "sounds": {
+      "footstep": { "url": "/sounds/footstep-water.mp3", "loop": true, "volume": 0.3 },
+      "contact": {
+        "url": "/sounds/acid-contact.mp3",
+        "loop": true,
+        "volume": 0.35,
+        "effects": { "fadeIn": { "durationMs": 35 }, "fadeOut": { "durationMs": 90 } }
+      },
+      "default": {
+        "url": "/sounds/acid-bubbles.mp3",
+        "loop": true,
+        "volume": 0.65,
+        "effects": { "falloff": { "near": 100, "far": 600 } }
+      }
+    }
+  },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 648,
+      "height": 230,
+      "duration": 140,
+      "spriteId": ""
+    },
+    {
+      "x": 648,
+      "y": 0,
+      "width": 648,
+      "height": 230,
+      "duration": 125,
+      "spriteId": ""
+    },
+    {
+      "x": 1296,
+      "y": 0,
+      "width": 648,
+      "height": 230,
+      "duration": 155,
+      "spriteId": ""
+    },
+    {
+      "x": 1944,
+      "y": 0,
+      "width": 648,
+      "height": 230,
+      "duration": 130,
+      "spriteId": ""
+    },
+    {
+      "x": 0,
+      "y": 230,
+      "width": 648,
+      "height": 230,
+      "duration": 160,
+      "spriteId": ""
+    },
+    {
+      "x": 648,
+      "y": 230,
+      "width": 648,
+      "height": 230,
+      "duration": 135,
+      "spriteId": ""
+    },
+    {
+      "x": 1296,
+      "y": 230,
+      "width": 648,
+      "height": 230,
+      "duration": 145,
+      "spriteId": ""
+    },
+    {
+      "x": 1944,
+      "y": 230,
+      "width": 648,
+      "height": 230,
+      "duration": 120,
+      "spriteId": ""
+    }
+  ]
 }

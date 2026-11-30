@@ -1,8 +1,9 @@
+import { InteractObject } from "#engine/game-objects";
+
 import type { Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
 
 import type { StateValue } from "#engine/game-objects";
-import { InteractObject, ifAlive } from "#engine/game-objects";
 import type { DefaultGameObjectOptions, GameObject } from "#engine/game-objects";
 
 import type { BBoxTuple } from "#engine/rtree";
@@ -26,6 +27,10 @@ export class LiquidObject extends InteractObject<LiquidObjectOptions> {
     acid: { show: acid, damagePerSecond: 35 }
   } as const;
 
+  override get redrawEvent() {
+    return this.canvas.events.background;
+  }
+
   override create(game: Game, poolPointer: PoolPointer, opts?: LiquidObjectOptions, snapshot?: StateValue) {
     if (opts == null) {
       throw new TypeError("Liquid kind is required");
@@ -37,12 +42,7 @@ export class LiquidObject extends InteractObject<LiquidObjectOptions> {
     }, snapshot);
   }
 
-  override get redrawEvent() {
-    return this.canvas.events.background;
-  }
-
-  @ifAlive
-  override visit(go: GameObject) {
+  protected override onVisit(go: GameObject) {
     if (!(go instanceof PersonObject)) {
       return;
     }

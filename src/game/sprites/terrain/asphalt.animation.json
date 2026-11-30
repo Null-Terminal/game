@@ -1,9 +1,17 @@
 {
   "params": {
     "speed": 1,
-    "maxHeight": 225,
-    "repeat": {
-      "height": { "x": 0, "y": 360, "width": 2060, "height": 244 }
+    "maxHeight": 245,
+    "collisionBounds": { "x": 0, "y": 0, "width": 2060, "height": 160 },
+    "visitors": {
+      "footsteps": {
+        "landing": { "sound": "landing" },
+        "step": { "sound": "footstep" }
+      }
+    },
+    "sounds": {
+      "footstep": { "url": "/sounds/footstep-asphalt.mp3", "loop": true, "volume": 0.3 },
+      "landing": { "url": "/sounds/landing-asphalt.mp3", "volume": 0.3 }
     }
   },
 

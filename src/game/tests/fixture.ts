@@ -1,4 +1,5 @@
 import { Arenas, Camera, Game, GameSettings, RenderCanvas, World } from "#engine/game";
+
 import { GameInput } from "#game/input";
 import { defaultProjectSettings, type ProjectGame } from "#game/settings";
 
