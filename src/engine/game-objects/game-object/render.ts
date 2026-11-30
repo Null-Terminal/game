@@ -1,6 +1,10 @@
 import type { EventChannel } from "#lib/event-emitter";
 
-import { AnimationLayer, LoadedAnimation, type SpriteAnchorX, type SpriteAnchorY } from "#engine/animation";
+import {
+  AnimationLayer, LoadedAnimation,
+  type SpriteAnchorX, type SpriteAnchorY
+} from "#engine/animation";
+
 import { ifAlive } from "#engine/game-objects/decorators";
 import { ServantObject } from "#engine/game-objects/servant-object";
 
@@ -29,8 +33,10 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   #redraw: ((payload: t.ObjectRenderPayload) => void) | null = null;
   #redrawSubscription: Destructor | null = null;
   #redrawElapsedStart: number | null = null;
-  #onRedrawStop: Destructor | null = null;
+
   #playing: PlayableAnimation | null = null;
+  #onRedrawStop: Destructor | null = null;
+  #onBitmapCulled: ((elapsed: number) => void) | null = null;
 
   constructor(go: T) {
     super(go);
@@ -67,11 +73,7 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
 
     const top = toCanvasTop(y);
 
-    const finiteBounds =
-      Number.isFinite(x) && Number.isFinite(top) &&
-      Number.isFinite(width) && Number.isFinite(height);
-
-    if (finiteBounds && !this.isVisibleInViewport(x, top, x + width, top + height)) {
+    if (this.#isBitmapCulled(x, top, width, height)) {
       return;
     }
 
@@ -142,7 +144,7 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   onRedraw(
     draw: (payload: t.ObjectRenderPayload) => void,
     animation: PlayableAnimation | null = null,
-    onStop?: Destructor
+    callbacks?: t.RedrawCallbacks
   ) {
     const { go } = this;
 
@@ -151,7 +153,8 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
 
     this.#redraw = draw;
     this.#redrawElapsedStart = null;
-    this.#onRedrawStop = onStop ?? null;
+    this.#onRedrawStop = callbacks?.onStop ?? null;
+    this.#onBitmapCulled = callbacks?.onBitmapCulled ?? null;
 
     const payload = this.#payload;
 
@@ -160,23 +163,49 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
         return;
       }
 
+      this.#redrawElapsedStart ??= elapsed;
+      const playbackElapsed = elapsed - this.#redrawElapsedStart;
+
+      const { camera } = go.game;
+
+      const originX = go.x;
+      const originY = go.y - this.#visualOffsetY;
+
+      const cameraX = camera.x;
+      const cameraY = camera.y;
+
+      const screenX = originX - Math.round(cameraX);
+      const screenY = originY - Math.round(cameraY);
+
+      const bitmap = this.#playing instanceof LoadedAnimation;
+      const x = bitmap ? Math.round(screenX) : screenX;
+      const y = bitmap ? Math.round(screenY) : screenY;
+
+      const onBitmapCulled = this.#onBitmapCulled;
+
+      // Переопределённый drawBitmap может проверять видимость в своих координатах
+      const canCullBitmap = onBitmapCulled != null && this.drawBitmap === GameObjectRender.prototype.drawBitmap;
+
+      if (canCullBitmap && (go.options.debug == null || !go.debug.enabled)) {
+        const top = go.canvas.canvas.height - y - go.height;
+
+        if (this.#isBitmapCulled(x, top, go.width, go.height)) {
+          onBitmapCulled(playbackElapsed);
+          return;
+        }
+      }
+
+      this.#originX = originX;
+      this.#originY = originY;
+      this.#cameraX = cameraX;
+      this.#cameraY = cameraY;
+
       payload.ctx = frame.ctx;
       payload.now = frame.now;
       payload.delta = frame.delta;
-
-      this.#redrawElapsedStart ??= elapsed;
-      payload.elapsed = elapsed - this.#redrawElapsedStart;
-
-      const bitmap = this.#playing instanceof LoadedAnimation;
-
-      this.#originX = go.x;
-      this.#originY = go.y - this.#visualOffsetY;
-
-      this.#cameraX = go.game.camera.x;
-      this.#cameraY = go.game.camera.y;
-
-      payload.x = bitmap ? Math.round(payload.getScreenX()) : payload.getScreenX();
-      payload.y = bitmap ? Math.round(payload.getScreenY()) : payload.getScreenY();
+      payload.elapsed = playbackElapsed;
+      payload.x = x;
+      payload.y = y;
 
       this.#redraw(payload);
     });
@@ -185,6 +214,7 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   stopRedraw() {
     const onStop = this.#onRedrawStop;
     this.#onRedrawStop = null;
+    this.#onBitmapCulled = null;
     this.#redraw = null;
     this.#redrawElapsedStart = null;
     this.#playing = null;
@@ -200,5 +230,13 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
     for (const stop of this.#listeners) {
       stop();
     }
+  }
+
+  #isBitmapCulled(x: number, top: number, width: number, height: number): boolean {
+    const finiteBounds =
+      Number.isFinite(x) && Number.isFinite(top) &&
+      Number.isFinite(width) && Number.isFinite(height);
+
+    return finiteBounds && !this.isVisibleInViewport(x, top, x + width, top + height);
   }
 }

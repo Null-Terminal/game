@@ -261,6 +261,37 @@ test("inspection keeps the animation shown in the last rendered frame", async ({
   expect(result).toMatchObject([{ animation: "first" }]);
 });
 
+test("an offscreen bitmap keeps advancing and emitting frame events", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(({ canvas, createAnimatedProbe, createColorAnimation, destroy }) => {
+    const { object } = createAnimatedProbe();
+    const animation = createColorAnimation();
+    animation.name = "test";
+    object.x = 1000;
+    object.y = 10;
+    const events: string[] = [];
+    object.animation.events.test.on((id) => events.push(id));
+    object.play(animation);
+
+    try {
+      const ctx = canvas.canvas.getContext("2d")!;
+      canvas.events.main.emit({ ctx, now: 1, delta: 0 });
+      canvas.events.main.emit({ ctx, now: 121, delta: 0.025 });
+
+      object.x = 10;
+      canvas.events.main.emit({ ctx, now: 122, delta: 0.001 });
+      const pixel = [...ctx.getImageData(10, 89, 1, 1).data];
+      return { events, pixel };
+    } finally {
+      destroy();
+      animation.image.close();
+    }
+  });
+
+  expect(result).toEqual({ events: ["red", "red", "blue"], pixel: [0, 0, 255, 255] });
+});
+
 test("animation listeners do not survive pool reuse", async ({ page }) => {
   const scene = await createScene(page);
 

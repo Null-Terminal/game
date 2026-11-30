@@ -111,6 +111,20 @@ export async function createLifecycleScene() {
         sprites: [{ x: 0, y: 0, width: 1, height: 1, duration: 100, spriteId: "" }]
       }));
     },
+    createColorAnimation() {
+      const canvas = new OffscreenCanvas(2, 1);
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "red";
+      ctx.fillRect(0, 0, 1, 1);
+      ctx.fillStyle = "blue";
+      ctx.fillRect(1, 0, 1, 1);
+      return new LoadedAnimation(canvas.transferToImageBitmap(), new AnimationDefinition({
+        sprites: [
+          { x: 0, y: 0, width: 1, height: 1, duration: 100, spriteId: "red" },
+          { x: 1, y: 0, width: 1, height: 1, duration: 100, spriteId: "blue" }
+        ]
+      }));
+    },
     createProbe(opts: Parameters<Probe["create"]>[2] = {}) {
       const pointer = pool.add(Probe, game, opts);
 

@@ -26,3 +26,11 @@ export interface BitmapRenderPayload extends ObjectRenderPayload {
   frameIndex: number;
   animation: LoadedAnimation;
 }
+
+export interface RedrawCallbacks {
+  // Очистка при остановке воспроизведения
+  onStop?: Destructor | undefined;
+
+  // Обновление анимации, когда спрайт целиком за экраном
+  onBitmapCulled?: ((elapsed: number) => void) | undefined;
+}

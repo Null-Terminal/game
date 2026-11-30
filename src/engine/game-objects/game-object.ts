@@ -278,9 +278,17 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
   play(animation: go.PlayableAnimation) {
     this.render.stopRedraw();
 
-    const playback = typeof animation === "function" ?
-      animation(this) :
-      this.#createBitmapPlayback(animation);
+    let playback: go.AnimationInstance;
+    let onBitmapCulled: ((elapsed: number) => void) | undefined;
+
+    if (typeof animation === "function") {
+      playback = animation(this);
+
+    } else {
+      const bitmapPlayback = this.#createBitmapPlayback(animation);
+      playback = bitmapPlayback;
+      onBitmapCulled = bitmapPlayback.onCulled;
+    }
 
     const defaultSound = playback.sounds?.default;
 
@@ -296,12 +304,16 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
       }
 
       playback.advance?.(frame.elapsed);
-    }, animation, () => {
-      if (defaultSound != null) {
-        this.#sound?.stop(defaultSound);
-      }
+    }, animation, {
+      onBitmapCulled,
 
-      playback.destroy?.();
+      onStop: () => {
+        if (defaultSound != null) {
+          this.#sound?.stop(defaultSound);
+        }
+
+        playback.destroy?.();
+      }
     });
   }
 
@@ -417,7 +429,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     this.acceptor = opts.acceptor ?? null;
   }
 
-  #createBitmapPlayback(animation: LoadedAnimation): go.AnimationInstance {
+  #createBitmapPlayback(animation: LoadedAnimation): go.AnimationInstance & { onCulled(elapsed: number): void } {
     const playback = new AnimationPlayback(animation);
     const { bbox, effects } = this;
 
@@ -427,8 +439,15 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
       this.height = animation.maxHeight * effects.scale;
     }
 
+    const emitFrame = () => {
+      if (playback.shouldEmitEvent) {
+        this.animation.events[animation.name]?.emit(playback.sprite.spriteId);
+      }
+    };
+
     return {
       sounds: animation.sounds,
+
       draw: (frame) => {
         const bitmapFrame = frame as BitmapRenderPayload;
 
@@ -436,13 +455,15 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
         bitmapFrame.animation = animation;
 
         this.render.drawBitmap(bitmapFrame);
-
-        if (playback.shouldEmitEvent) {
-          this.animation.events[animation.name]?.emit(playback.sprite.spriteId);
-        }
+        emitFrame();
       },
 
-      advance: (elapsed) => playback.advance(elapsed)
+      advance: (elapsed) => playback.advance(elapsed),
+
+      onCulled: (elapsed) => {
+        emitFrame();
+        playback.advance(elapsed);
+      }
     };
   }
 
