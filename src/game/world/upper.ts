@@ -1,6 +1,6 @@
-import type { WorldObjects } from "#engine/game";
+import { foldDeps } from "#utils/fold-deps";
 
-import { foldDeps } from "#/utils/fold-deps";
+import type { WorldObjects } from "#engine/game";
 
 const deps = {
   game: import("#engine/game"),
@@ -33,7 +33,7 @@ export async function createUpper(): Promise<WorldObjects> {
 
     for (let column = 0; column < 6; column++) {
       const x = 3020 + column * 250;
-      upper.push([_.PlatformObject, { show: _.scaffoldPlank.intact, x, y }]);
+      upper.push(..._.World.of([[_.PlatformObject, { show: _.scaffoldPlank.intact, x, y }]]));
     }
   }
 

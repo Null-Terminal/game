@@ -1,12 +1,13 @@
-import type { WorldObjects } from "#engine/game";
+import { foldDeps } from "#utils/fold-deps";
 
-import { foldDeps } from "#/utils/fold-deps";
+import type { WorldObjects } from "#engine/game";
 
 const deps = {
   game: import("#engine/game"),
   objects: import("#engine/game-objects"),
 
   control: import("#game/interactables/control-object"),
+  loopingSound: import("#game/audio/looping-sound-object"),
   arenaTerminal: import("#game/world/street/arena-terminal-object"),
   liquid: import("#game/terrain/liquid-object"),
   pickup: import("#game/interactables/pickup-object"),
@@ -27,7 +28,14 @@ const deps = {
 export async function createStreet(): Promise<WorldObjects> {
   const _ = await foldDeps(deps);
 
+  // CC0: https://freesound.org/people/Jeffreys2/sounds/455949/
+  const ambience = await _.loadAmbientLoop("/sounds/street.mp3", {
+    effects: { fadeIn: { durationMs: 80 } }
+  });
+
   const street: WorldObjects = _.World.of([
+    [_.LoopingSoundObject, { sound: ambience, volume: 0.65, keepArenaLoaded: false }],
+
     [_.ElevatorObject, {
       ..._.industrialElevator,
       x: 2830,
@@ -157,7 +165,7 @@ export async function createStreet(): Promise<WorldObjects> {
         }]]));
 
       } else {
-        street.push([_.PlatformObject, { show: _.scaffoldPlank.intact, x, y }]);
+        street.push(..._.World.of([[_.PlatformObject, { show: _.scaffoldPlank.intact, x, y }]]));
       }
     }
   }

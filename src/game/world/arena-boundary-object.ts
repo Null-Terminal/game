@@ -1,4 +1,5 @@
 import { InteractObject, type GameObject, type GameObjectOptions } from "#engine/game-objects";
+
 import type { World } from "#engine/game";
 
 import { PersonObject } from "#game/characters/person-object";
@@ -9,13 +10,13 @@ type ArenaBoundaryOptions = GameObjectOptions<{
 }>;
 
 export class ArenaBoundaryObject extends InteractObject<ArenaBoundaryOptions> {
-  #pending = false;
-
   override get sleepable() {
     return false;
   }
 
-  override visit(go: GameObject) {
+  #pending = false;
+
+  protected override onVisit(go: GameObject) {
     if (!(go instanceof PersonObject)) {
       return;
     }

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import type { World as GameWorld } from "#engine/game";
+
 import { createInteractionScene } from "#game/tests/browser";
 
 test("a transition loads on either side without duplicate requests", async ({ page }) => {

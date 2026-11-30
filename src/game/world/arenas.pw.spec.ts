@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-import type * as ShaftModule from "#game/sprites/platforms/elevator/shaft";
-
+import type * as AudioModule from "#engine/audio";
 import type * as GameModule from "#engine/game";
 
+import type * as LoopingSoundModule from "#game/audio/looping-sound-object";
+import type * as ShaftModule from "#game/sprites/platforms/elevator/shaft";
 import type * as WorldModule from "#game/world";
 import type * as PersonModule from "#game/characters/person-object";
 import type * as BoundaryModule from "#game/world/arena-boundary-object";
@@ -12,7 +13,7 @@ test("the demo loads its street and permanent background arenas", async ({ page 
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
-  await page.goto("/game.html?renderer=2d");
+  await page.goto("/game.html");
   await expect(page.locator("#loading")).toBeHidden({ timeout: 30_000 });
 
   expect(errors).toEqual([]);
@@ -50,7 +51,7 @@ test("scaffold transition loads the upper arena after the street unloads", async
 
       await world.arenas.unloadArena(street);
       game.settings.set("sleep", { distanceScreens: 1 });
-      game.sleep.update();
+      game.sleep.sync();
 
       const boundary = world.findInteractCollisions(
         player.x, player.y, player.x + player.width, player.y + player.height
@@ -83,6 +84,136 @@ test("scaffold transition loads the upper arena after the street unloads", async
     boundaryFound: true,
     boundarySleeping: false,
     upperLoaded: true
+  });
+});
+
+test("street ambience follows its arena lifecycle", async ({ page }) => {
+  await page.goto("/tests/fixture.html");
+
+  const result = await page.evaluate(async ({ audioUrl, gameUrl, worldUrl, loopingSoundUrl }) => {
+    const [{ getAudioContext, loadLoadedSound, loadSound }, { Camera, Game, RenderCanvas, World }, { createDemoArenas }, { loadAmbientLoop }] = await Promise.all([
+      import(audioUrl) as Promise<typeof AudioModule>,
+      import(gameUrl) as Promise<typeof GameModule>,
+      import(worldUrl) as Promise<typeof WorldModule>,
+      import(loopingSoundUrl) as Promise<typeof LoopingSoundModule>
+    ]);
+
+    const context = getAudioContext();
+    const [
+      { buffer: streetBuffer },
+      { buffer: musicBuffer },
+      { buffer: fadedStreet },
+      { buffer: sameFade },
+      { buffer: differentFade },
+      rawStreet
+    ] = await Promise.all([
+      loadAmbientLoop("/sounds/street.mp3", { effects: { fadeIn: { durationMs: 80 } } }),
+      loadAmbientLoop("/sounds/music-empty-city.mp3"),
+      loadAmbientLoop("/sounds/street.mp3"),
+      loadLoadedSound("/sounds/street.mp3", {
+        loop: true,
+        volume: 0.5,
+        effects: { fadeEdges: { inMs: 15, outMs: 15 }, fadeIn: { durationMs: 80 } }
+      }),
+      loadLoadedSound("/sounds/street.mp3", {
+        loop: true,
+        volume: 1,
+        effects: { fadeEdges: { inMs: 30, outMs: 15 } }
+      }),
+      loadSound("/sounds/street.mp3")
+    ]);
+
+    const hasSilentEdges = (buffer: AudioBuffer) => {
+      for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+        const samples = buffer.getChannelData(channel);
+        if (samples[0] !== 0 || samples[samples.length - 1] !== 0) {
+          return false;
+        }
+      }
+
+      return true;
+    };
+
+    const ambience = new Map([[streetBuffer, "street"], [musicBuffer, "music"]] as const);
+    const createBufferSource = context.createBufferSource.bind(context);
+    const starts = { street: 0, music: 0 };
+    const stops = { street: 0, music: 0 };
+    const snapshot = () => ({
+      street: [starts.street, stops.street],
+      music: [starts.music, stops.music]
+    });
+
+    context.createBufferSource = () => {
+      const source = createBufferSource();
+      const start = source.start.bind(source);
+      const stop = source.stop.bind(source);
+
+      source.start = () => {
+        const kind = source.buffer == null ? undefined : ambience.get(source.buffer);
+        if (source.loop && kind != null) {
+          starts[kind]++;
+        }
+
+        start();
+      };
+
+      source.stop = () => {
+        const kind = source.buffer == null ? undefined : ambience.get(source.buffer);
+        if (source.loop && kind != null) {
+          stops[kind]++;
+        }
+
+        stop();
+      };
+
+      return source;
+    };
+
+    const element = document.getElementById("game") as HTMLCanvasElement;
+    const canvas = new RenderCanvas(element, { width: 900, height: 650, backend: "2d" });
+    const game = Game.camera(new Camera()).create(canvas);
+
+    try {
+      const declaration = createDemoArenas();
+      const world = await game.loadLevel(async () => new World({ persistentObjects: [], arenas: declaration }));
+      const street = world.arenas.getByRef(declaration.refs.street)!;
+
+      canvas.stop();
+      const loaded = snapshot();
+
+      await world.arenas.unloadArena(street);
+      const unloaded = snapshot();
+
+      await world.arenas.restoreArena(street);
+      return {
+        loaded,
+        unloaded,
+        restored: snapshot(),
+        musicHasSilentEdges: hasSilentEdges(musicBuffer),
+        sameFadeReusesBuffer: sameFade === fadedStreet,
+        differentFadeHasSeparateBuffer: differentFade !== fadedStreet && differentFade !== rawStreet,
+        streetUsesRawBuffer: streetBuffer === rawStreet
+      };
+
+    } finally {
+      context.createBufferSource = createBufferSource;
+      game.destroy();
+    }
+  }, {
+    audioUrl: "/src/engine/audio.ts",
+    gameUrl: "/src/engine/game.ts",
+    worldUrl: "/src/game/world.ts",
+    loopingSoundUrl: "/src/game/audio/looping-sound-object.ts"
+  });
+
+  expect(result).toEqual({
+    loaded: { street: [1, 0], music: [1, 0] },
+    unloaded: { street: [1, 1], music: [1, 0] },
+    restored: { street: [2, 1], music: [1, 0] },
+    musicHasSilentEdges: true,
+    sameFadeReusesBuffer: true,
+    differentFadeHasSeparateBuffer: true,
+    streetUsesRawBuffer: true
   });
 });
 
