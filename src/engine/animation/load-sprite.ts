@@ -57,5 +57,10 @@ function getSpriteWorkerLimit(): number {
   const query = new URLSearchParams(globalThis.location?.search);
   const limit = Number(query.get("spriteWorkers"));
 
-  return Number.isInteger(limit) && limit >= 1 && limit <= MAX_SPRITE_WORKERS ? limit : MAX_SPRITE_WORKERS;
+  if (Number.isInteger(limit) && limit >= 1 && limit <= MAX_SPRITE_WORKERS) {
+    return limit;
+  }
+
+  const cores = globalThis.navigator?.hardwareConcurrency ?? 0;
+  return cores > 8 ? MAX_SPRITE_WORKERS : 1;
 }

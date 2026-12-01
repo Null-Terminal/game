@@ -17,12 +17,20 @@ test("loads and bakes a sprite in a worker", async ({ page }) => {
   expect(workers).toHaveLength(1);
 });
 
-test("caps concurrent sprite loaders with the spriteWorkers query parameter", async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
-  });
+const workerLimitCases = [
+  { cores: 8, query: "", expected: 1 },
+  { cores: 9, query: "", expected: 4 },
+  { cores: 9, query: "?spriteWorkers=1", expected: 1 },
+  { cores: 6, query: "?spriteWorkers=2", expected: 2 },
+  { cores: 8, query: "?spriteWorkers=5", expected: 1 }
+];
 
-  for (const [query, expected] of [["", 4], ["?spriteWorkers=1", 1], ["?spriteWorkers=2", 2], ["?spriteWorkers=5", 4]] as const) {
+for (const { cores, query, expected } of workerLimitCases) {
+  test(`uses ${expected} sprite workers with ${cores} logical cores and ${query || "no query override"}`, async ({ page }) => {
+    await page.addInitScript((cores) => {
+      Object.defineProperty(navigator, "hardwareConcurrency", { value: cores });
+    }, cores);
+
     await page.goto(`/tests/fixture.html${query}`);
 
     await page.evaluate(async (url) => {
@@ -30,9 +38,9 @@ test("caps concurrent sprite loaders with the spriteWorkers query parameter", as
       await Promise.all(Array.from({ length: 8 }, () => fixture.loadSpritePixels()));
     }, fixtureUrl);
 
-    expect(page.workers(), query).toHaveLength(expected);
-  }
-});
+    expect(page.workers()).toHaveLength(expected);
+  });
+}
 
 test("keeps source pixels when no background removal is requested", async ({ page }) => {
   await page.goto("/tests/fixture.html");
