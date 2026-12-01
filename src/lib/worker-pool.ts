@@ -36,9 +36,10 @@ export class WorkerPool extends Destroyable {
       throw new RangeError("Worker idle timeout must be a positive finite number");
     }
 
-    const cores = typeof navigator === "undefined" ? maxWorkers : navigator.hardwareConcurrency;
+    const cores = typeof navigator === "undefined" ? 0 : navigator.hardwareConcurrency;
+    const workerLimit = Number.isInteger(cores) && cores > 0 ? Math.max(1, cores - 1) : maxWorkers;
 
-    this.#maxWorkers = Math.min(maxWorkers, Number.isInteger(cores) && cores > 0 ? cores : maxWorkers);
+    this.#maxWorkers = Math.min(maxWorkers, workerLimit);
     this.#idleTimeout = idleTimeout;
 
     this.onDestroy(() => {

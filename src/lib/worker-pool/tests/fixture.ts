@@ -100,9 +100,9 @@ export async function transferAndRecover() {
   }
 }
 
-export async function limitByHardwareConcurrency() {
+export async function limitByHardwareConcurrency(cores: number) {
   const url = createEchoWorkerUrl();
-  Object.defineProperty(navigator, "hardwareConcurrency", { configurable: true, value: 1 });
+  Object.defineProperty(navigator, "hardwareConcurrency", { configurable: true, value: cores });
 
   const pool = new WorkerPool(4);
   let created = 0;

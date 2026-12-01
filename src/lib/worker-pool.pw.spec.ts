@@ -4,6 +4,10 @@ const fixtureUrl = "/src/lib/worker-pool/tests/fixture.ts";
 const idleFixtureUrl = "/src/lib/worker-pool/tests/idle-fixture.ts";
 
 test("reuses an idle worker and creates another for concurrent tasks", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "hardwareConcurrency", { value: 3 });
+  });
+
   await page.goto("/tests/fixture.html");
 
   const result = await page.evaluate(async (url) => {
@@ -36,15 +40,24 @@ test("transfers buffers and reuses a worker after a rejected task", async ({ pag
   expect(result).toEqual({ size: 16, detachedSize: 0, error: "Requested failure", afterFailure: 7 });
 });
 
-test("never creates more workers than the reported hardware concurrency", async ({ page }) => {
+test("reserves one logical core for the main thread while keeping at least one worker", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
-  const result = await page.evaluate(async (url) => {
+  const results = await page.evaluate(async (url) => {
     const fixture = await import(url);
-    return fixture.limitByHardwareConcurrency();
+    const singleCore = await fixture.limitByHardwareConcurrency(1);
+    const twoCores = await fixture.limitByHardwareConcurrency(2);
+    const threeCores = await fixture.limitByHardwareConcurrency(3);
+    const unknownCores = await fixture.limitByHardwareConcurrency(0);
+    return { singleCore, twoCores, threeCores, unknownCores };
   }, fixtureUrl);
 
-  expect(result).toEqual({ created: 1, values: [1, 2, 3] });
+  expect(results).toEqual({
+    singleCore: { created: 1, values: [1, 2, 3] },
+    twoCores: { created: 1, values: [1, 2, 3] },
+    threeCores: { created: 2, values: [1, 2, 3] },
+    unknownCores: { created: 3, values: [1, 2, 3] }
+  });
 });
 
 test("retires an idle worker and creates a new one for a later task", async ({ page }) => {
