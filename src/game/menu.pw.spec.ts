@@ -65,8 +65,10 @@ test("the menu starts the game, opens on pause, and applies settings", async ({ 
   await page.goto("/game.html");
 
   const menu = page.locator("game-menu");
+  const restart = menu.getByRole("button", { name: "Перезапустить игру" });
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("button", { name: "Начать игру" })).toBeVisible();
+  await expect(restart).toBeHidden();
 
   await page.keyboard.press("Escape");
   await expect(menu).toBeVisible();
@@ -103,6 +105,7 @@ test("the menu starts the game, opens on pause, and applies settings", async ({ 
   await page.keyboard.press("Escape");
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("button", { name: "Продолжить" })).toBeVisible();
+  await expect(restart).toBeVisible();
 
   await menu.getByRole("button", { name: "Настройки" }).click();
   await expect(panel.locator("#master-value")).toHaveText("40%");
@@ -113,6 +116,12 @@ test("the menu starts the game, opens on pause, and applies settings", async ({ 
   await menu.getByRole("button", { name: "Назад", exact: true }).click();
   await menu.getByRole("button", { name: "Продолжить" }).click();
   await expect(menu).toBeHidden();
+
+  const previousWorld = await menu.evaluateHandle((element: GameMenu) => element.game!.world);
+  await page.keyboard.press("Escape");
+  await restart.click();
+  await expect(menu).toBeHidden({ timeout: 30_000 });
+  expect(await menu.evaluate((element: GameMenu, world) => world.destroyed && element.game!.world !== world, previousWorld)).toBe(true);
 });
 
 test("vibration slider follows gamepad availability and keeps its value", async ({ page }) => {

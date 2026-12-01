@@ -44,6 +44,11 @@ export class GameMenu extends HTMLElement {
   }
 
   @cache
+  get pauseRestartButton() {
+    return this.shadowRoot!.getElementById("pause-restart") as HTMLButtonElement;
+  }
+
+  @cache
   get settingsButton() {
     return this.shadowRoot!.getElementById("settings") as HTMLButtonElement;
   }
@@ -162,14 +167,21 @@ export class GameMenu extends HTMLElement {
   async restartGame() {
     const { game } = this;
 
-    if (game == null || !game.status.finished) {
+    if (game == null || !game.hasWorld) {
+      return;
+    }
+
+    const { status } = game;
+    const canRestart = status.finished || status.paused;
+
+    if (!canRestart || status.loadingLevel) {
       return;
     }
 
     this.#restartError.textContent = "";
 
     try {
-      const restarting = game.status.restart();
+      const restarting = status.restart();
       this.#sync();
       await restarting;
 
@@ -180,7 +192,7 @@ export class GameMenu extends HTMLElement {
     } finally {
       this.#sync();
 
-      if (game.status.finished) {
+      if (status.finished) {
         this.restartButton.focus();
       }
     }
@@ -208,8 +220,9 @@ export class GameMenu extends HTMLElement {
       return;
     }
 
-    const gameOver = game.status.finished || game.status.restarting;
-    const visible = game.status.paused || gameOver;
+    const { status } = game;
+    const gameOver = status.finished || (status.restarting && !this.gameOverScreen.hidden);
+    const visible = status.paused || status.restarting || gameOver;
     const wasHidden = this.hidden;
 
     this.hidden = !visible;
@@ -225,8 +238,10 @@ export class GameMenu extends HTMLElement {
     }
 
     this.startButton.textContent = game.hasWorld ? "Продолжить" : "Начать игру";
-    this.startButton.disabled = game.status.loadingLevel;
-    this.restartButton.disabled = game.status.restarting;
+    this.startButton.disabled = status.loadingLevel || status.restarting;
+    this.pauseRestartButton.hidden = !game.hasWorld;
+    this.pauseRestartButton.disabled = this.startButton.disabled;
+    this.restartButton.disabled = status.restarting;
 
     if (visible && wasHidden) {
       (gameOver ? this.restartButton : this.startButton).focus();

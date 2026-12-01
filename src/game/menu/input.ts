@@ -190,7 +190,10 @@ export class MenuInput extends Destroyable {
     }
 
     if (this.#menu.settingsScreen.hidden) {
-      return [this.#menu.startButton, this.#menu.settingsButton];
+      const { startButton, pauseRestartButton, settingsButton } = this.#menu;
+      return pauseRestartButton.hidden || pauseRestartButton.disabled ?
+        [startButton, settingsButton] :
+        [startButton, pauseRestartButton, settingsButton];
     }
 
     const controls: HTMLElement[] = [this.#menu.backButton];
