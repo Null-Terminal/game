@@ -24,6 +24,10 @@ export class GameSettingsPanel extends HTMLElement {
     return this.#lastSleepDistance;
   }
 
+  get reloadDialog() {
+    return this.shadowRoot!.getElementById("reload-dialog") as HTMLDialogElement;
+  }
+
   #game: Game<ProjectSettings> | null = null;
   #settingsSubscription: Subscription | null = null;
 

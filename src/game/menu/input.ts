@@ -93,7 +93,12 @@ export class MenuInput extends Destroyable {
 
     } else {
       if (this.#input.consumePress("pause") || this.#input.consumePress("back")) {
-        if (this.#menu.gameOverScreen.hidden) {
+        const { reloadDialog } = this.#menu.settingsPanel;
+
+        if (reloadDialog.open) {
+          reloadDialog.close();
+
+        } else if (this.#menu.gameOverScreen.hidden) {
           if (this.#menu.settingsScreen.hidden) {
             if (this.#menu.game?.hasWorld) {
               this.#menu.game.status.resume();
@@ -174,6 +179,12 @@ export class MenuInput extends Destroyable {
   }
 
   #getFocusableControls(): HTMLElement[] {
+    const { reloadDialog } = this.#menu.settingsPanel;
+
+    if (reloadDialog.open) {
+      return [...reloadDialog.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+    }
+
     if (!this.#menu.gameOverScreen.hidden) {
       return [this.#menu.restartButton];
     }
@@ -224,7 +235,7 @@ export class MenuInput extends Destroyable {
   }
 
   #moveGroup(direction: number) {
-    if (this.#menu.settingsScreen.hidden) {
+    if (this.#menu.settingsScreen.hidden || this.#menu.settingsPanel.reloadDialog.open) {
       return;
     }
 

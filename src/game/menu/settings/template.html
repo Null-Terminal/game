@@ -22,7 +22,7 @@
       <option value="webgl">WebGL</option>
       <option value="2d">Canvas 2D</option>
     </select>
-    <p id="renderer-hint" class="hint">Применится после перезагрузки страницы.</p>
+    <p id="renderer-hint" class="hint">Применится после перезапуска игры.</p>
     <label class="toggle"><input id="sleep" type="checkbox" data-action="setSleep"> Усыплять далёкие объекты</label>
     <label for="sleep-distance">Дистанция сна, в экранах</label>
     <input id="sleep-distance" type="number" min="0.1" step="0.1" data-action="setSleepDistance">
@@ -73,3 +73,15 @@
     <p id="controls-error" class="error" role="alert"></p>
   </section>
 </div>
+
+<dialog id="reload-dialog" aria-labelledby="reload-title" aria-describedby="reload-description">
+  <h2 id="reload-title">Перезапуск игры</h2>
+  <p id="reload-description">Для применения этих настроек нужно перезапустить игру.</p>
+  <p id="reload-progress" hidden>После перезапуска уровень начнётся заново.</p>
+  <p id="reload-error" class="error" role="alert"></p>
+
+  <form method="dialog" class="dialog-actions">
+    <button autofocus>Позже</button>
+    <button id="reload-game" type="button" data-action="reloadGame">Перезапустить</button>
+  </form>
+</dialog>

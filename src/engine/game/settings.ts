@@ -64,14 +64,18 @@ export class GameSettings<T extends object = object> {
     this.#validateSettings(next);
     this.#values = next;
 
+    let saved = this.#saving;
+
     if (this.#storage != null) {
       const snapshot = structuredClone(next);
-      this.#saving = this.#saving.then(() => this.#storage!.put("settings", "game", snapshot)).catch((error) => {
+      saved = this.#saving.then(() => this.#storage!.put("settings", "game", snapshot));
+      this.#saving = saved.catch((error) => {
         console.warn("Could not save game settings", error);
       });
     }
 
     this.events.change.emit(key);
+    return saved;
   }
 
   #validateSettings(settings: BaseGameSettings) {

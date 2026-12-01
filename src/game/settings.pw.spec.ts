@@ -133,22 +133,42 @@ test("the selected renderer is saved and applied after reloading the page", asyn
   await expect(page.locator("#loading")).toBeHidden();
   await page.locator("game-menu").locator("#settings").click();
 
-  const renderer = page.locator("game-settings-panel").getByLabel("Рендерер");
+  const panel = page.locator("game-settings-panel");
+  const renderer = panel.getByRole("combobox", { name: "Рендерер" });
+  const dialog = panel.getByRole("dialog", { name: "Перезапуск игры" });
+  const canvas = page.locator("#game");
+
   await expect(renderer).toHaveValue("webgl");
   await renderer.selectOption("2d");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Позже" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(renderer).toHaveValue("2d");
+  expect(await canvas.evaluate((element: HTMLCanvasElement) => element.getContext("webgl2") != null)).toBe(true);
+
+  await renderer.selectOption("webgl");
+  await expect(dialog).toBeHidden();
+  await renderer.selectOption("2d");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(renderer).toBeVisible();
   await expect.poll(savedRenderer).toBe("2d");
 
   await page.reload();
   await expect(page.locator("#loading")).toBeHidden();
-  const canvas = page.locator("#game");
   expect(await canvas.evaluate((element: HTMLCanvasElement) => element.getContext("2d") != null)).toBe(true);
 
   await page.locator("game-menu").locator("#settings").click();
   await expect(renderer).toHaveValue("2d");
   await renderer.selectOption("webgl");
-  await expect.poll(savedRenderer).toBe("webgl");
+  await expect(dialog).toBeVisible();
 
-  await page.reload();
+  await Promise.all([
+    page.waitForEvent("domcontentloaded"),
+    dialog.getByRole("button", { name: "Перезапустить" }).click()
+  ]);
+
   await expect(page.locator("#loading")).toBeHidden();
   expect(await canvas.evaluate((element: HTMLCanvasElement) => element.getContext("webgl2") != null)).toBe(true);
 });

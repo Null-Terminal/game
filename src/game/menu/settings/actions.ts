@@ -7,6 +7,8 @@ import { audioChannels } from "#game/menu/settings/audio-channels";
 import type { GameSettingsPanel } from "#game/menu/settings";
 
 export class SettingsActions extends DomActionHandlers<GameSettingsPanel> {
+  #reloadRequest: { save: () => Promise<void>; pending: Promise<void> | null } | null = null;
+
   get #settings() {
     return this.parent.game?.settings;
   }
@@ -35,15 +37,53 @@ export class SettingsActions extends DomActionHandlers<GameSettingsPanel> {
 
   setRenderer(event: Event) {
     const select = event.target;
+    const { game } = this.parent;
 
-    if (event.type !== "change" || !(select instanceof HTMLSelectElement)) {
+    if (event.type !== "change" || !(select instanceof HTMLSelectElement) || game == null) {
       return;
     }
 
     const { value } = select;
+    const { settings } = game;
 
-    if (value === "webgl" || value === "2d") {
-      this.#settings?.set("renderer", value);
+    if ((value !== "webgl" && value !== "2d") || value === settings.get("renderer")) {
+      return;
+    }
+
+    if (value === game.canvas.options.backend) {
+      settings.set("renderer", value);
+      return;
+    }
+
+    this.#requestReload(() => settings.set("renderer", value));
+  }
+
+  async reloadGame(event: Event) {
+    const button = event.target;
+    const request = this.#reloadRequest;
+    const { reloadDialog } = this.parent;
+
+    if (event.type !== "click" || !(button instanceof HTMLButtonElement) || request == null || !reloadDialog.open) {
+      return;
+    }
+
+    const error = reloadDialog.querySelector<HTMLElement>("#reload-error")!;
+    button.disabled = true;
+    error.textContent = "";
+
+    try {
+      await (request.pending ??= request.save());
+
+      if (reloadDialog.open && this.#reloadRequest === request) {
+        location.reload();
+      }
+
+    } catch {
+      if (this.#reloadRequest === request) {
+        request.pending = null;
+        button.disabled = false;
+        error.textContent = "Не удалось сохранить настройки. Попробуйте ещё раз.";
+      }
     }
   }
 
@@ -133,7 +173,21 @@ export class SettingsActions extends DomActionHandlers<GameSettingsPanel> {
 
   protected initHandlers() {
     const root = this.parent.shadowRoot!;
+    root.addEventListener("click", this.onAction, { signal: this.abortSignal });
     root.addEventListener("input", this.onAction, { signal: this.abortSignal });
     root.addEventListener("change", this.onAction, { signal: this.abortSignal });
+  }
+
+  #requestReload(save: () => Promise<void>) {
+    const { game, reloadDialog } = this.parent;
+    this.#reloadRequest = { save, pending: save() };
+
+    reloadDialog.querySelector<HTMLElement>("#reload-progress")!.hidden = !game?.hasWorld;
+    reloadDialog.querySelector<HTMLElement>("#reload-error")!.textContent = "";
+    reloadDialog.querySelector<HTMLButtonElement>("#reload-game")!.disabled = false;
+
+    if (!reloadDialog.open) {
+      reloadDialog.showModal();
+    }
   }
 }
