@@ -13,7 +13,7 @@ class SpriteWorker extends WorkerClient<SpriteLoadData, ImageBitmap> {
 
 const workerPool = typeof Worker === "undefined" ?
   null :
-  new WorkerPool(MAX_SPRITE_WORKERS, { idleTimeout: null });
+  new WorkerPool(getSpriteWorkerLimit(), { idleTimeout: null });
 
 export function loadSprite(url: string, opts: LoadSpriteOptions = {}): Promise<ImageBitmap> {
   const { removeBackground = false, tolerance = 5 } = opts ?? {};
@@ -51,4 +51,11 @@ async function loadSpriteUncached(url: string, options: LoadSpriteOptions): Prom
   }
 
   return workerPool.run(SpriteWorker, payload, [payload.data]);
+}
+
+function getSpriteWorkerLimit(): number {
+  const query = new URLSearchParams(globalThis.location?.search);
+  const limit = Number(query.get("spriteWorkers"));
+
+  return Number.isInteger(limit) && limit >= 1 && limit <= MAX_SPRITE_WORKERS ? limit : MAX_SPRITE_WORKERS;
 }

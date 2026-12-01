@@ -17,6 +17,23 @@ test("loads and bakes a sprite in a worker", async ({ page }) => {
   expect(workers).toHaveLength(1);
 });
 
+test("caps concurrent sprite loaders with the spriteWorkers query parameter", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
+  });
+
+  for (const [query, expected] of [["", 4], ["?spriteWorkers=1", 1], ["?spriteWorkers=2", 2], ["?spriteWorkers=5", 4]] as const) {
+    await page.goto(`/tests/fixture.html${query}`);
+
+    await page.evaluate(async (url) => {
+      const fixture = await import(url);
+      await Promise.all(Array.from({ length: 8 }, () => fixture.loadSpritePixels()));
+    }, fixtureUrl);
+
+    expect(page.workers(), query).toHaveLength(expected);
+  }
+});
+
 test("keeps source pixels when no background removal is requested", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
