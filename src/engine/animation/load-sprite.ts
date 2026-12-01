@@ -62,5 +62,5 @@ function getSpriteWorkerLimit(): number {
   }
 
   const cores = globalThis.navigator?.hardwareConcurrency ?? 0;
-  return cores > 8 ? MAX_SPRITE_WORKERS : 1;
+  return cores >= 8 ? MAX_SPRITE_WORKERS : 1;
 }

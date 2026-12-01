@@ -18,11 +18,11 @@ test("loads and bakes a sprite in a worker", async ({ page }) => {
 });
 
 const workerLimitCases = [
-  { cores: 8, query: "", expected: 1 },
-  { cores: 9, query: "", expected: 4 },
-  { cores: 9, query: "?spriteWorkers=1", expected: 1 },
+  { cores: 7, query: "", expected: 1 },
+  { cores: 8, query: "", expected: 4 },
+  { cores: 8, query: "?spriteWorkers=1", expected: 1 },
   { cores: 6, query: "?spriteWorkers=2", expected: 2 },
-  { cores: 8, query: "?spriteWorkers=5", expected: 1 }
+  { cores: 7, query: "?spriteWorkers=5", expected: 1 }
 ];
 
 for (const { cores, query, expected } of workerLimitCases) {
