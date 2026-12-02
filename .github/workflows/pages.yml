@@ -32,6 +32,15 @@ jobs:
           path: preview
           persist-credentials: false
 
+      - name: Export previous steps
+        shell: bash
+        run: |
+          for step in step-{3..8}; do
+            mkdir -p "history/$step"
+            git -C stable fetch --depth=1 origin "refs/heads/$step"
+            git -C stable archive FETCH_HEAD | tar -xf - -C "history/$step"
+          done
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -40,6 +49,7 @@ jobs:
           cache-dependency-path: |
             stable/package-lock.json
             preview/package-lock.json
+            history/step-*/package-lock.json
 
       - name: Build stable demo
         working-directory: stable
@@ -57,6 +67,21 @@ jobs:
 
       - name: Combine demos
         run: mv preview/dist stable/dist/step-9
+
+      - name: Build previous demos
+        shell: bash
+        run: |
+          for step in step-{3..8}; do
+            (
+              cd "history/$step"
+              npm ci
+              # Compile the historical game entry independently of the sprite editor.
+              # Keep class names intact for the historical object kind registry.
+              ENTRY=game.html npm exec -- vite build --base="/game/$step/" --minify=false
+              cp dist/game.html dist/index.html
+            )
+            mv "history/$step/dist" "stable/dist/$step"
+          done
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v5
