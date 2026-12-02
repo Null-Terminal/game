@@ -1,7 +1,7 @@
 import { Arenas, World, type ArenaDefinition, type WorldObjects } from "#engine/game";
 
 import { ArenaBoundaryObject } from "#game/world/arena-boundary-object";
-import { createDemoParts } from "#game/world/parts";
+import { createDemoParts } from "#game/levels/demo/layout";
 
 export function createDemoArenas(showSeams = false, debug = false) {
   const parts = createDemoParts(showSeams).then((value) => {
