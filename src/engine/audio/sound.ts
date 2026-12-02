@@ -58,6 +58,7 @@ function loadProcessedSoundBuffer(url: string, effects: readonly SoundBufferEffe
   }
 
   const pending = loadSoundBuffer(url).then((buffer) => applyBufferEffects(buffer, effects));
+
   processedSounds.set(key, pending);
   void pending.catch(() => processedSounds.delete(key));
 
