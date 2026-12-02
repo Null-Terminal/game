@@ -372,7 +372,11 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
 
     this.#pendingCommits.push({
       run: () => {
-        void Promise.try(runAction).then(deferred.resolve, deferred.reject);
+        const result = new Promise<T>((resolve) => {
+          resolve(runAction());
+        });
+
+        void result.then(deferred.resolve, deferred.reject);
       },
 
       reject: deferred.reject
