@@ -1,5 +1,7 @@
-import { isInRange } from "#/utils/validators";
-import { SeededRandom } from "#/utils/seeded-random";
+import { isInRange } from "#utils/validators";
+import { SeededRandom } from "#utils/seeded-random";
+
+import { ProceduralFrame } from "#engine/rendering";
 
 export interface StarsOptions {
   // Плотность звёзд на пиксель площади текстуры
@@ -34,25 +36,22 @@ export class Stars {
     this.options = { ...opts };
   }
 
-  build(width: number, height: number): ImageBitmap {
+  build(width: number, height: number): ProceduralFrame {
     const { seed, density, coverage, minOpacity, maxOpacity } = this.options;
 
-    const canvas = new OffscreenCanvas(width, height);
-    const ctx = canvas.getContext("2d")!;
+    return new ProceduralFrame(width, height, (ctx) => {
+      const random = new SeededRandom(seed);
+      const count = Math.floor(width * height * density);
 
-    const random = new SeededRandom(seed);
-    const count = Math.floor(width * height * density);
+      for (let i = 0; i < count; i++) {
+        const x = Math.floor(random.next() * (width - 1));
+        const y = Math.floor(random.next() * height * coverage);
+        const brightness = random.next();
 
-    for (let i = 0; i < count; i++) {
-      const x = Math.floor(random.next() * (width - 1));
-      const y = Math.floor(random.next() * height * coverage);
-      const brightness = random.next();
-
-      // Случайное значение выбирает прозрачность в заданном диапазоне; самые яркие 0.5% шире
-      ctx.fillStyle = `rgba(222, 233, 255, ${minOpacity + brightness * (maxOpacity - minOpacity)})`;
-      ctx.fillRect(x, y, brightness > 0.995 ? 2 : 1, 1);
-    }
-
-    return canvas.transferToImageBitmap();
+        // Случайное значение выбирает прозрачность в заданном диапазоне; самые яркие 0.5% шире
+        ctx.fillStyle = `rgba(222, 233, 255, ${minOpacity + brightness * (maxOpacity - minOpacity)})`;
+        ctx.fillRect(x, y, brightness > 0.995 ? 2 : 1, 1);
+      }
+    });
   }
 }

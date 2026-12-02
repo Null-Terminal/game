@@ -1,15 +1,28 @@
-import { cache } from "#decorators/cache";
+import { cache } from "#utils/decorators/cache";
 
-import type { AnimationDefinition } from "#/animation-definition";
-import type { FrameEffects } from "#engine/animation/types";
+import type { AnimationDefinition } from "#lib/animation-definition";
+
+import { resolveVisitors } from "#engine/game-objects/visitors";
+import { resolveAnimationHooks } from "#engine/animation/hooks";
+
+import { PatternFrame, SpriteFrame } from "#engine/animation/frame";
+
+import type { LoadedSound } from "#engine/audio";
+import type { AnimationFrames, FrameEffects, PatternAxis } from "#engine/animation/types";
+import type { BBoxTuple } from "#engine/rtree";
 
 const MAX_REPEAT_PATTERN_SIZE = 1024;
+const DEFAULT_FRAME_EFFECTS: FrameEffects = {};
 
-export class LoadedAnimation {
+export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<string, LoadedSound>> {
   name = "";
 
   readonly image;
   readonly animation: Readonly<AnimationDefinition>;
+  readonly sounds: Readonly<S>;
+
+  readonly visitors;
+  readonly hooks;
 
   @cache
   get maxWidth(): number {
@@ -47,6 +60,9 @@ export class LoadedAnimation {
     return (scaleX || scaleY || 1) * params.scale;
   }
 
+  readonly #spriteFrames = new Map<string, AnimationFrames<SpriteFrame>>();
+  readonly #patternFrames = new Map<string, AnimationFrames<PatternFrame>>();
+
   @cache
   get #maxWidth(): number {
     let maxWidth = 0;
@@ -69,73 +85,83 @@ export class LoadedAnimation {
     return maxHeight;
   }
 
-  readonly #images: Record<string, ImageBitmap> = {};
-
-  constructor(image: ImageBitmap, animation: AnimationDefinition) {
+  constructor(image: ImageBitmap, animation: AnimationDefinition, sounds?: Readonly<S>) {
     this.image = image;
     this.animation = animation;
+    this.sounds = sounds ?? ({} as S);
+    this.visitors = resolveVisitors(this);
+    this.hooks = resolveAnimationHooks(this);
   }
 
-  getSpriteFrame(index: number, effects: FrameEffects = {}): ImageBitmap {
-    const cacheKey = this.#getKey(index, effects);
-    const fromCache = this.#images[cacheKey];
+  getCollisionBounds(bbox: BBoxTuple, effectScale = 1): BBoxTuple {
+    const bounds = this.collisionBounds;
+
+    if (bounds == null) {
+      return bbox;
+    }
+
+    const { x, y, width, height } = bounds;
+
+    const scale = this.scale * effectScale;
+    const spriteWidth = this.maxWidth * effectScale;
+    const spriteHeight = this.maxHeight * effectScale;
+
+    const [left, bottom, right, top] = bbox;
+
+    return [
+      left + x * scale,
+      bottom + (spriteHeight - (y + height) * scale),
+      right - (spriteWidth - (x + width) * scale),
+      top - y * scale
+    ];
+  }
+
+  getSpriteFrames(effects: FrameEffects = DEFAULT_FRAME_EFFECTS): AnimationFrames<SpriteFrame> {
+    const key = this.#getEffectsKey(effects);
+    const fromCache = this.#spriteFrames.get(key);
 
     if (fromCache != null) {
       return fromCache;
     }
 
-    const sprite = this.animation.at(index);
+    const opacity = effects.opacity ?? this.animation.params.opacity;
+    const scale = effects.scale ?? 1;
+    const flipX = effects.flipX ?? false;
+    const flipY = effects.flipY ?? false;
 
-    if (sprite == null) {
-      throw new Error(`${this.constructor.name}: Sprite frame ${index} not found (total: ${this.animation.length})`);
-    }
+    const frames: (SpriteFrame | undefined)[] = [];
+    const bakedEffects = { opacity, scale: this.scale * scale, flipX, flipY };
 
-    const resolvedScale = this.scale * (effects.scale ?? 1);
+    const variant: AnimationFrames<SpriteFrame> = {
+      get: (index) => frames[index] ??= this.#createSpriteFrame(index, bakedEffects),
 
-    const spriteWidth = sprite.width * resolvedScale;
-    const spriteHeight = sprite.height * resolvedScale;
+      matches: (next) => (
+        (next.opacity ?? this.animation.params.opacity) === opacity &&
+        (next.scale ?? 1) === scale &&
+        (next.flipX ?? false) === flipX &&
+        (next.flipY ?? false) === flipY
+      )
+    };
 
-    const canvas = new OffscreenCanvas(spriteWidth, spriteHeight);
-    const ctx = canvas.getContext("2d")!;
-
-    const flipX = effects.flipX ? -1 : 1;
-    const flipY = effects.flipY ? -1 : 1;
-
-    ctx.scale(flipX, flipY);
-    ctx.globalAlpha = effects.opacity ?? this.animation.params.opacity;
-
-    ctx.drawImage(
-      this.image,
-
-      sprite.x,
-      sprite.y,
-      sprite.width,
-      sprite.height,
-
-      0,
-      0,
-      spriteWidth * flipX,
-      spriteHeight * flipY
-    );
-
-    const image = canvas.transferToImageBitmap();
-    this.#images[cacheKey] = image;
-    return image;
+    this.#spriteFrames.set(key, variant);
+    return variant;
   }
 
-  getPatternFrame(index: number, width: number, height: number, effects?: FrameEffects): ImageBitmap;
-  getPatternFrame(index: number, width: number, height: number, axis: "width" | "height", effects?: FrameEffects): ImageBitmap;
-  getPatternFrame(
-    index: number,
+  getSpriteFrame(index: number, effects?: FrameEffects): SpriteFrame {
+    return this.getSpriteFrames(effects).get(index);
+  }
+
+  getPatternFrames(width: number, height: number, effects?: FrameEffects): AnimationFrames<PatternFrame>;
+  getPatternFrames(width: number, height: number, axis: PatternAxis, effects?: FrameEffects): AnimationFrames<PatternFrame>;
+  getPatternFrames(
     width: number,
     height: number,
-    axisOrEffects: "width" | "height" | FrameEffects = {},
-    effects: FrameEffects = {}
-  ): ImageBitmap {
+    axisOrEffects: PatternAxis | FrameEffects = DEFAULT_FRAME_EFFECTS,
+    effects: FrameEffects = DEFAULT_FRAME_EFFECTS
+  ): AnimationFrames<PatternFrame> {
     const axis = typeof axisOrEffects === "string" ? axisOrEffects : null;
     effects = typeof axisOrEffects === "string" ? effects : axisOrEffects;
 
-    const region = axis == null ? null : this.animation.params.repeat?.[axis];
     width = this.#resolveSize(width);
     height = this.#resolveSize(height);
 
@@ -144,55 +170,50 @@ export class LoadedAnimation {
       height = Math.min(height, MAX_REPEAT_PATTERN_SIZE);
     }
 
-    const cacheKey = `${this.#getKey(index, effects, width, height)}-${axis ?? ""}`;
-    const fromCache = this.#images[cacheKey];
+    const key = `${this.#getEffectsKey(effects)}-${width}-${height}-${axis ?? ""}`;
+    const fromCache = this.#patternFrames.get(key);
 
     if (fromCache != null) {
       return fromCache;
     }
 
+    const spriteFrames = this.getSpriteFrames(effects);
+    const frames: (PatternFrame | undefined)[] = [];
+    const region = axis == null ? undefined : this.animation.params.repeat?.[axis];
+
+    const variant: AnimationFrames<PatternFrame> = {
+      get: (index) => frames[index] ??= new PatternFrame(spriteFrames.get(index), width, height, axis != null, region),
+      matches: spriteFrames.matches
+    };
+
+    this.#patternFrames.set(key, variant);
+    return variant;
+  }
+
+  getPatternFrame(index: number, width: number, height: number, effects?: FrameEffects): PatternFrame;
+  getPatternFrame(index: number, width: number, height: number, axis: PatternAxis, effects?: FrameEffects): PatternFrame;
+  getPatternFrame(
+    index: number,
+    width: number,
+    height: number,
+    axisOrEffects: PatternAxis | FrameEffects = DEFAULT_FRAME_EFFECTS,
+    effects?: FrameEffects
+  ): PatternFrame {
+    const frames = typeof axisOrEffects === "string" ?
+      this.getPatternFrames(width, height, axisOrEffects, effects) :
+      this.getPatternFrames(width, height, axisOrEffects);
+
+    return frames.get(index);
+  }
+
+  #createSpriteFrame(index: number, effects: Required<FrameEffects>): SpriteFrame {
     const sprite = this.animation.at(index);
 
     if (sprite == null) {
       throw new Error(`${this.constructor.name}: Sprite frame ${index} not found (total: ${this.animation.length})`);
     }
 
-    const image = this.getSpriteFrame(index, effects);
-    const cellWidth = this.#getRepeatCellSize(region?.width, sprite.width, image.width);
-    const cellHeight = this.#getRepeatCellSize(region?.height, sprite.height, image.height);
-
-    if (axis != null) {
-      width = Math.max(cellWidth, Math.floor(width / cellWidth) * cellWidth);
-      height = Math.max(cellHeight, Math.floor(height / cellHeight) * cellHeight);
-    }
-
-    const canvas = new OffscreenCanvas(width, height);
-    const ctx = canvas.getContext("2d")!;
-
-    let source: CanvasImageSource = image;
-
-    if (region != null) {
-      const fragment = new OffscreenCanvas(cellWidth, cellHeight);
-      const fragmentCtx = fragment.getContext("2d")!;
-
-      fragmentCtx.drawImage(
-        image,
-        region.x * image.width / sprite.width,
-        region.y * image.height / sprite.height,
-        region.width * image.width / sprite.width,
-        region.height * image.height / sprite.height,
-        0, 0, cellWidth, cellHeight
-      );
-
-      source = fragment;
-    }
-
-    ctx.fillStyle = ctx.createPattern(source, "repeat")!;
-    ctx.fillRect(0, 0, width, height);
-
-    const pattern = canvas.transferToImageBitmap();
-    this.#images[cacheKey] = pattern;
-    return pattern;
+    return new SpriteFrame(this.image, sprite, effects);
   }
 
   #resolveSize(size: number): number {
@@ -223,11 +244,11 @@ export class LoadedAnimation {
     return size;
   }
 
-  #getRepeatCellSize(regionSize: number | undefined, frameSize: number, imageSize: number) {
-    return regionSize == null ? imageSize : Math.max(1, Math.round(regionSize * imageSize / frameSize));
-  }
+  #getEffectsKey(effects: FrameEffects) {
+    const { opacity, scale, flipX, flipY } = effects;
 
-  #getKey(index: number, effects: FrameEffects, width = 0, height = 0) {
-    return `${index}-${effects.opacity ?? 1}-${effects.scale ?? 1}-${effects.flipX ?? false}-${effects.flipY ?? false}-${width}-${height}`;
+    const effectiveOpacity = opacity ?? this.animation.params.opacity;
+
+    return `${effectiveOpacity}-${scale ?? 1}-${flipX ?? false}-${flipY ?? false}`;
   }
 }

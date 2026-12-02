@@ -1,0 +1,27 @@
+{
+  "params": {
+    "maxHeight": 95,
+    "loopFrom": 1,
+    "sounds": {
+      "press": { "url": "/sounds/terminal-press.mp3", "volume": 0.25 }
+    }
+  },
+  "sprites": [
+    {
+      "x": 1241,
+      "y": 0,
+      "width": 1241,
+      "height": 920,
+      "duration": 90,
+      "spriteId": ""
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "width": 1241,
+      "height": 920,
+      "duration": 100,
+      "spriteId": ""
+    }
+  ]
+}

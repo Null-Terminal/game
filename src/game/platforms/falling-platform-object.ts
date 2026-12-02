@@ -1,12 +1,14 @@
+import { ColliderObject, CollisionStatus } from "#engine/game-objects";
+
 import type { LoadedAnimation } from "#engine/animation";
 import type { Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
 
-import { CollisionStatus, MovableObject, ifAlive } from "#engine/game-objects";
+import type { StateValue } from "#engine/game-objects";
 import type { GameObject } from "#engine/game-objects";
-import type { DefaultGameObjectOptions, GameObjectOptions } from "#engine/game-objects/game-object";
+import type { DefaultGameObjectOptions, GameObjectOptions } from "#engine/game-objects";
 
-import { PersonObject } from "#game/person-object";
+import { PersonObject } from "#game/characters/person-object";
 
 export interface DefaultFallingPlatformObjectOptions extends DefaultGameObjectOptions {
   show: LoadedAnimation;
@@ -17,42 +19,43 @@ export interface DefaultFallingPlatformObjectOptions extends DefaultGameObjectOp
 
 export type FallingPlatformOptions = GameObjectOptions<DefaultFallingPlatformObjectOptions>;
 
-export class FallingPlatformObject extends MovableObject<FallingPlatformOptions> {
+export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions> {
+  override get redrawEvent() {
+    return this.canvas.events.scene;
+  }
+
   #triggered = false;
 
-  override create(game: Game, poolPointer: PoolPointer, opts?: FallingPlatformOptions) {
-    return super.create(game, poolPointer, opts == null ? opts : {
-      fallAfterSeconds: 0,
-      maxStepHeight: 8,
-      ...opts
-    });
+  override create(game: Game, poolPointer: PoolPointer, opts?: FallingPlatformOptions, snapshot?: StateValue) {
+    let resolvedOptions = opts;
+
+    if (opts != null) {
+      resolvedOptions = {
+        fallAfterSeconds: 0,
+        maxStepHeight: 8,
+        ...opts
+      };
+    }
+
+    return super.create(game, poolPointer, resolvedOptions, snapshot);
   }
 
-  override get redrawEvent() {
-    return this.canvas.events.dynamic;
-  }
-
-  init() {
+  override init() {
     this.#triggered = false;
     this.motion.toKinematic();
   }
 
-  protected override bindFlush() {
-    this.world.addToWorld(this, this.world.dynamics);
-  }
-
-  override allows(go: GameObject, kind: "stepUp", height: number): boolean;
-  override allows(go: GameObject, kind: string, options?: unknown): boolean | null;
-  override allows(_go: GameObject, kind: string, options?: unknown): boolean | null {
+  override ask(go: GameObject, kind: "stepUp", height: number): boolean;
+  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null;
+  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null {
     if (kind !== "stepUp") {
-      return null;
+      return super.ask(go, kind, opts);
     }
 
-    return typeof options === "number" && options <= this.options.maxStepHeight!;
+    return typeof opts === "number" && opts <= this.options.maxStepHeight!;
   }
 
-  @ifAlive
-  override visit(go: GameObject) {
+  protected override onVisit(go: GameObject) {
     if (this.#triggered || !(go instanceof PersonObject)) {
       return;
     }
@@ -80,17 +83,18 @@ export class FallingPlatformObject extends MovableObject<FallingPlatformOptions>
     });
   }
 
+  protected override onMove(status: number) {
+    super.onMove(status);
+
+    if (status & CollisionStatus.BottomCollision) {
+      this.destroy();
+    }
+  }
+
   #fall() {
     this.play(this.options.showBroken);
     this.motion.toSolid();
     this.movement.follow({ path: [] });
     this.initPhysics();
-  }
-
-  protected override onMove(status: number) {
-    if (status & CollisionStatus.BottomCollision) {
-      const [kind, index] = this.poolPointer;
-      this.world.objects.delete(kind, index);
-    }
   }
 }

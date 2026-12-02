@@ -1,4 +1,4 @@
-import type { SeededRandom } from "#/utils/seeded-random";
+import type { SeededRandom } from "#utils/seeded-random";
 
 import type { DefaultGameObjectOptions } from "#engine/game-objects";
 import type { LoadedAnimation } from "#engine/animation";

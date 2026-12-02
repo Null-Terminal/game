@@ -1,0 +1,19 @@
+{
+  "params": {
+    "maxHeight": 55,
+    "sounds": {
+      "pickup": { "url": "/sounds/item-pickup.mp3", "loop": false, "volume": 0.35 }
+    }
+  },
+
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 800,
+      "height": 1112,
+      "duration": 100,
+      "spriteId": ""
+    }
+  ]
+}

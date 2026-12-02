@@ -1,3 +1,5 @@
+import type { LoadedSound } from "#engine/audio";
+
 import type { DefaultGameObjectOptions } from "#engine/game-objects";
 
 import type { CloudsOptions } from "#game/background/sky-object/clouds";
@@ -21,6 +23,7 @@ export interface SkySceneOptions {
   dusk?: DuskOptions;
   stars?: StarsOptions;
   lightning?: LightningOptions;
+  sounds?: { thunder?: readonly LoadedSound[] };
   moon?: MoonOptions;
   clouds?: SkyCloudOptions;
 }

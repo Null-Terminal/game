@@ -1,14 +1,24 @@
-import { Camera, Game, RenderCanvas, World } from "#engine/game";
+import "#game/menu";
+import "#game/touch-controls";
 
-const query = new URLSearchParams(location.search);
+import { Camera, Game, RenderCanvas } from "#engine/game";
+import { createGameStorage } from "#engine/storage";
 
-const person = import("#game/person-object");
+import { GameInput } from "#game/input";
+import { loadProjectSettings } from "#game/settings";
+
+import type { GameMenu } from "#game/menu";
+import type { GameTouchControls } from "#game/touch-controls";
+
+const demoLevel = import("#game/levels/demo");
+const settings = await loadProjectSettings(createGameStorage());
 
 const canvas = new RenderCanvas(document.getElementById("game") as HTMLCanvasElement, {
   width: window.innerWidth,
   height: window.innerHeight,
   backgroundColor: "#080E1F",
   showFPS: true,
+  backend: settings.get("renderer")
 });
 
 window.addEventListener("resize", () => {
@@ -16,11 +26,22 @@ window.addEventListener("resize", () => {
   canvas.height = window.innerHeight;
 });
 
-const game = Game.camera(new Camera({
-  smoothness: 0.3,
-  deadZone: { left: 350, right: 350, top: 250, bottom: 250 },
-  limit: { y: 0 }
-})).create(canvas);
+const game = Game
+  .camera(new Camera({
+    smoothness: 0.3,
+    deadZone: { left: 40, right: 40, top: 25, bottom: 25 },
+    limit: { y: 0 }
+  }))
+
+  .settings(settings)
+  .input((game) => new GameInput(game))
+  .create(canvas, { startPaused: true });
+
+const menu = document.querySelector("game-menu") as GameMenu;
+menu.mount(game, loadInitialWorld);
+
+const touchControls = document.querySelector("game-touch-controls") as GameTouchControls;
+touchControls.mount(game, game.input);
 
 const loading = document.getElementById("loading")!;
 const loadingMessage = document.getElementById("loading-message")!;
@@ -37,19 +58,13 @@ game.onLevelLoad(
   },
 
   () => {
-    loading.hidden = false;
-    loading.classList.add("loading-error");
-    loadingMessage.textContent = "Не удалось загрузить мир";
+    loading.hidden = true;
   }
 );
 
-await game.loadLevel(async () => {
-  const { createDemoWorld } = await import("#game/world");
-
-  const objects = createDemoWorld(query.get("seams") === "1");
-
-  const { PersonObject } = await person;
-  const player = World.of([[PersonObject, { y: 230, x: 100 }]]);
-
-  return new World({ objects: [...objects, ...player] });
-});
+async function loadInitialWorld() {
+  await game.loadLevel(async () => {
+    const { createLevel } = await demoLevel;
+    return createLevel({ canvas });
+  });
+}

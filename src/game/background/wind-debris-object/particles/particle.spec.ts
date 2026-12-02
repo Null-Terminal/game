@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { AnimationDefinition } from "#/animation-definition";
-import { SeededRandom } from "#/utils/seeded-random";
+import { SeededRandom } from "#utils/seeded-random";
+
+import { AnimationDefinition } from "#lib/animation-definition";
 
 import { LoadedAnimation } from "#engine/animation";
+
+import type { RenderContext } from "#engine/rendering";
 
 import { WindParticle } from "#game/background/wind-debris-object/particles/particle";
 import { roadDebris } from "#game/background/wind-debris-object/presets";
@@ -50,12 +53,12 @@ describe("wind particles", () => {
 
   it("does not draw a particle outside the vertical viewport", () => {
     const particle = new TestParticle(new SeededRandom(1));
-    const drawImage = vi.fn();
-    const ctx = { drawImage } as unknown as CanvasRenderingContext2D;
+    const drawFrame = vi.fn();
+    const ctx = { drawFrame } as unknown as RenderContext;
 
     particle.y = 2000;
     particle.draw(ctx, 0, 0, 0, 0, 900, 600);
 
-    expect(drawImage).not.toHaveBeenCalled();
+    expect(drawFrame).not.toHaveBeenCalled();
   });
 });

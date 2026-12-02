@@ -1,20 +1,16 @@
-import { BackgroundObjectRender } from "#engine/game-objects/background-object/render";
+import { BackgroundObjectRender } from "#engine/game-objects/background-object";
 
-import type { AnimationPlayback } from "#engine/animation";
-import type { ObjectRenderPayload } from "#engine/game-objects/game-object";
+import type { DebugPart, ObjectRenderPayload } from "#engine/game-objects/game-object";
 
 import type { BackgroundFlowObject } from "#engine/game-objects/background-flow-object";
-import type { FlowLayout, FlowPosition } from "#engine/game-objects/background-flow-object/layout";
-import type { BackgroundFlowDirection } from "#engine/game-objects/background-flow-object/types";
+import type { FlowPosition } from "#engine/game-objects/background-flow-object/layout";
+import type { BackgroundFlowRenderState } from "#engine/game-objects/background-flow-object/render/types";
 
-export interface BackgroundFlowRenderState {
-  layout: FlowLayout;
-  playbacks: AnimationPlayback[];
-  direction: BackgroundFlowDirection;
-  maxSize: number;
-}
+export type { BackgroundFlowRenderState } from "#engine/game-objects/background-flow-object/render/types";
 
 export class BackgroundFlowObjectRender extends BackgroundObjectRender<BackgroundFlowObject> {
+  #debugParts: DebugPart[] | null = null;
+
   drawComposition(frame: ObjectRenderPayload, state: BackgroundFlowRenderState) {
     const { go } = this;
 
@@ -35,6 +31,24 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
       return;
     }
 
+    const { scale, opacity, flipX, flipY } = go.effects;
+
+    const frames = state.spriteFrames ??= {
+      variants: [],
+      scale,
+      opacity,
+      flipX,
+      flipY
+    };
+
+    if (frames.scale !== scale || frames.opacity !== opacity || frames.flipX !== flipX || frames.flipY !== flipY) {
+      frames.variants.length = 0;
+      frames.scale = scale;
+      frames.opacity = opacity;
+      frames.flipX = flipX;
+      frames.flipY = flipY;
+    }
+
     const { width: viewWidth, height: viewHeight } = go.canvas.canvas;
 
     const stretchWidth = go.options.stretch?.includes("w") ?? false;
@@ -50,9 +64,14 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
     const originBottom = Number.isFinite(frame.y) ? viewHeight - frame.y : viewHeight + scrollY;
 
     const horizontal = state.direction === "horizontal";
-    const layoutEnd = horizontal ?
-      (stretchWidth ? tileWidth : bounds.right - originX) :
-      (stretchHeight ? tileHeight : originBottom - bounds.top);
+    let layoutEnd = originBottom - bounds.top;
+
+    if (horizontal) {
+      layoutEnd = stretchWidth ? tileWidth : bounds.right - originX;
+
+    } else if (stretchHeight) {
+      layoutEnd = tileHeight;
+    }
 
     if (layoutEnd > 0) {
       state.layout.extendTo(layoutEnd);
@@ -64,6 +83,8 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
     const firstX = wrapWidth ? originX + Math.floor((bounds.left - originX) / stepX) * stepX : originX;
     const originTop = originBottom - tileHeight;
     const firstY = wrapHeight ? originTop + Math.floor((bounds.top - originTop) / stepY) * stepY : bounds.top;
+
+    const showSeams = go.debug.stretchSeamsEnabled;
 
     for (let tileX = firstX; tileX < bounds.right; tileX += stepX) {
       const left = Math.max(bounds.left, tileX);
@@ -82,9 +103,9 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
         }
 
         const tileBottom = wrapHeight ? tileY + tileHeight : originBottom;
-        this.#drawTile(frame.ctx, state, tileX, tileBottom, left, top, right, bottom);
+        this.#drawTile(frame, state, tileX, tileBottom, left, top, right, bottom);
 
-        if (go.options.debug?.stretchSeams) {
+        if (showSeams) {
           go.debug.drawStretchSeams(frame.ctx, {
             x: tileX,
             y: tileY,
@@ -99,7 +120,7 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
   }
 
   #drawTile(
-    ctx: CanvasRenderingContext2D,
+    frame: ObjectRenderPayload,
     state: BackgroundFlowRenderState,
     originX: number,
     originBottom: number,
@@ -108,8 +129,20 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
     right: number,
     bottom: number
   ) {
+    const { go } = this;
+
+    const { ctx } = frame;
     const { playbacks, direction, maxSize } = state;
-    const positions = state.layout.positions;
+    const { variants } = state.spriteFrames!;
+
+    const collectDebugParts = go.debug.enabled;
+    const debugParts = collectDebugParts ? this.#debugParts ??= [] : null;
+
+    if (debugParts != null) {
+      debugParts.length = 0;
+    }
+
+    const { positions } = state.layout;
     const horizontal = direction === "horizontal";
     const localStart = horizontal ? left - originX : originBottom - bottom;
     const localEnd = horizontal ? right - originX : originBottom - top;
@@ -132,19 +165,46 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
       }
 
       const playback = playbacks[index]!;
+      const spriteSize = horizontal ? playback.animation.maxWidth : playback.animation.maxHeight;
+      const spriteEnd = position + spriteSize * go.effects.scale;
 
-      if (position + (horizontal ? playback.animation.maxWidth : playback.animation.maxHeight) * this.go.effects.scale <= localStart) {
+      if (spriteEnd <= localStart) {
         continue;
       }
 
-      const image = playback.animation.getSpriteFrame(playback.frameIndex, this.go.effects);
+      const { frameIndex } = playback;
+
+      const spriteFrames = variants[index] ??= playback.animation.getSpriteFrames(go.effects);
+      const image = spriteFrames.get(frameIndex);
+
       const x = horizontal ? originX + position : originX;
       const y = horizontal ? originBottom - image.height : originBottom - position - image.height;
 
-      ctx.drawImage(image, x, y);
+      ctx.drawFrame(image, x, y);
+
+      if (debugParts != null) {
+        debugParts.push({
+          bounds: {
+            left: Math.max(left, x),
+            top: Math.max(top, y),
+            right: Math.min(right, x + image.width),
+            bottom: Math.min(bottom, y + image.height)
+          },
+
+          animation: playback.animation,
+          frame: playback.frameIndex,
+          name: `sprite ${index}`
+        });
+      }
     }
 
     ctx.restore();
+
+    if (debugParts != null) {
+      for (const part of debugParts) {
+        go.debug.drawPart(frame, part);
+      }
+    }
   }
 
   #getTileSize(axis: "w" | "h", fallback: number): number {

@@ -1,12 +1,11 @@
-import { GameObjectRender } from "#engine/game-objects/game-object/render";
+import { GameObjectRender } from "#engine/game-objects";
 
 import type { AnimationLayer } from "#engine/animation";
+
 import type { ElevatorObject } from "#game/platforms/elevator-object";
 import type { ElevatorCabin } from "#game/platforms/elevator-object/types";
 
 export class ElevatorObjectRender extends GameObjectRender<ElevatorObject> {
-  #ceiling: AnimationLayer | null = null;
-
   get ceilingY() {
     const { cabin } = this.go.options;
     const height = cabin.height ?? Math.max(cabin.rear?.maxHeight ?? 0, cabin.front?.maxHeight ?? 0);
@@ -23,6 +22,8 @@ export class ElevatorObjectRender extends GameObjectRender<ElevatorObject> {
     const { go } = this;
     return ceiling.getCollisionBounds(go.x + go.width / 2, this.ceilingY);
   }
+
+  #ceiling: AnimationLayer | null = null;
 
   mountCabin(cabin: ElevatorCabin) {
     const { go } = this;
@@ -41,8 +42,8 @@ export class ElevatorObjectRender extends GameObjectRender<ElevatorObject> {
       return;
     }
 
-    this.on(events.dynamic, ({ ctx }, elapsed) => {
-      if (go.status.shadowed) {
+    this.on(events.scene, ({ ctx }, elapsed) => {
+      if (go.status.sleeping) {
         return;
       }
 
@@ -60,7 +61,7 @@ export class ElevatorObjectRender extends GameObjectRender<ElevatorObject> {
     });
 
     this.on(events.overlay, ({ ctx }) => {
-      if (go.status.shadowed) {
+      if (go.status.sleeping) {
         return;
       }
 

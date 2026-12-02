@@ -1,4 +1,4 @@
-import type { LoadedAnimation } from "#engine/animation";
+import type { AnimationFrames, LoadedAnimation } from "#engine/animation";
 import type { RenderPayload } from "#engine/game";
 
 export type ScrollFactor = [both: number] | [x: number, y: number];
@@ -25,4 +25,19 @@ export interface ObjectRenderPayload extends RenderPayload {
 export interface BitmapRenderPayload extends ObjectRenderPayload {
   frameIndex: number;
   animation: LoadedAnimation;
+}
+
+export interface PatternFrameVariant {
+  animation: LoadedAnimation;
+  width: number;
+  height: number;
+  frames: AnimationFrames;
+}
+
+export interface RedrawCallbacks {
+  // Очистка при остановке воспроизведения
+  onStop?: Destructor | undefined;
+
+  // Обновление анимации, когда спрайт целиком за экраном
+  onBitmapCulled?: ((elapsed: number) => void) | undefined;
 }

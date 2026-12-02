@@ -1,6 +1,7 @@
-import { GameObjectRender } from "#engine/game-objects/game-object/render";
+import { GameObjectRender, type BitmapRenderPayload, type ObjectRenderPayload } from "#engine/game-objects/game-object";
+import { getBackgroundScrollFactor } from "#engine/game-objects/background-object/scroll-factor";
 
-import type * as go from "#engine/game-objects/game-object";
+import type { RenderContext, RenderFrame } from "#engine/rendering";
 import type { BackgroundObject } from "#engine/game-objects/background-object";
 
 type Axis = "w" | "h";
@@ -17,7 +18,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
   readonly #visibleBounds: VisibleBounds = { left: 0, top: 0, right: 0, bottom: 0 };
   readonly #repeatBounds: VisibleBounds = { left: 0, top: 0, right: 0, bottom: 0 };
 
-  getVisibleBounds(frame: go.ObjectRenderPayload): Readonly<VisibleBounds> | null {
+  getVisibleBounds(frame: ObjectRenderPayload): Readonly<VisibleBounds> | null {
     const { bbox } = this.go;
     const { width, height } = this.go.canvas.canvas;
 
@@ -42,12 +43,12 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
     return this.isVisibleInViewport(bounds.left, bounds.top, bounds.right, bounds.bottom) ? bounds : null;
   }
 
-  override drawBitmap(payload: go.BitmapRenderPayload) {
+  override drawBitmap(payload: BitmapRenderPayload) {
     const { go } = this;
-    const { options: opts } = go;
+    const { options } = go;
 
-    const wrapWidth = opts.stretch?.includes("w") && !opts.static?.includes("w");
-    const wrapHeight = opts.stretch?.includes("h") && !opts.static?.includes("h");
+    const wrapWidth = options.stretch?.includes("w") && !options.static?.includes("w");
+    const wrapHeight = options.stretch?.includes("h") && !options.static?.includes("h");
 
     const factorX = this.getScrollFactor("w");
     const factorY = this.getScrollFactor("h");
@@ -74,13 +75,13 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
       return;
     }
 
-    const image = payload.animation.getPatternFrame(payload.frameIndex, go.width, go.height, go.effects);
+    const image = this.getPatternFrame(payload, go.width, go.height);
     this.drawPattern(payload, image, bounds);
   }
 
   drawPattern(
-    payload: go.ObjectRenderPayload,
-    pattern: ImageBitmap,
+    payload: ObjectRenderPayload,
+    pattern: RenderFrame,
     bounds?: Readonly<VisibleBounds>
   ) {
     const { go } = this;
@@ -103,6 +104,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
 
     payload.x = payload.getScreenX(factorX);
     payload.y = payload.getScreenY(factorY);
+
     const { ctx, x, y, toCanvasTop } = payload;
 
     const minX = bbox?.[0] ?? 0;
@@ -120,19 +122,11 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
   }
 
   protected getScrollFactor(axis: Axis): number {
-    if (this.go.options.static?.includes(axis)) {
-      return 0;
-    }
-
-    const { scrollFactor } = this.go.options;
-
-    return axis === "w" ?
-      scrollFactor?.[0] ?? 1 :
-      scrollFactor?.[1] ?? scrollFactor?.[0] ?? 1;
+    return getBackgroundScrollFactor(this.go.options, axis);
   }
 
   #drawRepeatRegions(
-    payload: go.BitmapRenderPayload,
+    payload: BitmapRenderPayload,
     bounds: Readonly<VisibleBounds>,
     repeatWidth: boolean,
     repeatHeight: boolean
@@ -141,8 +135,9 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
     const { animation, frameIndex, ctx } = payload;
     const { width: viewWidth, height: viewHeight } = go.canvas.canvas;
 
-    const bbox = go.bbox;
-    const image = animation.getSpriteFrame(frameIndex, go.effects);
+    const { bbox } = go;
+
+    const image = this.getSpriteFrame(payload);
     const sprite = animation.animation.at(frameIndex)!;
 
     const { repeat } = animation.animation.params;
@@ -173,7 +168,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
 
     // Повторы не заходят на центральный кадр, чтобы прозрачность не накладывалась дважды
     if (repeatHeight && left < right && hasVerticalRepeat) {
-      const pattern = animation.getPatternFrame(frameIndex, viewWidth, viewHeight, "height", go.effects);
+      const pattern = this.getPatternFrame(payload, viewWidth, viewHeight, "height");
       const patternX = originX + (repeat?.height?.x ?? 0) * image.width / sprite.width;
       const patternY = originY + image.height;
 
@@ -189,7 +184,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
     }
 
     if (repeatWidth && top < bottom && hasHorizontalRepeat) {
-      const pattern = animation.getPatternFrame(frameIndex, viewWidth, image.height, "width", go.effects);
+      const pattern = this.getPatternFrame(payload, viewWidth, image.height, "width");
       const patternX = originX + image.width;
       const patternY = originY + (repeat?.width?.y ?? 0) * image.height / sprite.height;
 
@@ -212,14 +207,14 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
       ctx.beginPath();
       ctx.rect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
       ctx.clip();
-      ctx.drawImage(image, originX, originY);
+      ctx.drawFrame(image, originX, originY);
       ctx.restore();
     }
   }
 
   #fillPattern(
-    ctx: CanvasRenderingContext2D,
-    pattern: ImageBitmap,
+    ctx: RenderContext,
+    pattern: RenderFrame,
     bounds: Readonly<VisibleBounds>,
     originX: number,
     originY: number,
@@ -236,7 +231,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
 
     const firstX = this.#firstPatternPosition(originX, width, left, stepX);
     const firstY = this.#firstPatternPosition(originY, height, top, stepY);
-    const showSeams = this.go.options.debug?.stretchSeams;
+    const showSeams = this.go.debug.stretchSeamsEnabled;
 
     for (let x = firstX; x < right; x += stepX) {
       for (let y = firstY; y < bottom; y += stepY) {
@@ -253,7 +248,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
         const drawWidth = drawRight - drawX;
         const drawHeight = drawBottom - drawY;
 
-        ctx.drawImage(
+        ctx.drawFrame(
           pattern,
           drawX - x, drawY - y, drawWidth, drawHeight,
           drawX, drawY, drawWidth, drawHeight

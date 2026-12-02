@@ -1,9 +1,9 @@
+import { InteractObject, type GameObject, type GameObjectOptions } from "#engine/game-objects";
+
 import type { LoadedAnimation } from "#engine/animation";
 
-import { DynamicInteractObject, ifAlive } from "#engine/game-objects";
-import type { GameObject, GameObjectOptions } from "#engine/game-objects";
+import { PersonObject } from "#game/characters/person-object";
 
-import { PersonObject } from "#game/person-object";
 import type { ElevatorObject } from "#game/platforms/elevator-object";
 
 export type ElevatorPanelOptions = GameObjectOptions<{
@@ -11,19 +11,19 @@ export type ElevatorPanelOptions = GameObjectOptions<{
   showActive: LoadedAnimation;
 }>;
 
-export class ElevatorPanelObject extends DynamicInteractObject<ElevatorPanelOptions> {
+export class ElevatorPanelObject extends InteractObject<ElevatorPanelOptions> {
   declare acceptor: ElevatorObject | null;
 
   override init() {
     super.init();
+    this.initPhysics();
 
-    this.render.on(this.canvas.events.dynamic, () => {
+    this.render.on(this.canvas.events.scene, () => {
       this.ensurePlaying(this.acceptor?.isMoving ? this.options.showActive : this.options.show);
     });
   }
 
-  @ifAlive
-  override visit(go: GameObject) {
+  protected override onVisit(go: GameObject) {
     if (!(go instanceof PersonObject)) {
       return;
     }

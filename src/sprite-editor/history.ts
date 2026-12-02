@@ -1,9 +1,11 @@
+import { Destroyable } from "#lib/destroyable";
+
 import type { State, StateEvent } from "#sprite-editor/state";
 import type { SpriteEditor } from "#/sprite-editor";
 
 export type Command = Pick<State, "undo" | "redo">;
 
-export class EditorHistory {
+export class EditorHistory extends Destroyable {
   readonly #editor: SpriteEditor;
 
   #history: Command[] = [];
@@ -12,18 +14,19 @@ export class EditorHistory {
   #gridObserver: MutationObserver | null = null;
 
   constructor(editor: SpriteEditor) {
+    super();
     this.#editor = editor;
     this.#initHandlers();
-  }
 
-  destroy() {
-    this.#editor.removeEventListener("stateChange", this.#onStateChange);
-    document.removeEventListener("keydown", this.#onKeyboardUndoRedo);
+    this.onDestroy(() => {
+      this.#editor.removeEventListener("stateChange", this.#onStateChange);
+      document.removeEventListener("keydown", this.#onKeyboardUndoRedo);
 
-    this.#gridObserver?.disconnect();
-    this.#gridObserver = null;
+      this.#gridObserver?.disconnect();
+      this.#gridObserver = null;
 
-    this.clear();
+      this.clear();
+    });
   }
 
   clear() {
@@ -52,6 +55,12 @@ export class EditorHistory {
   canRedo() {
     return this.#historyIndex < this.#history.length - 1;
   }
+
+  readonly pushState = (state: Command) => {
+    this.#history = this.#history.slice(0, this.#historyIndex + 1);
+    this.#history.push(state);
+    this.#historyIndex++;
+  };
 
   #initHandlers() {
     this.#initGridObserver();
@@ -129,12 +138,6 @@ export class EditorHistory {
 
     this.#gridObserver.observe(grid, { childList: true });
   }
-
-  readonly pushState = (state: Command) => {
-    this.#history = this.#history.slice(0, this.#historyIndex + 1);
-    this.#history.push(state);
-    this.#historyIndex++;
-  };
 
   readonly #onStateChange = (e: Event) => {
     this.pushState((e as StateEvent).detail);

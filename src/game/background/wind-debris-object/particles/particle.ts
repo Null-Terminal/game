@@ -1,14 +1,16 @@
+import type { SeededRandom } from "#utils/seeded-random";
+
 import { AnimationPlayback } from "#engine/animation";
-import type { SeededRandom } from "#/utils/seeded-random";
+
+import type { RenderContext } from "#engine/rendering";
+import type { DebugPart } from "#engine/game-objects";
 
 import { sampleWindRange } from "#game/background/wind-debris-object/utils";
+
 import type { WindParticleParams } from "#game/background/wind-debris-object/types";
 
 export abstract class WindParticle {
   readonly options: Omit<WindParticleParams, "random" | "cameraX" | "viewWidth">;
-  readonly #playback: AnimationPlayback;
-  readonly #random: SeededRandom;
-
   // Запас для проверки выхода за экран с учётом поворота спрайта
   readonly radius: number;
 
@@ -19,6 +21,9 @@ export abstract class WindParticle {
   // Текущий поворот и индивидуальная фаза колебаний
   angle: number;
   phase: number;
+
+  readonly #playback: AnimationPlayback;
+  readonly #random: SeededRandom;
 
   protected constructor({ random, cameraX, viewWidth, ...options }: WindParticleParams) {
     this.options = options;
@@ -63,14 +68,15 @@ export abstract class WindParticle {
   }
 
   draw(
-    ctx: CanvasRenderingContext2D,
+    ctx: RenderContext,
     elapsed: number,
     gust: number,
     cameraX: number,
     cameraY: number,
     viewWidth: number,
-    viewHeight: number
-  ) {
+    viewHeight: number,
+    collectDebugPart = false
+  ): DebugPart | null {
     const { radius, angle, phase, options, x: worldX, y: worldY } = this;
     const { animation, lift, scale: baseScale, motion } = options;
 
@@ -88,7 +94,7 @@ export abstract class WindParticle {
     this.#playback.advance(elapsed);
 
     if (x + radius < 0 || x - radius > viewWidth || boundsY + radius < 0 || boundsY - radius > viewHeight) {
-      return;
+      return null;
     }
 
     const image = animation.getSpriteFrame(this.#playback.frameIndex);
@@ -100,7 +106,28 @@ export abstract class WindParticle {
 
     ctx.setTransform(cos * scale * flip, sin * scale * flip, -sin * scale, cos * scale, x, y);
     ctx.globalAlpha = this.opacity(flip);
-    ctx.drawImage(image, -image.width / 2, -image.height / 2);
+    ctx.drawFrame(image, -image.width / 2, -image.height / 2);
+
+    if (!collectDebugPart) {
+      return null;
+    }
+
+    const halfWidth = image.width * scale * Math.abs(flip) / 2;
+    const halfHeight = image.height * scale / 2;
+    const extentX = Math.abs(cos) * halfWidth + Math.abs(sin) * halfHeight;
+    const extentY = Math.abs(sin) * halfWidth + Math.abs(cos) * halfHeight;
+
+    return {
+      bounds: {
+        left: Math.max(0, x - extentX),
+        top: Math.max(0, y - extentY),
+        right: Math.min(viewWidth, x + extentX),
+        bottom: Math.min(viewHeight, y + extentY)
+      },
+      animation,
+      frame: this.#playback.frameIndex,
+      name: this.constructor.name
+    };
   }
 
   protected abstract rotate(distance: number, delta: number, gust: number): void;

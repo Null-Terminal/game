@@ -3,6 +3,18 @@ import type { LoadedAnimation } from "#engine/animation/loaded-animation";
 export class AnimationPlayback {
   readonly animation: LoadedAnimation;
 
+  get frameIndex(): number {
+    return this.#frameIndex;
+  }
+
+  get sprite() {
+    return this.animation.animation.at(this.#frameIndex)!;
+  }
+
+  get shouldEmitEvent(): boolean {
+    return this.#rendered === 0 || this.sprite.spriteId !== "";
+  }
+
   #frameIndex: number;
   #lastFrameElapsed = 0;
 
@@ -22,23 +34,14 @@ export class AnimationPlayback {
     this.#duration = this.#pickDuration();
   }
 
-  get frameIndex(): number {
-    return this.#frameIndex;
-  }
-
-  get sprite() {
-    return this.animation.animation.at(this.#frameIndex)!;
-  }
-
-  get shouldEmitEvent(): boolean {
-    return this.#rendered === 0 || this.sprite.spriteId !== "";
-  }
-
-  advance(elapsed: number) {
+  advance(elapsed: number): boolean {
     const sprites = this.animation.animation;
+
     const { params } = sprites;
 
-    if (elapsed - this.#lastFrameElapsed >= this.#duration / params.speed) {
+    const advanced = elapsed - this.#lastFrameElapsed >= this.#duration / params.speed;
+
+    if (advanced) {
       if (params.order === "random") {
         this.#frameIndex = sprites.randomIndex();
 
@@ -68,6 +71,8 @@ export class AnimationPlayback {
     }
 
     this.#rendered ||= 1;
+
+    return advanced;
   }
 
   #pickDuration(): number {

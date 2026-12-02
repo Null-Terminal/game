@@ -1,4 +1,13 @@
+import { createLoadedSound, loadSoundBuffer } from "#engine/audio";
+
 import type { SkySceneOptions } from "#game/background/sky-object/types";
+
+// BigSoundBank, CC0: https://bigsoundbank.com/search?CatID=THUN
+const thunder = await Promise.all([2, 3, 4, 6, 7].map(async (number) => createLoadedSound({
+  buffer: await loadSoundBuffer(`/sounds/thunder-${number}.mp3`),
+  loop: false,
+  volume: 0.65
+})));
 
 export const duskSky = {
   dusk: {
@@ -58,8 +67,10 @@ export const duskSky = {
     doubleFlashChance: 0.65,
     branches: [0, 3],
     horizontalRange: [0.08, 0.92]
-  }
-} as const satisfies SkySceneOptions;
+  },
+
+  sounds: { thunder }
+} satisfies SkySceneOptions;
 
 export const stormSky = {
   dusk: {
@@ -86,8 +97,10 @@ export const stormSky = {
     doubleFlashChance: 0.65,
     branches: [0, 3],
     horizontalRange: [0.08, 0.92]
-  }
-} as const satisfies SkySceneOptions;
+  },
+
+  sounds: { thunder }
+} satisfies SkySceneOptions;
 
 export const overcastSky = {
   dusk: {
@@ -104,4 +117,4 @@ export const overcastSky = {
     opacity: 0.9,
     speed: 3
   }
-} as const satisfies SkySceneOptions;
+} satisfies SkySceneOptions;

@@ -1,14 +1,15 @@
-import { cache } from "#decorators/cache";
-import { loadImage } from "#/file-loader";
+import { cache } from "#utils/decorators/cache";
+
+import { loadImage } from "#sprite-editor/loader";
 
 import styles from "#sprite-editor/sprite/styles.css?raw";
 import template from "#sprite-editor/sprite/template.html?raw";
-import type { SpriteOptions, Context2D } from "#sprite-editor/sprite/types";
-
 import { SpriteHistory } from "#sprite-editor/sprite/history";
 import { SpriteResizer } from "#sprite-editor/sprite/resizer";
 import { SpriteDragger } from "#sprite-editor/sprite/dragger";
 import { ActionHandlers } from "#sprite-editor/sprite/actions";
+
+import type { SpriteOptions, Context2D } from "#sprite-editor/sprite/types";
 
 export type { SpriteOptions };
 
@@ -124,6 +125,17 @@ export class Sprite extends HTMLElement {
   #imageHeight = 0;
 
   #spriteId!: string;
+  #duration!: number;
+
+  #x!: number;
+  #y!: number;
+  #width!: number;
+  #height!: number;
+  #spriteResizer!: SpriteResizer;
+  #spriteDragger!: SpriteDragger;
+  #actionHandlers!: ActionHandlers;
+
+  #drawTask = 0;
 
   @cache
   get #spriteIdInput(): HTMLInputElement {
@@ -135,41 +147,25 @@ export class Sprite extends HTMLElement {
     return this.shadowRoot!.getElementById("duration") as HTMLInputElement;
   }
 
-  #duration!: number;
-
-  #x!: number;
-
   @cache
   get #xInput(): HTMLInputElement {
     return this.shadowRoot!.getElementById("x") as HTMLInputElement;
   }
-
-  #y!: number;
 
   @cache
   get #yInput(): HTMLInputElement {
     return this.shadowRoot!.getElementById("y") as HTMLInputElement;
   }
 
-  #width!: number;
-
   @cache
   get #widthInput(): HTMLInputElement {
     return this.shadowRoot!.getElementById("width") as HTMLInputElement;
   }
 
-  #height!: number;
-
   @cache
   get #heightInput(): HTMLInputElement {
     return this.shadowRoot!.getElementById("height") as HTMLInputElement;
   }
-
-  #spriteResizer!: SpriteResizer;
-  #spriteDragger!: SpriteDragger;
-  #actionHandlers!: ActionHandlers;
-
-  #drawTask = 0;
 
   constructor(file: File, opts: SpriteOptions) {
     super();
@@ -271,7 +267,7 @@ export class Sprite extends HTMLElement {
 
     // Получаем данные пикселей
     const imageData = ctx.getImageData(0, 0, width, height);
-    const data = imageData.data;
+    const { data } = imageData;
 
     // Находим границы содержимого
     let top = height;

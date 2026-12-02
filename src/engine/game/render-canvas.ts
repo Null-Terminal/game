@@ -1,33 +1,55 @@
-import { cache } from "#decorators/cache";
-import { EventEmitter, handler } from "#/event-emitter";
+import { cache } from "#utils/decorators/cache";
 
-import { Disposable } from "#engine/disposable";
-import type { RenderCanvasOptions, RenderPayload } from "#engine/game/render-canvas/types";
+import { EventEmitter, handler } from "#lib/event-emitter";
+
+import { Destroyable } from "#lib/destroyable";
+
+import { RenderCanvasInspector } from "#engine/game/render-canvas/inspector";
+import { preferredRenderBackend } from "#engine/game/render-canvas/backend";
+import { Canvas2DStrategy, WebGLStrategy, WebGLUnavailableError } from "#engine/rendering";
+
+import type { RenderContext, RenderFrame, RenderStrategy } from "#engine/rendering";
+
+import type { RenderBackend, RenderCanvasOptions, RenderPayload } from "#engine/game/render-canvas/types";
 
 export type * from "#engine/game/render-canvas/types";
 
-export class RenderCanvas extends Disposable {
+export class RenderCanvas extends Destroyable {
   readonly canvas: HTMLCanvasElement;
   readonly options: Required<RenderCanvasOptions>;
+  readonly context: RenderContext;
 
   readonly emitter = new EventEmitter({
-    beforeRender: handler<RenderPayload>(),
-    background: handler<RenderPayload>(),
-    static: handler<RenderPayload>(),
-    dynamic: handler<RenderPayload>({ withFlush: true }),
-    interact: handler<RenderPayload>({ withFlush: true }),
-    main: handler<RenderPayload>(),
-    overlay: handler<RenderPayload>(),
-    ui: handler<RenderPayload>(),
+    beforeRender: handler<RenderPayload>({ ordered: true }),
+    background: handler<RenderPayload>({ ordered: true }),
+    scene: handler<RenderPayload>({ ordered: true, withFlush: true }),
+    interact: handler<RenderPayload>({ ordered: true, withFlush: true }),
+    main: handler<RenderPayload>({ ordered: true }),
+    overlay: handler<RenderPayload>({ ordered: true }),
+    ui: handler<RenderPayload>({ ordered: true }),
+    afterRender: handler<void>({ ordered: true }),
   });
 
   get paused() {
     return this.#paused;
   }
 
+  get running() {
+    return this.#redrawId !== 0;
+  }
+
+  get backend(): RenderBackend {
+    return this.#strategy instanceof WebGLStrategy ? "webgl" : "2d";
+  }
+
   @cache
   get events() {
     return this.emitter.events;
+  }
+
+  @cache
+  get inspector() {
+    return new RenderCanvasInspector(this);
   }
 
   get fps() {
@@ -36,6 +58,10 @@ export class RenderCanvas extends Disposable {
 
   get delta() {
     return this.#delta;
+  }
+
+  get textureStats() {
+    return this.#strategy.textureStats;
   }
 
   get width() {
@@ -54,10 +80,7 @@ export class RenderCanvas extends Disposable {
     this.canvas.height = value;
   }
 
-  @cache
-  get #ctx() {
-    return this.canvas.getContext("2d")!;
-  }
+  readonly #strategy: RenderStrategy;
 
   #redrawId = 0;
   #paused = false;
@@ -74,11 +97,28 @@ export class RenderCanvas extends Disposable {
       width: 1024,
       height: 768,
       showFPS: false,
+      backend: preferredRenderBackend,
       ...opts
     };
 
     this.canvas.width = this.options.width;
     this.canvas.height = this.options.height;
+
+    let strategy: RenderStrategy | null = null;
+
+    if (this.options.backend === "webgl") {
+      try {
+        strategy = new WebGLStrategy(this.canvas);
+
+      } catch (err) {
+        if (!(err instanceof WebGLUnavailableError)) {
+          throw err;
+        }
+      }
+    }
+
+    this.#strategy = strategy ?? new Canvas2DStrategy(this.canvas);
+    this.context = this.#strategy.context;
 
     this.start();
   }
@@ -87,13 +127,22 @@ export class RenderCanvas extends Disposable {
     super.destroy();
     this.stop();
     this.emitter.off();
+    this.#strategy.destroy();
   }
 
   pause() {
+    if (this.#paused) {
+      return;
+    }
+
     this.#paused = true;
   }
 
   resume() {
+    if (!this.#paused) {
+      return;
+    }
+
     this.#paused = false;
   }
 
@@ -121,7 +170,7 @@ export class RenderCanvas extends Disposable {
     const payload = {
       now: 0,
       delta: 0,
-      ctx: this.#ctx
+      ctx: this.context
     };
 
     const animate = (now?: number) => {
@@ -149,18 +198,19 @@ export class RenderCanvas extends Disposable {
       lastRedraw = now;
       payload.now = now;
 
-      this.emitter.emit(this.events.beforeRender, payload);
-      this.emitter.emit(this.events.background, payload);
-      this.emitter.emit(this.events.static, payload);
-      this.emitter.emit(this.events.dynamic, payload);
-      this.emitter.emit(this.events.interact, payload);
-      this.emitter.emit(this.events.main, payload);
-      this.emitter.emit(this.events.overlay, payload);
-      this.emitter.emit(this.events.ui, payload);
+      this.events.beforeRender.emit(payload);
+      this.events.background.emit(payload);
+      this.events.scene.emit(payload);
+      this.events.interact.emit(payload);
+      this.events.main.emit(payload);
+      this.events.overlay.emit(payload);
+      this.events.ui.emit(payload);
 
       if (this.options.showFPS) {
         this.drawFPS();
       }
+
+      this.events.afterRender.emit();
     };
 
     animate();
@@ -168,16 +218,38 @@ export class RenderCanvas extends Disposable {
 
   stop() {
     cancelAnimationFrame(this.#redrawId);
+    this.#redrawId = 0;
   }
 
   clear() {
-    this.#ctx.fillStyle = this.options.backgroundColor;
-    this.#ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.context.fillStyle = this.options.backgroundColor;
+    this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  preloadFrame(frame: RenderFrame) {
+    if ("preloadTexture" in this.context) {
+      this.context.preloadTexture(frame);
+
+    } else {
+      frame.getBitmap();
+    }
+  }
+
+  releaseFrame(frame: RenderFrame | null | undefined) {
+    if (frame == null) {
+      return;
+    }
+
+    if ("releaseTexture" in this.context) {
+      this.context.releaseTexture(frame);
+    }
+
+    frame.close();
   }
 
   protected drawFPS() {
-    this.#ctx.font = "16px monospace";
-    this.#ctx.fillStyle = "#00FF00";
-    this.#ctx.fillText(`FPS: ${this.#fps}`, 10, 30);
+    this.context.font = "16px monospace";
+    this.context.fillStyle = "#00FF00";
+    this.context.fillText(`FPS: ${this.#fps}`, 10, 30);
   }
 }

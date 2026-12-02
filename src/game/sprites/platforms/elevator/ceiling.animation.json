@@ -1,0 +1,17 @@
+{
+  "params": {
+    "maxWidth": 190,
+    "collisionBounds": { "x": 60, "y": 135, "width": 1780, "height": 240 },
+    "visitors": {
+      "footsteps": {
+        "landing": { "sound": "landing" },
+        "step": { "sound": "footstep" }
+      }
+    },
+    "sounds": {
+      "footstep": { "url": "/sounds/footstep-metal.mp3", "loop": true, "volume": 0.45 },
+      "landing": { "url": "/sounds/landing-metal.mp3", "volume": 0.3 }
+    }
+  },
+  "sprites": [{ "x": 0, "y": 0, "width": 1900, "height": 375, "duration": 100, "spriteId": "" }]
+}

@@ -1,13 +1,14 @@
 import { sampleWindRange } from "#game/background/wind-debris-object/utils";
 
 import { WindParticle } from "#game/background/wind-debris-object/particles/particle";
+import { newspaper } from "#game/sprites/backgrounds/particles/newspaper";
+
 import type { NewspaperOptions, WindParticleSpawnParams } from "#game/background/wind-debris-object/types";
 
-import { newspaper } from "#/sprites/backgrounds/particles/newspaper";
-
 export class NewspaperParticle extends WindParticle {
-  readonly #spin: number;
   readonly settings: NewspaperOptions;
+
+  readonly #spin: number;
 
   constructor({ random, cameraX, viewWidth, wind, motion, options }: WindParticleSpawnParams<NewspaperOptions>) {
     super({

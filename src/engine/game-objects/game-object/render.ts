@@ -1,18 +1,23 @@
-import type { Handlers } from "#/event-emitter";
+import type { EventChannel } from "#lib/event-emitter";
 
 import { AnimationLayer, LoadedAnimation } from "#engine/animation";
 import { ifAlive } from "#engine/game-objects/decorators";
 import { ServantObject } from "#engine/game-objects/servant-object";
 
-import type { SpriteAnchorX, SpriteAnchorY } from "#engine/animation";
+import type { AnimationFrames, PatternAxis, SpriteAnchorX, SpriteAnchorY } from "#engine/animation";
 import type { RenderPayload } from "#engine/game";
-import type { GameObject } from "#engine/game-objects/game-object";
-import type { PlayableAnimation } from "#engine/game-objects/game-object/types";
+import type { RenderContext } from "#engine/rendering";
+import type { GameObject, PlayableAnimation } from "#engine/game-objects/game-object";
+
 import type * as t from "#engine/game-objects/game-object/render/types";
 
 export type * from "#engine/game-objects/game-object/render/types";
 
 export class GameObjectRender<T extends GameObject = GameObject> extends ServantObject<T> {
+  get nowPlaying(): PlayableAnimation | null {
+    return this.#playing;
+  }
+
   readonly #payload: t.ObjectRenderPayload;
   readonly #listeners = new Set<Destructor>();
 
@@ -22,14 +27,23 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   #cameraY = 0;
   #visualOffsetY = 0;
 
-  #stopRedraw: Destructor | null = null;
+  #redraw: ((payload: t.ObjectRenderPayload) => void) | null = null;
+  #redrawSubscription: Destructor | null = null;
+  #redrawElapsedStart: number | null = null;
+
   #playing: PlayableAnimation | null = null;
+  #onRedrawStop: Destructor | null = null;
+  #onBitmapCulled: ((elapsed: number) => void) | null = null;
+
+  #spriteFrames: { animation: LoadedAnimation; frames: AnimationFrames } | null = null;
+  #patternFrames: Partial<Record<PatternAxis | "full", t.PatternFrameVariant>> | null = null;
 
   constructor(go: T) {
     super(go);
 
+    // Переиспользуем объект между кадрами, чтобы снизить нагрузку на сборщик мусора
     this.#payload = {
-      ctx: null as CanvasRenderingContext2D | null,
+      ctx: null as RenderContext | null,
       now: 0,
 
       delta: 0,
@@ -48,36 +62,28 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
     } as t.ObjectRenderPayload;
   }
 
-  get nowPlaying(): PlayableAnimation | null {
-    return this.#playing;
-  }
-
   isVisibleInViewport(left: number, top: number, right: number, bottom: number): boolean {
     const { width, height } = this.go.canvas.canvas;
     return left < right && top < bottom && left < width && right > 0 && top < height && bottom > 0;
   }
 
   drawBitmap(payload: t.BitmapRenderPayload) {
-    const { bbox, width, height, effects } = this.go;
-    const { ctx, frameIndex, animation, x, y, toCanvasTop } = payload;
+    const { bbox, width, height } = this.go;
+    const { ctx, x, y, toCanvasTop } = payload;
 
     const top = toCanvasTop(y);
 
-    const finiteBounds =
-      Number.isFinite(x) && Number.isFinite(top) &&
-      Number.isFinite(width) && Number.isFinite(height);
-
-    if (finiteBounds && !this.isVisibleInViewport(x, top, x + width, top + height)) {
+    if (this.#isBitmapCulled(x, top, width, height)) {
       return;
     }
 
     if (bbox != null) {
-      const image = animation.getPatternFrame(frameIndex, width, height, effects);
-      ctx.drawImage(image, 0, 0, width, height, x, top, width, height);
+      const frame = this.getPatternFrame(payload, width, height);
+      ctx.drawFrame(frame, 0, 0, width, height, x, top, width, height);
 
     } else {
-      const image = animation.getSpriteFrame(frameIndex, effects);
-      ctx.drawImage(image, x, top + height - image.height, image.width, image.height);
+      const frame = this.getSpriteFrame(payload);
+      ctx.drawFrame(frame, x, top + height - frame.height, frame.width, frame.height);
     }
   }
 
@@ -90,27 +96,43 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   }
 
   @ifAlive
-  on<E extends Handlers<RenderPayload>>(
-    event: E,
-    listener: (payload: E["PayloadType"], elapsed: number) => void
+  on(
+    event: EventChannel<RenderPayload>,
+    listener: (payload: RenderPayload, elapsed: number) => void
   ): Destructor {
     const { go } = this;
 
     let elapsed = 0;
     let lastNow = 0;
 
-    const unsubscribe = go.canvas.emitter.on(event, (frame) => {
-      if (lastNow !== 0 && !go.status.paused && !go.status.shadowed) {
+    const handle = (frame: RenderPayload) => {
+      if (lastNow !== 0) {
         elapsed += Math.max(0, frame.now - lastNow) * go.effects.speed;
       }
 
       lastNow = frame.now;
       listener(frame, elapsed);
-    });
+    };
+
+    const subscription = event.on(handle);
+
+    const syncSubscription = (sleeping: boolean) => {
+      if (sleeping) {
+        subscription.sleep();
+
+      } else {
+        lastNow = 0;
+        subscription.wake();
+      }
+    };
+
+    const statusSubscription = go.status.events.sleepChange.on(syncSubscription);
+    syncSubscription(go.status.sleeping);
 
     const stop = () => {
       if (this.#listeners.delete(stop)) {
-        unsubscribe();
+        statusSubscription.dispose();
+        subscription.dispose();
       }
     };
 
@@ -122,57 +144,137 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   onRedraw(
     draw: (payload: t.ObjectRenderPayload) => void,
     animation: PlayableAnimation | null = null,
-    onStop?: Destructor
+    callbacks?: t.RedrawCallbacks
   ) {
     const { go } = this;
 
     this.stopRedraw();
     this.#playing = animation;
 
+    this.#redraw = draw;
+    this.#redrawElapsedStart = null;
+    this.#onRedrawStop = callbacks?.onStop ?? null;
+    this.#onBitmapCulled = callbacks?.onBitmapCulled ?? null;
+
     const payload = this.#payload;
-    const unsubscribe = this.on(go.redrawEvent, (frame, elapsed) => {
-      if (go.status.shadowed) {
+
+    this.#redrawSubscription ??= this.on(go.redrawEvent, (frame, elapsed) => {
+      if (this.#redraw == null) {
         return;
       }
+
+      this.#redrawElapsedStart ??= elapsed;
+      const playbackElapsed = elapsed - this.#redrawElapsedStart;
+
+      const { camera } = go.game;
+
+      const originX = go.x;
+      const originY = go.y - this.#visualOffsetY;
+
+      const cameraX = camera.x;
+      const cameraY = camera.y;
+
+      const screenX = originX - Math.round(cameraX);
+      const screenY = originY - Math.round(cameraY);
+
+      const bitmap = this.#playing instanceof LoadedAnimation;
+      const x = bitmap ? Math.round(screenX) : screenX;
+      const y = bitmap ? Math.round(screenY) : screenY;
+
+      const onBitmapCulled = this.#onBitmapCulled;
+
+      // Переопределённый drawBitmap может проверять видимость в своих координатах
+      const canCullBitmap = onBitmapCulled != null && this.drawBitmap === GameObjectRender.prototype.drawBitmap;
+
+      if (canCullBitmap && !go.debug.enabled) {
+        const top = go.canvas.canvas.height - y - go.height;
+
+        if (this.#isBitmapCulled(x, top, go.width, go.height)) {
+          onBitmapCulled(playbackElapsed);
+          return;
+        }
+      }
+
+      this.#originX = originX;
+      this.#originY = originY;
+      this.#cameraX = cameraX;
+      this.#cameraY = cameraY;
 
       payload.ctx = frame.ctx;
       payload.now = frame.now;
       payload.delta = frame.delta;
-      payload.elapsed = elapsed;
+      payload.elapsed = playbackElapsed;
+      payload.x = x;
+      payload.y = y;
 
-      const bitmap = this.#playing instanceof LoadedAnimation;
-
-      this.#originX = go.x;
-      this.#originY = go.y - this.#visualOffsetY;
-
-      this.#cameraX = go.game.camera.x;
-      this.#cameraY = go.game.camera.y;
-
-      payload.x = bitmap ? Math.round(payload.getScreenX()) : payload.getScreenX();
-      payload.y = bitmap ? Math.round(payload.getScreenY()) : payload.getScreenY();
-
-      draw(payload);
+      this.#redraw(payload);
     });
-
-    this.#stopRedraw = () => {
-      unsubscribe();
-      onStop?.();
-    };
   }
 
   stopRedraw() {
-    const stop = this.#stopRedraw;
-    this.#stopRedraw = null;
+    const onStop = this.#onRedrawStop;
+    this.#onRedrawStop = null;
+    this.#onBitmapCulled = null;
+    this.#spriteFrames = null;
+    this.#patternFrames = null;
+    this.#redraw = null;
+    this.#redrawElapsedStart = null;
     this.#playing = null;
-    stop?.();
+    onStop?.();
   }
 
   clear() {
     this.stopRedraw();
+    this.#redrawSubscription?.();
+    this.#redrawSubscription = null;
     this.#visualOffsetY = 0;
 
     for (const stop of this.#listeners) {
       stop();
     }
+  }
+
+  protected getPatternFrame(payload: t.BitmapRenderPayload, width: number, height: number, axis?: PatternAxis) {
+    const { effects } = this.go;
+    const { animation, frameIndex } = payload;
+
+    const variants = this.#patternFrames ??= {};
+
+    const key = axis ?? "full";
+    const variant = variants[key];
+
+    const samePattern = variant?.animation === animation && variant.width === width && variant.height === height;
+
+    if (samePattern && variant.frames.matches(effects)) {
+      return variant.frames.get(frameIndex);
+    }
+
+    const frames = axis == null ?
+      animation.getPatternFrames(width, height, effects) :
+      animation.getPatternFrames(width, height, axis, effects);
+
+    variants[key] = { animation, width, height, frames };
+    return frames.get(frameIndex);
+  }
+
+  protected getSpriteFrame(payload: t.BitmapRenderPayload) {
+    const { effects } = this.go;
+    const { animation, frameIndex } = payload;
+    let variant = this.#spriteFrames;
+
+    if (variant?.animation !== animation || !variant.frames.matches(effects)) {
+      variant = { animation, frames: animation.getSpriteFrames(effects) };
+      this.#spriteFrames = variant;
+    }
+
+    return variant.frames.get(frameIndex);
+  }
+
+  #isBitmapCulled(x: number, top: number, width: number, height: number): boolean {
+    const finiteBounds =
+      Number.isFinite(x) && Number.isFinite(top) &&
+      Number.isFinite(width) && Number.isFinite(height);
+
+    return finiteBounds && !this.isVisibleInViewport(x, top, x + width, top + height);
   }
 }
