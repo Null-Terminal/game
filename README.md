@@ -6,6 +6,16 @@
 [Заметки разработки](BLOG.md)
 [Играть в браузере](https://null-terminal.github.io/game/)
 
+## Итерации игры
+
+- [Шаг 3](https://null-terminal.github.io/game/step-3/)
+- [Шаг 4](https://null-terminal.github.io/game/step-4/)
+- [Шаг 5](https://null-terminal.github.io/game/step-5/)
+- [Шаг 6](https://null-terminal.github.io/game/step-6/)
+- [Шаг 7](https://null-terminal.github.io/game/step-7/)
+- [Шаг 8](https://null-terminal.github.io/game/step-8/)
+- [Шаг 9](https://null-terminal.github.io/game/step-9/)
+
 ## Как собрать?
 
 ```bash
