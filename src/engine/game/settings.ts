@@ -3,6 +3,8 @@ import { isInRange, isPositive } from "#utils/validators";
 
 import { EventEmitter, handler } from "#lib/event-emitter";
 
+import { preferredRenderBackend, isRenderBackend } from "#engine/game/render-canvas/backend";
+
 import type { BaseGameSettings, SettingsValues } from "#engine/game/settings/types";
 import type { GameStorage } from "#engine/storage";
 
@@ -12,7 +14,8 @@ const baseDefaults: BaseGameSettings = {
   audio: { master: 1, effects: 1, music: 1 },
   sleep: null,
   arenas: null,
-  debug: { objects: false, backgroundSeams: false }
+  debug: { objects: false, backgroundSeams: false },
+  renderer: preferredRenderBackend
 };
 
 const optionalSettings = new Map([
@@ -28,8 +31,19 @@ export class GameSettings<T extends object = object> {
       const saved = await storage.get("settings", "game");
       const current = cast<Record<string, unknown>>(settings.#values);
 
-      settings.#values = settings.#mergeValues(current, saved) as SettingsValues<T>;
-      settings.#validateSettings(settings.#values);
+      const merged = settings.#mergeValues(current, saved) as SettingsValues<T>;
+      const invalidRenderer = !isRenderBackend(merged.renderer);
+
+      if (invalidRenderer) {
+        merged.renderer = settings.#values.renderer;
+      }
+
+      settings.#validateSettings(merged);
+      settings.#values = merged;
+
+      if (invalidRenderer) {
+        void settings.#save();
+      }
 
     } catch (err) {
       console.warn("Could not load game settings", err);
@@ -65,21 +79,32 @@ export class GameSettings<T extends object = object> {
     this.#validateSettings(next);
     this.#values = next;
 
-    let saved = this.#saving;
-
-    if (this.#storage != null) {
-      const snapshot = structuredClone(next);
-      saved = this.#saving.then(() => this.#storage!.put("settings", "game", snapshot));
-      this.#saving = saved.catch((error) => {
-        console.warn("Could not save game settings", error);
-      });
-    }
-
+    const saved = this.#save();
     this.events.change.emit(key);
     return saved;
   }
 
+  #save() {
+    const storage = this.#storage;
+
+    if (storage == null) {
+      return this.#saving;
+    }
+
+    const snapshot = structuredClone(this.#values);
+    const saved = this.#saving.then(() => storage.put("settings", "game", snapshot));
+    this.#saving = saved.catch((error) => {
+      console.warn("Could not save game settings", error);
+    });
+
+    return saved;
+  }
+
   #validateSettings(settings: BaseGameSettings) {
+    if (!isRenderBackend(settings.renderer)) {
+      throw new TypeError("Renderer must be 2d or webgl");
+    }
+
     for (const volume of Object.values(settings.audio)) {
       if (!isInRange(volume, 0, 1)) {
         throw new RangeError("Audio volume must be between 0 and 1");

@@ -1,3 +1,5 @@
+import type { RenderBackend } from "#engine/game/render-canvas/types";
+
 export interface SleepSettings {
   // Расстояние до игрока в ширинах и высотах экрана, после которого объект засыпает
   distanceScreens: number;
@@ -23,6 +25,7 @@ export interface BaseGameSettings {
   sleep: SleepSettings | null;
   arenas: ArenasSettings | null;
   debug: DebugSettings;
+  renderer: RenderBackend;
 }
 
 export type SettingsValues<T extends object> = BaseGameSettings & Omit<T, keyof BaseGameSettings>;

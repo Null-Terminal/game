@@ -7,7 +7,6 @@ export const defaultDistanceScreens = {
 export const minBackgroundDensity = 0.25;
 
 export const defaultProjectSettings: ProjectSettings = {
-  renderer: "webgl",
   dynamicEffects: true,
   backgroundDensity: 1,
   gamepadId: "",

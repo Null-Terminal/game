@@ -12,7 +12,7 @@ test("uses WebGL by default and allows Canvas2D explicitly", async ({ page }) =>
     const webgl = new RenderCanvas(webglElement, { width: 16, height: 16 });
     webgl.stop();
 
-    const defaultBackend = webgl.options.backend;
+    const defaultBackend = webgl.backend;
     const hasWebGL = webglElement.getContext("webgl2") != null;
     const hasTextureStats = webgl.textureStats != null;
     webgl.destroy();
@@ -22,14 +22,16 @@ test("uses WebGL by default and allows Canvas2D explicitly", async ({ page }) =>
     canvas2d.stop();
 
     const hasCanvas2D = canvas2dElement.getContext("2d") != null;
+    const explicitBackend = canvas2d.backend;
     const hasNoTextureStats = canvas2d.textureStats == null;
     canvas2d.destroy();
 
-    return { defaultBackend, hasWebGL, hasTextureStats, hasCanvas2D, hasNoTextureStats };
+    return { defaultBackend, explicitBackend, hasWebGL, hasTextureStats, hasCanvas2D, hasNoTextureStats };
   }, moduleUrl);
 
   expect(result).toEqual({
     defaultBackend: "webgl",
+    explicitBackend: "2d",
     hasWebGL: true,
     hasTextureStats: true,
     hasCanvas2D: true,
@@ -55,13 +57,20 @@ test("falls back to Canvas2D when WebGL2 is unavailable", async ({ page }) => {
     renderer.stop();
 
     const fallbackActive = canvas.getContext("2d") != null;
+    const { backend } = renderer;
+    const preferredBackend = renderer.options.backend;
     const hasNoTextureStats = renderer.textureStats == null;
     renderer.destroy();
 
-    return { fallbackActive, hasNoTextureStats };
+    return { backend, preferredBackend, fallbackActive, hasNoTextureStats };
   }, moduleUrl);
 
-  expect(result).toEqual({ fallbackActive: true, hasNoTextureStats: true });
+  expect(result).toEqual({
+    backend: "2d",
+    preferredBackend: "webgl",
+    fallbackActive: true,
+    hasNoTextureStats: true
+  });
 });
 
 test("afterRender runs after UI and the FPS display", async ({ page }) => {

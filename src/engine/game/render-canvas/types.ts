@@ -1,5 +1,7 @@
 import type { RenderContext } from "#engine/rendering";
 
+export type RenderBackend = "2d" | "webgl";
+
 export interface RenderPayload {
   now: number;
   delta: number;
@@ -11,5 +13,5 @@ export interface RenderCanvasOptions {
   width?: number;
   height?: number;
   showFPS?: boolean;
-  backend?: "2d" | "webgl";
+  backend?: RenderBackend;
 }

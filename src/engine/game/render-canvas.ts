@@ -5,11 +5,12 @@ import { EventEmitter, handler } from "#lib/event-emitter";
 import { Destroyable } from "#lib/destroyable";
 
 import { RenderCanvasInspector } from "#engine/game/render-canvas/inspector";
+import { preferredRenderBackend } from "#engine/game/render-canvas/backend";
 import { Canvas2DStrategy, WebGLStrategy, WebGLUnavailableError } from "#engine/rendering";
 
 import type { RenderContext, RenderFrame, RenderStrategy } from "#engine/rendering";
 
-import type { RenderCanvasOptions, RenderPayload } from "#engine/game/render-canvas/types";
+import type { RenderBackend, RenderCanvasOptions, RenderPayload } from "#engine/game/render-canvas/types";
 
 export type * from "#engine/game/render-canvas/types";
 
@@ -35,6 +36,10 @@ export class RenderCanvas extends Destroyable {
 
   get running() {
     return this.#redrawId !== 0;
+  }
+
+  get backend(): RenderBackend {
+    return this.#strategy instanceof WebGLStrategy ? "webgl" : "2d";
   }
 
   @cache
@@ -92,7 +97,7 @@ export class RenderCanvas extends Destroyable {
       width: 1024,
       height: 768,
       showFPS: false,
-      backend: "webgl",
+      backend: preferredRenderBackend,
       ...opts
     };
 

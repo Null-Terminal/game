@@ -50,7 +50,7 @@ export class SettingsActions extends DomActionHandlers<GameSettingsPanel> {
       return;
     }
 
-    if (value === game.canvas.options.backend) {
+    if (value === game.canvas.backend) {
       settings.set("renderer", value);
       return;
     }

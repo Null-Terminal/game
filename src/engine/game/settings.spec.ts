@@ -82,6 +82,20 @@ describe("GameSettings", () => {
   });
 
   it.each([
+    { saved: "2d", expected: "2d" },
+    { saved: "unsupported", expected: "webgl" }
+  ])("loads the renderer from settings: $saved", async ({ saved, expected }) => {
+    const storage = new MemoryStorage();
+    storage.values.set("settings:game", { renderer: saved, audio: { music: 0.4 } });
+
+    const settings = await GameSettings.load({}, storage);
+
+    expect(settings.get("renderer")).toBe(expected);
+    expect(settings.get("audio").music).toBe(0.4);
+    expect(await storage.get("settings", "game")).toMatchObject({ renderer: expected });
+  });
+
+  it.each([
     { saved: { autoUnload: true }, fallback: null },
     { saved: { autoUnload: false }, fallback: { autoUnload: true } },
     { saved: null, fallback: { autoUnload: true } }
