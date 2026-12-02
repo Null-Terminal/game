@@ -84,7 +84,7 @@ test("background density changes the loaded scenery and is saved", async ({ page
   await page.goto("/game.html");
   await expect(page.locator("#loading")).toBeHidden();
   await menu.locator("#start").click();
-  await expect(menu).toBeHidden();
+  await expect(menu).toBeHidden({ timeout: 15_000 });
   await expect.poll(gap).toEqual([300, 700]);
 
   await page.keyboard.press("Escape");

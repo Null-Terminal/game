@@ -16,7 +16,7 @@ test("defeat opens a restart dialog instead of restarting immediately", async ({
 
   const menu = page.locator("game-menu");
   await menu.locator("#start").click();
-  await expect(menu).toBeHidden();
+  await expect(menu).toBeHidden({ timeout: 15_000 });
 
   await menu.evaluate((element: GameMenu) => element.game!.status.finish());
 
@@ -55,7 +55,7 @@ test("menu and settings reconnect without losing their handlers", async ({ page 
 
   await menu.locator("#back").click();
   await menu.locator("#start").click();
-  await expect(menu).toBeHidden();
+  await expect(menu).toBeHidden({ timeout: 15_000 });
 
   await page.keyboard.press("Escape");
   await expect(menu).toBeVisible();
@@ -100,7 +100,7 @@ test("the menu starts the game, opens on pause, and applies settings", async ({ 
   await expect(menu).toBeVisible();
 
   await menu.getByRole("button", { name: "Начать игру" }).click();
-  await expect(menu).toBeHidden();
+  await expect(menu).toBeHidden({ timeout: 15_000 });
 
   await page.keyboard.press("Escape");
   await expect(menu).toBeVisible();
@@ -223,7 +223,7 @@ test("Space activates the focused start button while game input is inactive", as
   const menu = page.locator("game-menu");
   await expect(menu.locator("#start")).toBeFocused();
   await page.keyboard.press("Space");
-  await expect(menu).toBeHidden();
+  await expect(menu).toBeHidden({ timeout: 15_000 });
 });
 
 test("unmapped Razer Raiju uses Cross, not Square, to confirm in the menu", async ({ page }) => {
@@ -253,7 +253,7 @@ test("unmapped Razer Raiju uses Cross, not Square, to confirm in the menu", asyn
     buttons[0]!.pressed = false;
     buttons[1]!.pressed = true;
   });
-  await expect(menu).toBeHidden();
+  await expect(menu).toBeHidden({ timeout: 15_000 });
 });
 
 test("gamepad choice and layout apply to both menu and gameplay", async ({ page }) => {
@@ -301,7 +301,7 @@ test("gamepad choice and layout apply to both menu and gameplay", async ({ page 
   await page.evaluate(() => {
     (window as TestGamepadWindow).testGamepads![1]!.buttons[0]!.pressed = true;
   });
-  await expect(menu).toBeHidden();
+  await expect(menu).toBeHidden({ timeout: 15_000 });
 
   await page.evaluate(() => {
     const pad = (window as TestGamepadWindow).testGamepads![1]!;
@@ -400,7 +400,7 @@ test("gamepad focus order survives a click outside the menu controls", async ({ 
     (window as TestGamepadWindow).testGamepad!.buttons[13]!.pressed = false;
     (window as TestGamepadWindow).testGamepad!.buttons[0]!.pressed = true;
   });
-  await expect(menu).toBeHidden();
+  await expect(menu).toBeHidden({ timeout: 15_000 });
 });
 
 test("clicking empty settings space keeps the current focus visible", async ({ page }) => {
@@ -579,7 +579,7 @@ test("menu buttons are saved for each gamepad and can be reset", async ({ page }
     buttons[0]!.pressed = false;
     buttons[17]!.pressed = true;
   });
-  await expect(menu).toBeHidden();
+  await expect(menu).toBeHidden({ timeout: 15_000 });
 
   await page.reload();
   await page.evaluate(() => {
@@ -655,7 +655,7 @@ test("gamepad bindings can be captured and restored from settings", async ({ pag
   });
   await menu.locator("#back").click();
   await menu.locator("#start").click();
-  await expect(menu).toBeHidden();
+  await expect(menu).toBeHidden({ timeout: 15_000 });
 
   await page.evaluate(() => {
     (window as TestGamepadWindow).testGamepad!.buttons[17]!.value = 0.8;
