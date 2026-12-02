@@ -5,18 +5,13 @@ import type { RenderCanvas } from "#engine/game";
 import { PersonObject } from "#game/characters/person-object";
 import { createDemoArenas } from "#game/levels/demo/arenas";
 import { demoConfig } from "#game/levels/demo/config";
-import { enableDebug } from "#game/levels/demo/layout";
 
 import type { LevelOptions } from "#game/levels/types";
 
-export function createLevel({ canvas, debug, showSeams }: LevelOptions): World {
+export function createLevel({ canvas }: LevelOptions): World {
   const player = World.of([[PersonObject, { ...demoConfig.playerSpawn }]]);
 
-  if (debug) {
-    enableDebug(player);
-  }
-
-  const arenas = createDemoArenas(showSeams, debug);
+  const arenas = createDemoArenas();
   preloadPersonAnimations(canvas);
 
   return new World({ persistentObjects: player, arenas });

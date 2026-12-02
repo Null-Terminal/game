@@ -89,6 +89,10 @@ export class GameSettingsPanel extends HTMLElement {
     }
 
     this.#getInput("dynamic-effects").checked = settings.get("dynamicEffects");
+    const debug = settings.get("debug");
+    this.#getInput("debug-objects").checked = debug.objects;
+    this.#getInput("show-background-seams").checked = debug.backgroundSeams;
+
     const backgroundDensity = settings.get("backgroundDensity");
     this.#getInput("background-density").value = String(backgroundDensity);
     this.#getOutput("background-density-value").textContent = `${Math.round(backgroundDensity * 100)}%`;

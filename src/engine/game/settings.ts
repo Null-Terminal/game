@@ -11,7 +11,8 @@ export type * from "#engine/game/settings/types";
 const baseDefaults: BaseGameSettings = {
   audio: { master: 1, effects: 1, music: 1 },
   sleep: null,
-  arenas: null
+  arenas: null,
+  debug: { objects: false, backgroundSeams: false }
 };
 
 const optionalSettings = new Map([

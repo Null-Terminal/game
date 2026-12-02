@@ -10,8 +10,6 @@ import { loadProjectSettings } from "#game/settings";
 import type { GameMenu } from "#game/menu";
 import type { GameTouchControls } from "#game/touch-controls";
 
-const query = new URLSearchParams(location.search);
-
 const demoLevel = import("#game/levels/demo");
 const settings = await loadProjectSettings(createGameStorage());
 
@@ -67,10 +65,6 @@ game.onLevelLoad(
 async function loadInitialWorld() {
   await game.loadLevel(async () => {
     const { createLevel } = await demoLevel;
-    return createLevel({
-      canvas,
-      debug: query.get("debug") === "1",
-      showSeams: query.get("seams") === "1"
-    });
+    return createLevel({ canvas });
   });
 }

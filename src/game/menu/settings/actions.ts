@@ -105,6 +105,24 @@ export class SettingsActions extends DomActionHandlers<GameSettingsPanel> {
     }
   }
 
+  setDebugObjects(event: Event) {
+    const input = event.target;
+    const settings = this.#settings;
+
+    if (event.type === "change" && input instanceof HTMLInputElement && settings != null) {
+      settings.set("debug", { ...settings.get("debug"), objects: input.checked });
+    }
+  }
+
+  setBackgroundSeams(event: Event) {
+    const input = event.target;
+    const settings = this.#settings;
+
+    if (event.type === "change" && input instanceof HTMLInputElement && settings != null) {
+      settings.set("debug", { ...settings.get("debug"), backgroundSeams: input.checked });
+    }
+  }
+
   setVibrationIntensity(event: Event) {
     const input = event.target;
 

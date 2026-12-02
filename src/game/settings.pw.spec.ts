@@ -31,6 +31,61 @@ test("game starts with settings restored from IndexedDB", async ({ page }) => {
   await expect(page.locator("game-settings-panel").locator('[data-keyboard-control="jetpack"]')).toHaveText("KeyW");
 });
 
+test("debug settings render on the current world and survive a page reload", async ({ page }) => {
+  await page.goto("/game.html");
+
+  const menu = page.locator("game-menu");
+  await menu.locator("#start").click();
+  await expect(menu).toBeHidden({ timeout: 15_000 });
+
+  await page.keyboard.press("Escape");
+  await menu.locator("#settings").click();
+
+  const panel = menu.locator("game-settings-panel");
+  const debugObjects = panel.locator("#debug-objects");
+  const backgroundSeams = panel.locator("#show-background-seams");
+  await expect(debugObjects).not.toBeChecked();
+  await expect(backgroundSeams).not.toBeChecked();
+
+  const world = await menu.evaluateHandle((element: GameMenu) => element.game!.world);
+  const draws = await menu.evaluateHandle((element: GameMenu) => {
+    const ctx = element.game!.canvas.context;
+    const counters = { bounds: 0, seams: 0 };
+    const { strokeRect, fillRect } = ctx;
+
+    ctx.strokeRect = function (...args) {
+      if (String(this.strokeStyle).toUpperCase() === "#00FFFF") {
+        counters.bounds++;
+      }
+
+      strokeRect.apply(this, args);
+    };
+
+    ctx.fillRect = function (...args) {
+      if (String(this.fillStyle).toUpperCase() === "#FF00FF") {
+        counters.seams++;
+      }
+
+      fillRect.apply(this, args);
+    };
+
+    return counters;
+  });
+
+  await debugObjects.check();
+  await backgroundSeams.check();
+  await menu.locator("#back").click();
+  await menu.locator("#start").click();
+  await expect(menu).toBeHidden();
+  expect(await menu.evaluate((element: GameMenu, previousWorld) => element.game!.world === previousWorld, world)).toBe(true);
+  await expect.poll(() => draws.evaluate(({ bounds, seams }) => bounds > 0 && seams > 0)).toBe(true);
+
+  await page.reload();
+  await menu.locator("#settings").click();
+  await expect(debugObjects).toBeChecked();
+  await expect(backgroundSeams).toBeChecked();
+});
+
 test("player controls follow changed bindings", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 

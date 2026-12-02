@@ -13,10 +13,16 @@ export interface ArenasSettings {
   autoUnload: boolean;
 }
 
+export interface DebugSettings {
+  objects: boolean;
+  backgroundSeams: boolean;
+}
+
 export interface BaseGameSettings {
   audio: AudioSettings;
   sleep: SleepSettings | null;
   arenas: ArenasSettings | null;
+  debug: DebugSettings;
 }
 
 export type SettingsValues<T extends object> = BaseGameSettings & Omit<T, keyof BaseGameSettings>;

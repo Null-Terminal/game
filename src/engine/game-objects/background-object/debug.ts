@@ -13,6 +13,10 @@ export interface RepeatCellBounds {
 }
 
 export class BackgroundObjectDebug<T extends BackgroundObject = BackgroundObject> extends GameObjectDebug<T> {
+  get stretchSeamsEnabled() {
+    return this.go.game.settings.get("debug").backgroundSeams || this.go.options.debug?.stretchSeams === true;
+  }
+
   override draw(payload: ObjectRenderPayload) {
     const { go } = this;
 

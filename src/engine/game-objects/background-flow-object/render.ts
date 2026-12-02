@@ -84,6 +84,8 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
     const originTop = originBottom - tileHeight;
     const firstY = wrapHeight ? originTop + Math.floor((bounds.top - originTop) / stepY) * stepY : bounds.top;
 
+    const showSeams = go.debug.stretchSeamsEnabled;
+
     for (let tileX = firstX; tileX < bounds.right; tileX += stepX) {
       const left = Math.max(bounds.left, tileX);
       const right = stretchWidth ? Math.min(bounds.right, tileX + tileWidth) : bounds.right;
@@ -103,7 +105,7 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
         const tileBottom = wrapHeight ? tileY + tileHeight : originBottom;
         this.#drawTile(frame, state, tileX, tileBottom, left, top, right, bottom);
 
-        if (go.options.debug?.stretchSeams) {
+        if (showSeams) {
           go.debug.drawStretchSeams(frame.ctx, {
             x: tileX,
             y: tileY,
@@ -133,7 +135,7 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
     const { playbacks, direction, maxSize } = state;
     const { variants } = state.spriteFrames!;
 
-    const collectDebugParts = go.options.debug != null && go.debug.enabled;
+    const collectDebugParts = go.debug.enabled;
     const debugParts = collectDebugParts ? this.#debugParts ??= [] : null;
 
     if (debugParts != null) {

@@ -1,7 +1,6 @@
 import { foldDeps } from "#utils/fold-deps";
 
 import type { WorldObjects } from "#engine/game";
-import type { BackgroundObjectDebugOptions } from "#engine/game-objects";
 
 import { loadAmbientLoop } from "#game/audio/load-ambient-loop";
 import { demoConfig } from "#game/levels/demo/config";
@@ -32,14 +31,13 @@ const deps = {
 const floors = [[-Infinity, Infinity]] as const;
 const fogTexture = { density: 22, seed: 0x4e2d9a71 } as const;
 
-export async function createBackground(showSeams: boolean): Promise<WorldObjects> {
+export async function createBackground(): Promise<WorldObjects> {
   const { url, volume } = demoConfig.audio.music;
   const [_, music] = await Promise.all([
     foldDeps(deps),
     loadAmbientLoop(url, { volume, category: "music" })
   ]);
 
-  const backdropDebug: BackgroundObjectDebugOptions = { stretchSeams: showSeams };
   const background: WorldObjects = _.World.of([
     [_.LoopingSoundObject, { sound: music }],
 
@@ -56,22 +54,22 @@ export async function createBackground(showSeams: boolean): Promise<WorldObjects
 
   background.push(..._.World.of([
     // Самая дальняя панорама города и слабая дымка перед следующим слоем
-    [_.BackgroundFlowObject, { sprites: _.distantCity, y: 145, stretch: "w", debug: backdropDebug, scrollFactor: [0.06, 0.18], effects: { scale: 0.7 } }],
+    [_.BackgroundFlowObject, { sprites: _.distantCity, y: 145, stretch: "w", scrollFactor: [0.06, 0.18], effects: { scale: 0.7 } }],
     [_.FogObject, {
       show: "fog", bbox: [-Infinity, 266, Infinity, 353], texture: fogTexture,
       opacity: 0.25, speed: 1, scrollFactor: [0.08, 0.18], sway: 1
     }],
 
     // Высокие здания и лёгкий туман перед придорожной застройкой
-    [_.SceneryFlowObject, { sprites: _.citySkyline, x: -295, y: 135, debug: backdropDebug, order: "shuffle", gap: [300, 700], seed: 32, scrollFactor: [0.16, 0.55], effects: { scale: 0.9 } }],
+    [_.SceneryFlowObject, { sprites: _.citySkyline, x: -295, y: 135, order: "shuffle", gap: [300, 700], seed: 32, scrollFactor: [0.16, 0.55], effects: { scale: 0.9 } }],
     [_.FogObject, {
       show: "fog", bbox: [-Infinity, 259, Infinity, 346], texture: fogTexture,
       opacity: 0.3, speed: 2, scrollFactor: [0.2, 0.55], sway: 1
     }],
 
     // Дальние стены, постройки и отдельные объекты за насыпью
-    [_.SceneryFlowObject, { sprites: _.roadsideStructures, y: 245, stretch: "w", debug: backdropDebug, order: "shuffle", gap: [100, 310], seed: 41, scrollFactor: [0.25, 1], effects: { scale: 0.6 } }],
-    [_.SceneryFlowObject, { sprites: _.farRoadsideScenery, y: 245, debug: backdropDebug, gap: [700, 1400], seed: 73, scrollFactor: [0.25, 1], effects: { scale: 0.6 } }],
+    [_.SceneryFlowObject, { sprites: _.roadsideStructures, y: 245, stretch: "w", order: "shuffle", gap: [100, 310], seed: 41, scrollFactor: [0.25, 1], effects: { scale: 0.6 } }],
+    [_.SceneryFlowObject, { sprites: _.farRoadsideScenery, y: 245, gap: [700, 1400], seed: 73, scrollFactor: [0.25, 1], effects: { scale: 0.6 } }],
 
     // Дымка проходит перед дальними постройками и скрывается за насыпью
     [_.FogObject, {
@@ -82,11 +80,11 @@ export async function createBackground(showSeams: boolean): Promise<WorldObjects
     // Насыпь перекрывает основания дальних объектов. Дорога и тротуар лежат перед ней
     [_.BackgroundObject, { show: _.roadsideGround, bbox: [-Infinity, 180, Infinity, 295], scrollFactor: [0.38, 1] }],
 
-    [_.RoadObject, { ..._.asphaltRoad, debug: backdropDebug }]
-  ]));
+    [_.RoadObject, _.asphaltRoad]
+  ]) as WorldObjects);
 
   background.push(..._.World.of([
-    [_.SceneryFlowObject, { sprites: _.nearRoadsideScenery, y: 275, debug: backdropDebug, order: "shuffle", gap: [175, 440], seed: 81, scrollFactor: [0.38, 1], effects: { scale: 0.6 } }],
+    [_.SceneryFlowObject, { sprites: _.nearRoadsideScenery, y: 275, order: "shuffle", gap: [175, 440], seed: 81, scrollFactor: [0.38, 1], effects: { scale: 0.6 } }],
     [_.SceneryFlowObject, { sprites: _.moundEdgeDebris, y: 270, gap: [160, 400], seed: 97, scrollFactor: [0.38, 1] }],
     [_.SceneryFlowObject, { sprites: _.curbDebris, y: 225, gap: [180, 360], seed: 193 }]
   ]));

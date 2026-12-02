@@ -231,7 +231,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
 
     const firstX = this.#firstPatternPosition(originX, width, left, stepX);
     const firstY = this.#firstPatternPosition(originY, height, top, stepY);
-    const showSeams = this.go.options.debug?.stretchSeams;
+    const showSeams = this.go.debug.stretchSeamsEnabled;
 
     for (let x = firstX; x < right; x += stepX) {
       for (let y = firstY; y < bottom; y += stepY) {

@@ -186,7 +186,7 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
       // Переопределённый drawBitmap может проверять видимость в своих координатах
       const canCullBitmap = onBitmapCulled != null && this.drawBitmap === GameObjectRender.prototype.drawBitmap;
 
-      if (canCullBitmap && (go.options.debug == null || !go.debug.enabled)) {
+      if (canCullBitmap && !go.debug.enabled) {
         const top = go.canvas.canvas.height - y - go.height;
 
         if (this.#isBitmapCulled(x, top, go.width, go.height)) {

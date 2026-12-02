@@ -11,7 +11,7 @@ export type * from "#engine/game-objects/game-object/debug/types";
 export class GameObjectDebug<T extends GameObject = GameObject> extends ServantObject<T> {
   get enabled() {
     const { bounds, label, inspect } = this.go.options.debug ?? {};
-    return Boolean(bounds || label || inspect);
+    return this.go.game.settings.get("debug").objects || Boolean(bounds || label || inspect);
   }
 
   protected readonly boundsColor: string = "#00FFFF";
@@ -21,17 +21,15 @@ export class GameObjectDebug<T extends GameObject = GameObject> extends ServantO
   }
 
   draw(payload: ObjectRenderPayload, bounds?: Readonly<DebugBounds>) {
-    const { ctx, x, y } = payload;
+    const { x, y } = payload;
     const { width, height } = this.go;
 
     if (!this.enabled || Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(width) || Number.isNaN(height)) {
       return;
     }
 
-    const { bounds: showBounds, label: showLabel, inspect } = this.go.options.debug ?? {};
-
     if (bounds != null) {
-      this.#drawDebug(ctx, showBounds, showLabel, inspect, bounds.left, bounds.top, bounds.right, bounds.bottom, payload);
+      this.#drawDebug(payload, bounds.left, bounds.top, bounds.right, bounds.bottom);
       return;
     }
 
@@ -43,7 +41,7 @@ export class GameObjectDebug<T extends GameObject = GameObject> extends ServantO
     const top = Number.isFinite(height) ? Math.max(0, rawBottom - height) : 0;
     const bottom = Math.min(viewHeight, rawBottom);
 
-    this.#drawDebug(ctx, showBounds, showLabel, inspect, left, top, right, bottom, payload);
+    this.#drawDebug(payload, left, top, right, bottom);
   }
 
   drawPart(payload: ObjectRenderPayload, part: DebugPart) {
@@ -52,39 +50,26 @@ export class GameObjectDebug<T extends GameObject = GameObject> extends ServantO
     }
 
     const { bounds } = part;
-    const { bounds: showBounds, label, inspect } = this.go.options.debug ?? {};
-
-    this.#drawDebug(
-      payload.ctx,
-      showBounds,
-      label,
-      inspect,
-      bounds.left,
-      bounds.top,
-      bounds.right,
-      bounds.bottom,
-      payload,
-      part
-    );
+    this.#drawDebug(payload, bounds.left, bounds.top, bounds.right, bounds.bottom, part);
   }
 
   #drawDebug(
-    ctx: RenderContext,
-    bounds: boolean | string | undefined,
-    label: boolean | undefined,
-    inspect: boolean | undefined,
+    payload: ObjectRenderPayload,
     left: number,
     top: number,
     right: number,
     bottom: number,
-    payload: ObjectRenderPayload,
     part?: DebugPart
   ) {
     if (left >= right || top >= bottom) {
       return;
     }
 
-    if (inspect) {
+    const { ctx } = payload;
+    const { bounds, label, inspect } = this.go.options.debug ?? {};
+    const showAll = this.go.game.settings.get("debug").objects;
+
+    if (inspect || showAll) {
       const frame = this.#getFrameIndex(payload, part);
 
       this.go.canvas.inspector.record({
@@ -98,19 +83,19 @@ export class GameObjectDebug<T extends GameObject = GameObject> extends ServantO
       });
     }
 
-    if (!bounds && !label) {
+    if (!bounds && !label && !showAll) {
       return;
     }
 
     ctx.save();
 
-    if (bounds) {
+    if (bounds || showAll) {
       ctx.strokeStyle = typeof bounds === "string" ? bounds : part?.color ?? this.boundsColor;
       ctx.lineWidth = 1;
       ctx.strokeRect(left, top, right - left, bottom - top);
     }
 
-    if (label) {
+    if (label || showAll) {
       this.#drawLabel(ctx, left, top, payload, part);
     }
 

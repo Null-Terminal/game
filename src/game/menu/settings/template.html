@@ -189,6 +189,16 @@
     <button id="reset-controls" type="button" data-action="resetControls">Сбросить управление</button>
     <p id="controls-error" class="error" role="alert"></p>
   </section>
+
+  <section>
+    <h2>Отладка</h2>
+    <label class="toggle">
+      <input id="debug-objects" type="checkbox" data-action="setDebugObjects"> Границы и подписи объектов
+    </label>
+    <label class="toggle">
+      <input id="show-background-seams" type="checkbox" data-action="setBackgroundSeams"> Швы фона
+    </label>
+  </section>
 </div>
 
 <dialog id="reload-dialog" aria-labelledby="reload-title" aria-describedby="reload-description">
