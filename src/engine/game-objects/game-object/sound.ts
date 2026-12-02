@@ -159,17 +159,17 @@ export class GameObjectSound extends ServantObject {
     const { effects } = sound;
 
     if (effects != null) {
-      for (const effect of effects) {
-        dynamicVolume ||= effect.volume != null;
+      for (const { playback } of effects) {
+        dynamicVolume ||= playback?.frameVolumeMultiplier != null;
 
-        if (effect.envelope != null) {
+        if (playback?.envelope != null) {
           const envelope = context.createGain();
-          effect.envelope.start?.(envelope.gain, now, duration);
+          playback.envelope.start?.(envelope.gain, now, duration);
 
           output.connect(envelope);
           output = envelope;
 
-          envelopes.push({ effect: effect.envelope, gain: envelope });
+          envelopes.push({ effect: playback.envelope, gain: envelope });
         }
       }
     }
@@ -255,7 +255,7 @@ export class GameObjectSound extends ServantObject {
 
     if (effects != null) {
       for (const effect of effects) {
-        volume *= effect.volume?.(this.go) ?? 1;
+        volume *= effect.playback?.frameVolumeMultiplier?.(this.go) ?? 1;
       }
     }
 

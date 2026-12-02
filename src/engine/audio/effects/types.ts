@@ -7,8 +7,11 @@ export interface SoundEnvelope {
 
 export interface SoundEffect {
   buffer?: SoundBufferEffect;
-  volume?(go: GameObject): number;
-  envelope?: SoundEnvelope;
+  playback?: {
+    // Множитель громкости, вычисляемый при запуске звука и после каждого кадра
+    frameVolumeMultiplier?(go: GameObject): number;
+    envelope?: SoundEnvelope;
+  };
 }
 
 export interface SoundBufferEffect {

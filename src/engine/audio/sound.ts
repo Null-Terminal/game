@@ -96,6 +96,6 @@ function applyBufferEffects(buffer: AudioBuffer, effects: readonly SoundBufferEf
 }
 
 function withSoundEffects(sound: LoadedSound, effects: LoadedSoundEffects): LoadedSound {
-  const playback = effects.filter((effect) => effect.volume != null || effect.envelope != null);
+  const playback = effects.filter((effect) => effect.playback != null);
   return playback.length === 0 ? sound : { ...sound, effects: playback };
 }
