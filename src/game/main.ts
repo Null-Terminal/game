@@ -1,10 +1,8 @@
 import "#game/menu";
 import "#game/touch-controls";
 
-import { Camera, Game, RenderCanvas, World, type WorldObjects } from "#engine/game";
+import { Camera, Game, RenderCanvas } from "#engine/game";
 import { createGameStorage } from "#engine/storage";
-
-import type { LoadedAnimation } from "#engine/animation";
 
 import { GameInput } from "#game/input";
 import { loadProjectSettings } from "#game/settings";
@@ -14,8 +12,7 @@ import type { GameTouchControls } from "#game/touch-controls";
 
 const query = new URLSearchParams(location.search);
 
-const person = import("#game/characters/person-object");
-const demoWorld = import("#game/world");
+const demoLevel = import("#game/levels/demo");
 const settings = await loadProjectSettings(createGameStorage());
 
 const canvas = new RenderCanvas(document.getElementById("game") as HTMLCanvasElement, {
@@ -69,40 +66,11 @@ game.onLevelLoad(
 
 async function loadInitialWorld() {
   await game.loadLevel(async () => {
-    const { PersonObject } = await person;
-    const player = World.of([[PersonObject, { y: 230, x: 100 }]]);
-
-    if (query.get("debug") === "1") {
-      enableDebug(player);
-    }
-
-    const { createDemoArenas } = await demoWorld;
-    const arenas = createDemoArenas(query.get("seams") === "1", query.get("debug") === "1");
-    preloadPersonAnimations(Object.values(PersonObject.animations));
-
-    return new World({
-      persistentObjects: player,
-      arenas
+    const { createLevel } = await demoLevel;
+    return createLevel({
+      canvas,
+      debug: query.get("debug") === "1",
+      showSeams: query.get("seams") === "1"
     });
   });
-}
-
-function preloadPersonAnimations(animations: readonly LoadedAnimation[]) {
-  for (const animation of animations) {
-    for (const flipX of [false, true]) {
-      const frames = animation.getSpriteFrames({ flipX });
-
-      for (let index = 0; index < animation.animation.length; index++) {
-        canvas.preloadFrame(frames.get(index));
-      }
-    }
-  }
-}
-
-function enableDebug(objects: WorldObjects) {
-  for (const [, options] of objects) {
-    if (options != null) {
-      options.debug = { ...options.debug, bounds: true, label: true, inspect: true };
-    }
-  }
 }

@@ -1,7 +1,7 @@
 import { Camera, Game, RenderCanvas, World, type WorldObjects } from "#engine/game";
 import { BackgroundFlowObject, BackgroundObject } from "#engine/game-objects";
 
-import { createDemoWorld } from "#game/world";
+import { createDemoObjects } from "#game/levels/demo/layout";
 import { FogObject } from "#game/background/fog-object";
 import { SkyObject } from "#game/background/sky-object";
 import { PersonObject } from "#game/characters/person-object";
@@ -66,7 +66,7 @@ export async function createBenchmarkScene(
     }
   })).create(canvas);
 
-  const objects: WorldObjects = [...await createDemoWorld()];
+  const objects: WorldObjects = [...await createDemoObjects()];
 
   for (let index = objects.length - 1; index >= 0; index--) {
     const objectClass = objects[index]![0];

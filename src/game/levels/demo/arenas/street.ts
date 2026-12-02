@@ -3,6 +3,9 @@ import { foldDeps } from "#utils/fold-deps";
 import type { WorldObjects } from "#engine/game";
 
 import { loadAmbientLoop } from "#game/audio/load-ambient-loop";
+import { createTerminalArena } from "#game/levels/demo/arenas/terminal";
+import { demoConfig } from "#game/levels/demo/config";
+import { createScaffolding } from "#game/levels/demo/components/scaffolding";
 
 const deps = {
   game: import("#engine/game"),
@@ -27,15 +30,15 @@ const deps = {
 };
 
 export async function createStreet(): Promise<WorldObjects> {
-  const [_, ambience] = await Promise.all([
+  const { url, volume, fadeInMs } = demoConfig.audio.streetAmbience;
+  const [_, ambience, scaffolding] = await Promise.all([
     foldDeps(deps),
-
-    // CC0: https://freesound.org/people/Jeffreys2/sounds/455949/
-    loadAmbientLoop("/sounds/street.mp3", { effects: { fadeIn: { durationMs: 80 } } })
+    loadAmbientLoop(url, { effects: { fadeIn: { durationMs: fadeInMs } } }),
+    createScaffolding(0, 3)
   ]);
 
   const street: WorldObjects = _.World.of([
-    [_.LoopingSoundObject, { sound: ambience, volume: 0.65, keepArenaLoaded: false }],
+    [_.LoopingSoundObject, { sound: ambience, volume, keepArenaLoaded: false }],
 
     [_.ElevatorObject, {
       ..._.industrialElevator,
@@ -65,6 +68,7 @@ export async function createStreet(): Promise<WorldObjects> {
       y: 485
     }],
 
+    // Парящие платформы над дорогой
     [_.PlatformObject, {
       show: _.hoverDisc,
       x: 1750,
@@ -79,6 +83,7 @@ export async function createStreet(): Promise<WorldObjects> {
       movement: { sine: { axis: "x", amplitude: 15, length: 90, period: 4 } }
     }],
 
+    // Рычаги, кнопки и терминалы вдоль улицы
     [_.ControlObject, {
       x: 550,
       y: 225,
@@ -106,7 +111,8 @@ export async function createStreet(): Promise<WorldObjects> {
     [_.ArenaTerminalObject, {
       x: 4790,
       y: 225,
-      kind: "aiTerminal"
+      kind: "aiTerminal",
+      arenaSource: createTerminalArena
     }],
 
     [_.ControlObject, {
@@ -128,17 +134,7 @@ export async function createStreet(): Promise<WorldObjects> {
     [_.BackgroundObject, { show: _.scaffoldFrame, x: 1370, y: 225 }]
   ]) as WorldObjects;
 
-  // Каркас первых четырёх ярусов лесов.
-  // Конечный bbox запекает повтор кадра по всей ширине ряда.
-  for (let tier = 0; tier < 4; tier++) {
-    const bottom = 225 + tier * 300;
-
-    street.push(..._.World.of([[_.BackgroundObject, {
-      show: _.scaffoldFrame,
-      stretch: "w",
-      bbox: [2730, bottom, 2730 + 11 * _.scaffoldFrame.maxWidth, bottom + _.scaffoldFrame.maxHeight]
-    }]]));
-  }
+  street.push(...scaffolding.frames);
 
   // Шахта пересекает границу арен, поэтому остаётся вместе с лифтом
   street.push(..._.World.of([[_.BackgroundObject, {
@@ -147,28 +143,7 @@ export async function createStreet(): Promise<WorldObjects> {
     bbox: [2815, 225, 2815 + _.elevatorShaft.maxWidth, 225 + 10 * _.elevatorShaft.maxHeight]
   }]]));
 
-  // Номера колонок с ломкими досками на каждом ярусе
-  const fragileColumnsByTier = [[2, 4], [3, 5], [1, 4], [2, 5]];
+  street.push(...scaffolding.platforms);
 
-  for (let tier = 0; tier < 4; tier++) {
-    const y = 543 + tier * 300;
-
-    for (let column = 0; column < 6; column++) {
-      const x = 3020 + column * 250;
-
-      if (fragileColumnsByTier[tier]!.includes(column)) {
-        street.push(..._.World.of([[_.FallingPlatformObject, {
-          show: _.scaffoldPlank.intact,
-          showBroken: _.scaffoldPlank.broken,
-          fallAfterSeconds: 0.35,
-          x,
-          y
-        }]]));
-
-      } else {
-        street.push(..._.World.of([[_.PlatformObject, { show: _.scaffoldPlank.intact, x, y }]]));
-      }
-    }
-  }
   return street;
 }

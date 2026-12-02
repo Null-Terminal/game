@@ -5,7 +5,7 @@ import type * as GameModule from "#engine/game";
 
 import type * as AmbientLoopModule from "#game/audio/load-ambient-loop";
 import type * as ShaftModule from "#game/sprites/platforms/elevator/shaft";
-import type * as WorldModule from "#game/world";
+import type * as ArenasModule from "#game/levels/demo/arenas";
 import type * as PersonModule from "#game/characters/person-object";
 import type * as BoundaryModule from "#game/world/arena-boundary-object";
 
@@ -22,10 +22,10 @@ test("the demo loads its street and permanent background arenas", async ({ page 
 test("scaffold transition loads the upper arena after the street unloads", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
-  const result = await page.evaluate(async ({ gameUrl, worldUrl, personUrl, boundaryUrl }) => {
+  const result = await page.evaluate(async ({ gameUrl, arenasUrl, personUrl, boundaryUrl }) => {
     const [{ Camera, Game, RenderCanvas, World }, { createDemoArenas }, { PersonObject }, { ArenaBoundaryObject }] = await Promise.all([
       import(gameUrl) as Promise<typeof GameModule>,
-      import(worldUrl) as Promise<typeof WorldModule>,
+      import(arenasUrl) as Promise<typeof ArenasModule>,
       import(personUrl) as Promise<typeof PersonModule>,
       import(boundaryUrl) as Promise<typeof BoundaryModule>
     ]);
@@ -73,7 +73,7 @@ test("scaffold transition loads the upper arena after the street unloads", async
     }
   }, {
     gameUrl: "/src/engine/game.ts",
-    worldUrl: "/src/game/world.ts",
+    arenasUrl: "/src/game/levels/demo/arenas.ts",
     personUrl: "/src/game/characters/person-object.ts",
     boundaryUrl: "/src/game/world/arena-boundary-object.ts"
   });
@@ -90,11 +90,11 @@ test("scaffold transition loads the upper arena after the street unloads", async
 test("street ambience follows its arena lifecycle", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
-  const result = await page.evaluate(async ({ audioUrl, gameUrl, worldUrl, ambientLoopUrl }) => {
+  const result = await page.evaluate(async ({ audioUrl, gameUrl, arenasUrl, ambientLoopUrl }) => {
     const [{ getAudioContext, loadSound, loadSoundBuffer }, { Camera, Game, RenderCanvas, World }, { createDemoArenas }, { loadAmbientLoop }] = await Promise.all([
       import(audioUrl) as Promise<typeof AudioModule>,
       import(gameUrl) as Promise<typeof GameModule>,
-      import(worldUrl) as Promise<typeof WorldModule>,
+      import(arenasUrl) as Promise<typeof ArenasModule>,
       import(ambientLoopUrl) as Promise<typeof AmbientLoopModule>
     ]);
 
@@ -202,7 +202,7 @@ test("street ambience follows its arena lifecycle", async ({ page }) => {
   }, {
     audioUrl: "/src/engine/audio.ts",
     gameUrl: "/src/engine/game.ts",
-    worldUrl: "/src/game/world.ts",
+    arenasUrl: "/src/game/levels/demo/arenas.ts",
     ambientLoopUrl: "/src/game/audio/load-ambient-loop.ts"
   });
 
@@ -220,10 +220,10 @@ test("street ambience follows its arena lifecycle", async ({ page }) => {
 test("the shaft remains visible above the elevator after the background arena loads", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
-  const { visible, hidden } = await page.evaluate(async ({ gameUrl, worldUrl, shaftUrl }) => {
+  const { visible, hidden } = await page.evaluate(async ({ gameUrl, arenasUrl, shaftUrl }) => {
     const [{ Camera, Game, RenderCanvas, World }, { createDemoArenas }, { elevatorShaft }] = await Promise.all([
       import(gameUrl) as Promise<typeof GameModule>,
-      import(worldUrl) as Promise<typeof WorldModule>,
+      import(arenasUrl) as Promise<typeof ArenasModule>,
       import(shaftUrl) as Promise<typeof ShaftModule>
     ]);
 
@@ -266,7 +266,7 @@ test("the shaft remains visible above the elevator after the background arena lo
     return { visible, hidden };
   }, {
     gameUrl: "/src/engine/game.ts",
-    worldUrl: "/src/game/world.ts",
+    arenasUrl: "/src/game/levels/demo/arenas.ts",
     shaftUrl: "/src/game/sprites/platforms/elevator/shaft.ts"
   });
 

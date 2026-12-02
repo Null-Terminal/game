@@ -8,6 +8,7 @@ import { LiquidObject, type LiquidKind } from "#game/terrain/liquid-object";
 import { PersonObject } from "#game/characters/person-object";
 import { PickupObject, type PickupKind } from "#game/interactables/pickup-object";
 import { ArenaBoundaryObject, ArenaTerminalObject } from "#game/world";
+import { createTerminalArena } from "#game/levels/demo/arenas/terminal";
 
 export interface InteractionScene {
   game: ProjectGame;
@@ -68,7 +69,12 @@ export async function createInteractionScene(): Promise<InteractionScene> {
     },
 
     createArenaTerminal() {
-      return createObject(ArenaTerminalObject, { kind: "aiTerminal", x: 400, y: 100 });
+      return createObject(ArenaTerminalObject, {
+        kind: "aiTerminal",
+        x: 400,
+        y: 100,
+        arenaSource: createTerminalArena
+      });
     },
 
     createPickup(kind) {

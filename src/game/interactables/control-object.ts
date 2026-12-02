@@ -18,7 +18,7 @@ export type ControlOptions = GameObjectOptions<DefaultGameObjectOptions & {
   showDeactivate?: LoadedAnimation;
 }>;
 
-export class ControlObject extends InteractObject<ControlOptions> {
+export class ControlObject<T extends ControlOptions = ControlOptions> extends InteractObject<T> {
   static readonly kinds = controlKinds;
 
   get active(): boolean {
@@ -37,7 +37,7 @@ export class ControlObject extends InteractObject<ControlOptions> {
     });
   }
 
-  override create(game: Game, poolPointer: PoolPointer, opts?: ControlOptions, snapshot?: StateValue) {
+  override create(game: Game, poolPointer: PoolPointer, opts?: T, snapshot?: StateValue) {
     if (opts == null) {
       throw new TypeError("Control kind is required");
     }

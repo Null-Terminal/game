@@ -4,6 +4,7 @@ import type { WorldObjects } from "#engine/game";
 import type { BackgroundObjectDebugOptions } from "#engine/game-objects";
 
 import { loadAmbientLoop } from "#game/audio/load-ambient-loop";
+import { demoConfig } from "#game/levels/demo/config";
 
 const deps = {
   game: import("#engine/game"),
@@ -32,16 +33,16 @@ const floors = [[-Infinity, Infinity]] as const;
 const fogTexture = { density: 22, seed: 0x4e2d9a71 } as const;
 
 export async function createBackground(showSeams: boolean): Promise<WorldObjects> {
+  const { url, volume } = demoConfig.audio.music;
   const [_, music] = await Promise.all([
     foldDeps(deps),
-
-    // CC0: https://opengameart.org/content/emptycity-background-music
-    loadAmbientLoop("/sounds/music-empty-city.mp3", { volume: 0.3, category: "music" })
+    loadAmbientLoop(url, { volume, category: "music" })
   ]);
 
   const backdropDebug: BackgroundObjectDebugOptions = { stretchSeams: showSeams };
   const background: WorldObjects = _.World.of([
     [_.LoopingSoundObject, { sound: music }],
+
     // Небо: звёзды, редкие молнии, облака и дальние ступенчатые полосы
     [_.SkyObject, {
       show: "sky",
