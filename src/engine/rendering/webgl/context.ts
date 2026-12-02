@@ -4,11 +4,13 @@ import { CanvasRasterCache } from "#engine/rendering/webgl/raster-cache";
 import { createWebGLProgram, type Uniforms } from "#engine/rendering/webgl/program";
 import { WebGLTextureCache } from "#engine/rendering/webgl/texture-cache";
 
+import type { RenderFrame } from "#engine/rendering/frame";
+import type { FrameDrawingContext } from "#engine/rendering/types";
 import type { ContextState, Matrix, Rect, RGBAColor } from "#engine/rendering/webgl/types";
 
 export class WebGLUnavailableError extends Error {}
 
-export class WebGLCanvasContext extends Destroyable {
+export class WebGLCanvasContext extends Destroyable implements FrameDrawingContext {
   readonly canvas: HTMLCanvasElement;
 
   globalAlpha = 1;
@@ -175,11 +177,8 @@ export class WebGLCanvasContext extends Destroyable {
     this.fillStyle = fill;
   }
 
-  drawImage(image: ImageBitmap, x: number, y: number): void;
-  drawImage(image: ImageBitmap, x: number, y: number, width: number, height: number): void;
-  drawImage(image: ImageBitmap, sx: number, sy: number, sw: number, sh: number, x: number, y: number, width: number, height: number): void;
-  drawImage(
-    image: ImageBitmap,
+  drawFrame(
+    image: RenderFrame,
     x: number,
     y: number,
     width?: number,
@@ -208,16 +207,16 @@ export class WebGLCanvasContext extends Destroyable {
 
   fillText(text: string, x: number, y: number) {
     const { image, ascent } = this.#raster.textImage(text, this.font, this.fillStyle);
-    this.drawImage(image, x - 1, y - ascent - 1);
+    this.drawFrame(image, x - 1, y - ascent - 1);
   }
 
-  preloadTexture(image: ImageBitmap) {
+  preloadTexture(image: RenderFrame) {
     if (!this.#lost && image.width > 0 && image.height > 0) {
       this.#textures.bind(image, this.imageSmoothingEnabled);
     }
   }
 
-  releaseTexture(image: ImageBitmap) {
+  releaseTexture(image: RenderFrame) {
     this.#textures.release(image);
   }
 
@@ -256,7 +255,7 @@ export class WebGLCanvasContext extends Destroyable {
   }
 
   #drawImage(
-    image: ImageBitmap,
+    image: RenderFrame,
     x: number,
     y: number,
     width: number,

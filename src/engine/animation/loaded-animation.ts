@@ -5,8 +5,10 @@ import type { AnimationDefinition } from "#lib/animation-definition";
 import { resolveVisitors } from "#engine/game-objects/visitors";
 import { resolveAnimationHooks } from "#engine/animation/hooks";
 
+import { PatternFrame, SpriteFrame } from "#engine/animation/frame";
+
 import type { LoadedSound } from "#engine/audio";
-import type { BitmapFrames, FrameEffects, PatternAxis } from "#engine/animation/types";
+import type { AnimationFrames, FrameEffects, PatternAxis } from "#engine/animation/types";
 import type { BBoxTuple } from "#engine/rtree";
 
 const MAX_REPEAT_PATTERN_SIZE = 1024;
@@ -58,8 +60,8 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     return (scaleX || scaleY || 1) * params.scale;
   }
 
-  readonly #spriteFrames = new Map<string, BitmapFrames>();
-  readonly #patternFrames = new Map<string, BitmapFrames>();
+  readonly #spriteFrames = new Map<string, AnimationFrames<SpriteFrame>>();
+  readonly #patternFrames = new Map<string, AnimationFrames<PatternFrame>>();
 
   @cache
   get #maxWidth(): number {
@@ -114,7 +116,7 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     ];
   }
 
-  getSpriteFrames(effects: FrameEffects = DEFAULT_FRAME_EFFECTS): BitmapFrames {
+  getSpriteFrames(effects: FrameEffects = DEFAULT_FRAME_EFFECTS): AnimationFrames<SpriteFrame> {
     const key = this.#getEffectsKey(effects);
     const fromCache = this.#spriteFrames.get(key);
 
@@ -127,11 +129,11 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     const flipX = effects.flipX ?? false;
     const flipY = effects.flipY ?? false;
 
-    const frames: (ImageBitmap | undefined)[] = [];
-    const bakedEffects = { opacity, scale, flipX, flipY };
+    const frames: (SpriteFrame | undefined)[] = [];
+    const bakedEffects = { opacity, scale: this.scale * scale, flipX, flipY };
 
-    const variant: BitmapFrames = {
-      get: (index) => frames[index] ??= this.#bakeSpriteFrame(index, bakedEffects),
+    const variant: AnimationFrames<SpriteFrame> = {
+      get: (index) => frames[index] ??= this.#createSpriteFrame(index, bakedEffects),
 
       matches: (next) => (
         (next.opacity ?? this.animation.params.opacity) === opacity &&
@@ -145,18 +147,18 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     return variant;
   }
 
-  getSpriteFrame(index: number, effects?: FrameEffects): ImageBitmap {
+  getSpriteFrame(index: number, effects?: FrameEffects): SpriteFrame {
     return this.getSpriteFrames(effects).get(index);
   }
 
-  getPatternFrames(width: number, height: number, effects?: FrameEffects): BitmapFrames;
-  getPatternFrames(width: number, height: number, axis: PatternAxis, effects?: FrameEffects): BitmapFrames;
+  getPatternFrames(width: number, height: number, effects?: FrameEffects): AnimationFrames<PatternFrame>;
+  getPatternFrames(width: number, height: number, axis: PatternAxis, effects?: FrameEffects): AnimationFrames<PatternFrame>;
   getPatternFrames(
     width: number,
     height: number,
     axisOrEffects: PatternAxis | FrameEffects = DEFAULT_FRAME_EFFECTS,
     effects: FrameEffects = DEFAULT_FRAME_EFFECTS
-  ): BitmapFrames {
+  ): AnimationFrames<PatternFrame> {
     const axis = typeof axisOrEffects === "string" ? axisOrEffects : null;
     effects = typeof axisOrEffects === "string" ? effects : axisOrEffects;
 
@@ -176,11 +178,11 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     }
 
     const spriteFrames = this.getSpriteFrames(effects);
-    const frames: (ImageBitmap | undefined)[] = [];
-    const variant: BitmapFrames = {
-      get: (index) =>
-        frames[index] ??= this.#bakePatternFrame(index, width, height, axis, spriteFrames),
+    const frames: (PatternFrame | undefined)[] = [];
+    const region = axis == null ? undefined : this.animation.params.repeat?.[axis];
 
+    const variant: AnimationFrames<PatternFrame> = {
+      get: (index) => frames[index] ??= new PatternFrame(spriteFrames.get(index), width, height, axis != null, region),
       matches: spriteFrames.matches
     };
 
@@ -188,15 +190,15 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     return variant;
   }
 
-  getPatternFrame(index: number, width: number, height: number, effects?: FrameEffects): ImageBitmap;
-  getPatternFrame(index: number, width: number, height: number, axis: PatternAxis, effects?: FrameEffects): ImageBitmap;
+  getPatternFrame(index: number, width: number, height: number, effects?: FrameEffects): PatternFrame;
+  getPatternFrame(index: number, width: number, height: number, axis: PatternAxis, effects?: FrameEffects): PatternFrame;
   getPatternFrame(
     index: number,
     width: number,
     height: number,
     axisOrEffects: PatternAxis | FrameEffects = DEFAULT_FRAME_EFFECTS,
     effects?: FrameEffects
-  ): ImageBitmap {
+  ): PatternFrame {
     const frames = typeof axisOrEffects === "string" ?
       this.getPatternFrames(width, height, axisOrEffects, effects) :
       this.getPatternFrames(width, height, axisOrEffects);
@@ -204,93 +206,14 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     return frames.get(index);
   }
 
-  #bakePatternFrame(
-    index: number,
-    width: number,
-    height: number,
-    axis: PatternAxis | null,
-    spriteFrames: BitmapFrames
-  ): ImageBitmap {
-    const image = spriteFrames.get(index);
+  #createSpriteFrame(index: number, effects: Required<FrameEffects>): SpriteFrame {
     const sprite = this.animation.at(index);
 
     if (sprite == null) {
       throw new Error(`${this.constructor.name}: Sprite frame ${index} not found (total: ${this.animation.length})`);
     }
 
-    const region = axis == null ? null : this.animation.params.repeat?.[axis];
-
-    const cellWidth = this.#getRepeatCellSize(region?.width, sprite.width, image.width);
-    const cellHeight = this.#getRepeatCellSize(region?.height, sprite.height, image.height);
-
-    if (axis != null) {
-      width = Math.max(cellWidth, Math.floor(width / cellWidth) * cellWidth);
-      height = Math.max(cellHeight, Math.floor(height / cellHeight) * cellHeight);
-    }
-
-    const canvas = new OffscreenCanvas(width, height);
-    const ctx = canvas.getContext("2d")!;
-
-    let source: CanvasImageSource = image;
-
-    if (region != null) {
-      const fragment = new OffscreenCanvas(cellWidth, cellHeight);
-      const fragmentCtx = fragment.getContext("2d")!;
-
-      fragmentCtx.drawImage(
-        image,
-        region.x * image.width / sprite.width,
-        region.y * image.height / sprite.height,
-        region.width * image.width / sprite.width,
-        region.height * image.height / sprite.height,
-        0, 0, cellWidth, cellHeight
-      );
-
-      source = fragment;
-    }
-
-    ctx.fillStyle = ctx.createPattern(source, "repeat")!;
-    ctx.fillRect(0, 0, width, height);
-
-    return canvas.transferToImageBitmap();
-  }
-
-  #bakeSpriteFrame(index: number, effects: Required<FrameEffects>): ImageBitmap {
-    const sprite = this.animation.at(index);
-
-    if (sprite == null) {
-      throw new Error(`${this.constructor.name}: Sprite frame ${index} not found (total: ${this.animation.length})`);
-    }
-
-    const resolvedScale = this.scale * effects.scale;
-
-    const spriteWidth = sprite.width * resolvedScale;
-    const spriteHeight = sprite.height * resolvedScale;
-
-    const canvas = new OffscreenCanvas(spriteWidth, spriteHeight);
-    const ctx = canvas.getContext("2d")!;
-
-    const flipX = effects.flipX ? -1 : 1;
-    const flipY = effects.flipY ? -1 : 1;
-
-    ctx.scale(flipX, flipY);
-    ctx.globalAlpha = effects.opacity;
-
-    ctx.drawImage(
-      this.image,
-
-      sprite.x,
-      sprite.y,
-      sprite.width,
-      sprite.height,
-
-      0,
-      0,
-      spriteWidth * flipX,
-      spriteHeight * flipY
-    );
-
-    return canvas.transferToImageBitmap();
+    return new SpriteFrame(this.image, sprite, effects);
   }
 
   #resolveSize(size: number): number {
@@ -319,10 +242,6 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     }
 
     return size;
-  }
-
-  #getRepeatCellSize(regionSize: number | undefined, frameSize: number, imageSize: number) {
-    return regionSize == null ? imageSize : Math.max(1, Math.round(regionSize * imageSize / frameSize));
   }
 
   #getEffectsKey(effects: FrameEffects) {

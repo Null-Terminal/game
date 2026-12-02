@@ -1,8 +1,10 @@
 import { SeededRandom } from "#utils/seeded-random";
 import { isInRange } from "#utils/validators";
 
+import { ProceduralFrame, type RenderFrame } from "#engine/rendering";
+
 export interface FogStrip {
-  image: ImageBitmap;
+  image: RenderFrame;
   top: number;
   sourceHeight: number;
 }
@@ -57,57 +59,57 @@ export class FogTexture {
     const top = Math.floor(centerY - halfHeight * 1.05) - 2;
     const bottom = Math.ceil(centerY + halfHeight * 1.05) + 2;
 
-    const canvas = new OffscreenCanvas(width, Math.max(1, bottom - top));
-    const ctx = canvas.getContext("2d")!;
-    ctx.translate(0, -top);
+    const image = new ProceduralFrame(width, Math.max(1, bottom - top), (ctx) => {
+      ctx.translate(0, -top);
 
-    const band = ctx.createLinearGradient(0, centerY - halfHeight, 0, centerY + halfHeight);
+      const band = ctx.createLinearGradient(0, centerY - halfHeight, 0, centerY + halfHeight);
 
-    band.addColorStop(0, "rgba(89, 125, 161, 0)");
-    band.addColorStop(0.5, "rgba(100, 136, 171, 0.38)");
-    band.addColorStop(1, "rgba(89, 125, 161, 0)");
+      band.addColorStop(0, "rgba(89, 125, 161, 0)");
+      band.addColorStop(0.5, "rgba(100, 136, 171, 0.38)");
+      band.addColorStop(1, "rgba(89, 125, 161, 0)");
 
-    ctx.fillStyle = band;
-    ctx.fillRect(0, centerY - halfHeight, width, halfHeight * 2);
+      ctx.fillStyle = band;
+      ctx.fillRect(0, centerY - halfHeight, width, halfHeight * 2);
 
-    const random = new SeededRandom(seed);
+      const random = new SeededRandom(seed);
 
-    // Повторяем крайние клубы с другой стороны тайла, чтобы не появлялся шов
-    for (let i = 0; i < density; i++) {
-      const x = random.next() * width;
-      const y = centerY + (random.next() - 0.5) * halfHeight;
+      // Повторяем крайние клубы с другой стороны тайла, чтобы не появлялся шов
+      for (let i = 0; i < density; i++) {
+        const x = random.next() * width;
+        const y = centerY + (random.next() - 0.5) * halfHeight;
 
-      const radiusX = 110 + random.next() * 190;
-      const radiusY = halfHeight * (0.25 + random.next() * 0.3);
+        const radiusX = 110 + random.next() * 190;
+        const radiusY = halfHeight * (0.25 + random.next() * 0.3);
 
-      for (let repeat = -1; repeat <= 1; repeat++) {
-        ctx.save();
-        ctx.translate(x + repeat * width, y);
-        ctx.scale(radiusX, radiusY);
+        for (let repeat = -1; repeat <= 1; repeat++) {
+          ctx.save();
+          ctx.translate(x + repeat * width, y);
+          ctx.scale(radiusX, radiusY);
 
-        const puff = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+          const puff = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
 
-        puff.addColorStop(0, "rgba(135, 167, 194, 0.55)");
-        puff.addColorStop(0.55, "rgba(114, 150, 181, 0.25)");
-        puff.addColorStop(1, "rgba(92, 129, 163, 0)");
+          puff.addColorStop(0, "rgba(135, 167, 194, 0.55)");
+          puff.addColorStop(0.55, "rgba(114, 150, 181, 0.25)");
+          puff.addColorStop(1, "rgba(92, 129, 163, 0)");
 
-        ctx.fillStyle = puff;
-        ctx.fillRect(-1, -1, 2, 2);
-        ctx.restore();
+          ctx.fillStyle = puff;
+          ctx.fillRect(-1, -1, 2, 2);
+          ctx.restore();
+        }
       }
-    }
 
-    if (fade != null) {
-      const fadeGradient = ctx.createLinearGradient(0, height * fade[0], 0, height * fade[1]);
+      if (fade != null) {
+        const fadeGradient = ctx.createLinearGradient(0, height * fade[0], 0, height * fade[1]);
 
-      fadeGradient.addColorStop(0, "#000");
-      fadeGradient.addColorStop(1, "#0000");
+        fadeGradient.addColorStop(0, "#000");
+        fadeGradient.addColorStop(1, "#0000");
 
-      ctx.globalCompositeOperation = "destination-in";
-      ctx.fillStyle = fadeGradient;
-      ctx.fillRect(0, top, width, bottom - top);
-    }
+        ctx.globalCompositeOperation = "destination-in";
+        ctx.fillStyle = fadeGradient;
+        ctx.fillRect(0, top, width, bottom - top);
+      }
+    });
 
-    return { image: canvas.transferToImageBitmap(), top, sourceHeight: height };
+    return { image, top, sourceHeight: height };
   }
 }

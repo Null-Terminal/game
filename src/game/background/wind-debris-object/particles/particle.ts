@@ -106,7 +106,7 @@ export abstract class WindParticle {
 
     ctx.setTransform(cos * scale * flip, sin * scale * flip, -sin * scale, cos * scale, x, y);
     ctx.globalAlpha = this.opacity(flip);
-    ctx.drawImage(image, -image.width / 2, -image.height / 2);
+    ctx.drawFrame(image, -image.width / 2, -image.height / 2);
 
     if (!collectDebugPart) {
       return null;

@@ -1,7 +1,7 @@
 import { GameObjectRender, type BitmapRenderPayload, type ObjectRenderPayload } from "#engine/game-objects/game-object";
 import { getBackgroundScrollFactor } from "#engine/game-objects/background-object/scroll-factor";
 
-import type { RenderContext } from "#engine/rendering";
+import type { RenderContext, RenderFrame } from "#engine/rendering";
 import type { BackgroundObject } from "#engine/game-objects/background-object";
 
 type Axis = "w" | "h";
@@ -75,13 +75,13 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
       return;
     }
 
-    const image = this.getPatternBitmap(payload, go.width, go.height);
+    const image = this.getPatternFrame(payload, go.width, go.height);
     this.drawPattern(payload, image, bounds);
   }
 
   drawPattern(
     payload: ObjectRenderPayload,
-    pattern: ImageBitmap,
+    pattern: RenderFrame,
     bounds?: Readonly<VisibleBounds>
   ) {
     const { go } = this;
@@ -137,7 +137,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
 
     const { bbox } = go;
 
-    const image = animation.getSpriteFrame(frameIndex, go.effects);
+    const image = this.getSpriteFrame(payload);
     const sprite = animation.animation.at(frameIndex)!;
 
     const { repeat } = animation.animation.params;
@@ -168,7 +168,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
 
     // Повторы не заходят на центральный кадр, чтобы прозрачность не накладывалась дважды
     if (repeatHeight && left < right && hasVerticalRepeat) {
-      const pattern = this.getPatternBitmap(payload, viewWidth, viewHeight, "height");
+      const pattern = this.getPatternFrame(payload, viewWidth, viewHeight, "height");
       const patternX = originX + (repeat?.height?.x ?? 0) * image.width / sprite.width;
       const patternY = originY + image.height;
 
@@ -184,7 +184,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
     }
 
     if (repeatWidth && top < bottom && hasHorizontalRepeat) {
-      const pattern = this.getPatternBitmap(payload, viewWidth, image.height, "width");
+      const pattern = this.getPatternFrame(payload, viewWidth, image.height, "width");
       const patternX = originX + image.width;
       const patternY = originY + (repeat?.width?.y ?? 0) * image.height / sprite.height;
 
@@ -207,14 +207,14 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
       ctx.beginPath();
       ctx.rect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
       ctx.clip();
-      ctx.drawImage(image, originX, originY);
+      ctx.drawFrame(image, originX, originY);
       ctx.restore();
     }
   }
 
   #fillPattern(
     ctx: RenderContext,
-    pattern: ImageBitmap,
+    pattern: RenderFrame,
     bounds: Readonly<VisibleBounds>,
     originX: number,
     originY: number,
@@ -248,7 +248,7 @@ export class BackgroundObjectRender<T extends BackgroundObject = BackgroundObjec
         const drawWidth = drawRight - drawX;
         const drawHeight = drawBottom - drawY;
 
-        ctx.drawImage(
+        ctx.drawFrame(
           pattern,
           drawX - x, drawY - y, drawWidth, drawHeight,
           drawX, drawY, drawWidth, drawHeight

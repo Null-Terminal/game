@@ -62,7 +62,7 @@ test("nearby objects take batch slots and farther objects wake in distance order
       const farther = createProbe(480);
       const middle = createProbe(470);
       const closer = createProbe(460);
-      const ctx = canvas.canvas.getContext("2d")!;
+      const ctx = canvas.context;
       const now = performance.now() + 1000;
 
       const sample = (offset: number) => {
@@ -103,7 +103,7 @@ test("all distant objects sleep on the next sleep check", async ({ page }) => {
 
       const second = createProbe(420);
       const third = createProbe(440);
-      const ctx = canvas.canvas.getContext("2d")!;
+      const ctx = canvas.context;
       const now = performance.now() + 1000;
       const sample = (offset: number) => {
         canvas.events.beforeRender.emit({ ctx, now: now + offset, delta: 0.016 });
@@ -220,7 +220,7 @@ test("distant objects start asleep and resume movement, rendering, and collision
       collides: world.hasCollision(...bounds)
     };
 
-    const ctx = canvas.canvas.getContext("2d")!;
+    const ctx = canvas.context;
     const frame = { ctx, now: 16, delta: 0.016 };
     canvas.events.beforeRender.emit(frame);
     canvas.events.scene.emit(frame);
@@ -263,7 +263,7 @@ test("distance wakeup preserves paused movement", async ({ page }) => {
     game.camera.x = 300;
     game.sleep.sync();
 
-    const ctx = canvas.canvas.getContext("2d")!;
+    const ctx = canvas.context;
     canvas.events.beforeRender.emit({ ctx, now: 100, delta: 1 });
     const pausedX = probe.x;
 
@@ -354,7 +354,7 @@ test("waking a background restores its original drawing order", async ({ page })
     game.camera.x = 0;
     game.sleep.sync();
 
-    const ctx = canvas.canvas.getContext("2d")!;
+    const ctx = canvas.context;
     canvas.events.background.emit({ ctx, now: 16, delta: 0.016 });
 
     destroy();
@@ -369,7 +369,7 @@ test("sleep and wake checks use separate frame time intervals", async ({ page })
   const scene = await createScene(page);
 
   const result = await scene.evaluate(({ game, canvas, probe, destroy }) => {
-    const ctx = canvas.canvas.getContext("2d")!;
+    const ctx = canvas.context;
     const now = performance.now() + 1000;
     const tick = (time: number) => {
       canvas.events.beforeRender.emit({ ctx, now: time, delta: 0.001 });

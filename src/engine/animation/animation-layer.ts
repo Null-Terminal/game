@@ -56,7 +56,7 @@ export class AnimationLayer {
     const top = ctx.canvas.height - Math.round(y) + Math.round(this.#camera.y) - Math.round(anchorHeight);
 
     if (left < ctx.canvas.width && top < ctx.canvas.height && left + image.width > 0 && top + image.height > 0) {
-      ctx.drawImage(image, left, top);
+      ctx.drawFrame(image, left, top);
     }
   }
 

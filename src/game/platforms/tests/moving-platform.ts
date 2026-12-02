@@ -72,7 +72,7 @@ export async function createMovingPlatformScene({
     plank,
 
     step(delta, now) {
-      const ctx = element.getContext("2d")!;
+      const ctx = canvas.context;
       const frame = { ctx, delta, now };
 
       canvas.events.beforeRender.emit(frame);

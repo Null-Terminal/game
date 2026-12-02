@@ -1,9 +1,12 @@
 import { Destroyable } from "#lib/destroyable";
 
+import { ProceduralFrame } from "#engine/rendering/frame";
+
+import type { RenderFrame } from "#engine/rendering/frame";
 import type { RGBAColor } from "#engine/rendering/webgl/types";
 
 interface TextEntry {
-  image: ImageBitmap;
+  image: RenderFrame;
   ascent: number;
 }
 
@@ -17,7 +20,7 @@ export class CanvasRasterCache extends Destroyable {
   readonly #colors = new Map<string, RGBAColor>();
   readonly #text = new Map<string, TextEntry>();
 
-  constructor(releaseTexture: (image: ImageBitmap) => void) {
+  constructor(releaseTexture: (image: RenderFrame) => void) {
     super();
 
     this.#releaseTexture = releaseTexture;
@@ -72,14 +75,13 @@ export class CanvasRasterCache extends Destroyable {
     const width = Math.max(1, Math.ceil(metrics.width) + 2);
     const height = Math.max(1, ascent + Math.ceil(metrics.actualBoundingBoxDescent) + 2);
 
-    const canvas = new OffscreenCanvas(width, height);
-    const ctx = canvas.getContext("2d")!;
+    const image = new ProceduralFrame(width, height, (ctx) => {
+      ctx.font = font;
+      ctx.fillStyle = fill;
+      ctx.fillText(text, 1, ascent + 1);
+    });
 
-    ctx.font = font;
-    ctx.fillStyle = fill;
-    ctx.fillText(text, 1, ascent + 1);
-
-    const entry = { image: canvas.transferToImageBitmap(), ascent };
+    const entry = { image, ascent };
     this.#text.set(key, entry);
 
     if (this.#text.size > MAX_TEXT_ENTRIES) {
@@ -88,7 +90,6 @@ export class CanvasRasterCache extends Destroyable {
 
       this.#text.delete(oldest);
       this.#releaseTexture(removed.image);
-
       removed.image.close();
     }
 

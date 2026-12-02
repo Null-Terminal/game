@@ -49,7 +49,7 @@ test("the asphalt sprite draws the road and provides its collision and sounds", 
       player.move(5, -1, 1 / 60);
       canvas.width = 1800;
       const ctx = canvas.canvas.getContext("2d")!;
-      const frame = { ctx, delta: 1 / 60, now: 1000 };
+      const frame = { ctx: canvas.context, delta: 1 / 60, now: 1000 };
       const drawOrder: string[] = [];
       const drawRoad = asphalt.render.drawBitmap.bind(asphalt.render);
       const drawSidewalk = sidewalk.render.drawBitmap.bind(sidewalk.render);
@@ -66,7 +66,7 @@ test("the asphalt sprite draws the road and provides its collision and sounds", 
       canvas.events.ui.emit(frame);
       canvas.events.afterRender.emit();
 
-      const tile = sprite.getSpriteFrame(0);
+      const tile = sprite.getSpriteFrame(0).getBitmap();
       const pixels = ctx.getImageData(0, canvas.height - 1, canvas.width, 1).data;
       const visibleTiles = [10, tile.width + 10, 2 * tile.width + 10].every((x) => pixels[x * 4 + 3] === 255);
 
@@ -117,7 +117,7 @@ test("a finite road with only a surface stops drawing and colliding at its horiz
       camera.y = 0;
       const ctx = canvas.canvas.getContext("2d")!;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      canvas.events.background.emit({ ctx, delta: 1 / 60, now: 1000 });
+      canvas.events.background.emit({ ctx: canvas.context, delta: 1 / 60, now: 1000 });
 
       const xPositions = [80, 110, 1090, 1120];
       const y = canvas.height - 20 + Math.round(camera.y);

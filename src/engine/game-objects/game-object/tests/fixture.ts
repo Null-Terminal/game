@@ -159,7 +159,7 @@ export async function createLifecycleScene() {
     },
 
     tick(delta: number, now: number) {
-      const ctx = element.getContext("2d")!;
+      const ctx = canvas.context;
       canvas.events.beforeRender.emit({ ctx, delta, now });
     },
 

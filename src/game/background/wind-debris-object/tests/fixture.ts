@@ -37,7 +37,7 @@ export async function createWindDebrisScene(): Promise<WindDebrisScene> {
     throw new Error("Wind debris fixture: object was not created");
   }
 
-  const ctx = element.getContext("2d")!;
+  const ctx = canvas.context;
 
   return {
     debris,

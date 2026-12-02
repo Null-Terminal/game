@@ -37,7 +37,7 @@ export async function createFogScene(): Promise<FogScene> {
     throw new Error("Fog fixture: object was not created");
   }
 
-  const ctx = element.getContext("2d")!;
+  const ctx = canvas.context;
 
   return {
     fog,

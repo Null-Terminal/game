@@ -30,7 +30,7 @@ export class FogObjectRender extends GameObjectRender<FogObject> {
   }
 
   readonly #clearTexture = () => {
-    this.#texture?.image.close();
+    this.go.canvas.releaseFrame(this.#texture?.image);
     this.#texture = null;
     this.#builder = null;
     this.#appearance = null;
@@ -51,7 +51,7 @@ export class FogObjectRender extends GameObjectRender<FogObject> {
     const bandHeight = this.go.height;
 
     if (this.#texture?.image.width !== stripWidth || this.#texture.sourceHeight !== bandHeight) {
-      this.#texture?.image.close();
+      this.go.canvas.releaseFrame(this.#texture?.image);
       this.#texture = this.#builder!.build(stripWidth, bandHeight);
     }
 
@@ -122,7 +122,7 @@ export class FogObjectRender extends GameObjectRender<FogObject> {
     const offset = ((scroll % image.width) + image.width) % image.width;
 
     for (let x = -offset; x < width; x += image.width) {
-      ctx.drawImage(image, x, y + texture.top);
+      ctx.drawFrame(image, x, y + texture.top);
     }
   }
 }

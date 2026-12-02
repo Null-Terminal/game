@@ -107,7 +107,7 @@ test("a restored arena continues a route from its saved point", async ({ page })
     const arena = await world.arenas.loadArena(source);
     const first = world.objects.objects[ArenaProbe.kind]!.buffer.find((go) => go.arena === arena)!;
 
-    const ctx = canvas.canvas.getContext("2d")!;
+    const ctx = canvas.context;
     const tick = (delta: number) => canvas.events.beforeRender.emit({ ctx, delta, now: 0 });
 
     tick(0.1);

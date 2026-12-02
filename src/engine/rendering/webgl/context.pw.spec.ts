@@ -1,23 +1,24 @@
 import { expect, test } from "@playwright/test";
 
+import type * as frames from "#engine/rendering/frame";
 import type * as webgl from "#engine/rendering/webgl/context";
 
 const moduleUrl = "/src/engine/rendering/webgl/context.ts";
+const frameUrl = "/src/engine/rendering/frame.ts";
 
-test("drawImage, alpha and rectangular clipping use the expected pixels", async ({ page }) => {
+test("drawFrame, alpha and rectangular clipping use the expected pixels", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
-  const result = await page.evaluate(async (url) => {
-    const { WebGLCanvasContext } = await import(url) as typeof webgl;
-    const source = new OffscreenCanvas(2, 1);
-    const sourceContext = source.getContext("2d")!;
+  const result = await page.evaluate(async ({ moduleUrl, frameUrl }) => {
+    const { WebGLCanvasContext } = await import(moduleUrl) as typeof webgl;
+    const { ProceduralFrame } = await import(frameUrl) as typeof frames;
+    const image = new ProceduralFrame(2, 1, (sourceContext) => {
+      sourceContext.fillStyle = "#ff0000";
+      sourceContext.fillRect(0, 0, 1, 1);
+      sourceContext.fillStyle = "#0000ff";
+      sourceContext.fillRect(1, 0, 1, 1);
+    });
 
-    sourceContext.fillStyle = "#ff0000";
-    sourceContext.fillRect(0, 0, 1, 1);
-    sourceContext.fillStyle = "#0000ff";
-    sourceContext.fillRect(1, 0, 1, 1);
-
-    const image = source.transferToImageBitmap();
     const canvas = document.createElement("canvas");
     canvas.width = 8;
     canvas.height = 4;
@@ -31,7 +32,7 @@ test("drawImage, alpha and rectangular clipping use the expected pixels", async 
     ctx.beginPath();
     ctx.rect(2, 0, 2, 4);
     ctx.clip();
-    ctx.drawImage(image, 1, 0, 4, 4);
+    ctx.drawFrame(image, 1, 0, 4, 4);
     ctx.restore();
 
     ctx.globalAlpha = 0.5;
@@ -46,10 +47,9 @@ test("drawImage, alpha and rectangular clipping use the expected pixels", async 
     const colors = [colorAt(0), colorAt(2), colorAt(3), colorAt(4), colorAt(6)];
 
     ctx.destroy();
-    image.close();
 
     return colors;
-  }, moduleUrl);
+  }, { moduleUrl, frameUrl });
 
   expect(result).toEqual([
     [255, 255, 255, 255],
@@ -60,16 +60,46 @@ test("drawImage, alpha and rectangular clipping use the expected pixels", async 
   ]);
 });
 
+test("uploads a baked frame with premultiplied alpha and preserves row order", async ({ page }) => {
+  await page.goto("/tests/fixture.html");
+
+  const result = await page.evaluate(async ({ moduleUrl, frameUrl }) => {
+    const { WebGLCanvasContext } = await import(moduleUrl) as typeof webgl;
+    const { ProceduralFrame } = await import(frameUrl) as typeof frames;
+    const image = new ProceduralFrame(1, 2, (sourceContext) => {
+      sourceContext.fillStyle = "rgba(255, 0, 0, 0.25)";
+      sourceContext.fillRect(0, 0, 1, 1);
+    });
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 2;
+    const ctx = new WebGLCanvasContext(canvas);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, 1, 2);
+    ctx.drawFrame(image, 0, 0);
+
+    const gl = canvas.getContext("webgl2")!;
+    const pixels = new Uint8Array(8);
+    gl.readPixels(0, 0, 1, 2, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+
+    ctx.destroy();
+    return Array.from(pixels);
+  }, { moduleUrl, frameUrl });
+
+  expect(result).toEqual([0, 0, 0, 255, 64, 0, 0, 255]);
+});
+
 test("preloads a texture without drawing and reuses it on the first draw", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
-  const result = await page.evaluate(async (url) => {
-    const { WebGLCanvasContext } = await import(url) as typeof webgl;
-    const source = new OffscreenCanvas(1, 1);
-    const sourceContext = source.getContext("2d")!;
-    sourceContext.fillStyle = "#ff0000";
-    sourceContext.fillRect(0, 0, 1, 1);
-    const image = source.transferToImageBitmap();
+  const result = await page.evaluate(async ({ moduleUrl, frameUrl }) => {
+    const { WebGLCanvasContext } = await import(moduleUrl) as typeof webgl;
+    const { ProceduralFrame } = await import(frameUrl) as typeof frames;
+    const image = new ProceduralFrame(1, 1, (sourceContext) => {
+      sourceContext.fillStyle = "#ff0000";
+      sourceContext.fillRect(0, 0, 1, 1);
+    });
 
     const canvas = document.createElement("canvas");
     canvas.width = 1;
@@ -87,13 +117,12 @@ test("preloads a texture without drawing and reuses it on the first draw", async
     ctx.preloadTexture(image);
     ctx.preloadTexture(image);
     const preloaded = { uploads: ctx.textureStats.uploads, pixel: readPixel() };
-    ctx.drawImage(image, 0, 0);
+    ctx.drawFrame(image, 0, 0);
     const drawn = { uploads: ctx.textureStats.uploads, pixel: readPixel() };
 
     ctx.destroy();
-    image.close();
     return { preloaded, drawn };
-  }, moduleUrl);
+  }, { moduleUrl, frameUrl });
 
   expect(result).toEqual({
     preloaded: { uploads: 1, pixel: [255, 255, 255, 255] },
@@ -104,8 +133,9 @@ test("preloads a texture without drawing and reuses it on the first draw", async
 test("recovers after WebGL context loss", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
-  const result = await page.evaluate(async (url) => {
-    const { WebGLCanvasContext } = await import(url) as typeof webgl;
+  const result = await page.evaluate(async ({ moduleUrl, frameUrl }) => {
+    const { WebGLCanvasContext } = await import(moduleUrl) as typeof webgl;
+    const { ProceduralFrame } = await import(frameUrl) as typeof frames;
     const canvas = document.createElement("canvas");
     canvas.width = 2;
     canvas.height = 2;
@@ -120,6 +150,15 @@ test("recovers after WebGL context loss", async ({ page }) => {
 
       return "unsupported";
     }
+
+    let bakes = 0;
+    const image = new ProceduralFrame(2, 2, (sourceContext) => {
+      bakes++;
+      sourceContext.fillStyle = "#ff0000";
+      sourceContext.fillRect(0, 0, 2, 2);
+    });
+
+    ctx.drawFrame(image, 0, 0);
 
     const lost = new Promise<void>((resolve) => {
       canvas.addEventListener("webglcontextlost", () => resolve(), { once: true });
@@ -149,33 +188,33 @@ test("recovers after WebGL context loss", async ({ page }) => {
       })
     ]);
 
-    ctx.fillStyle = "#ff0000";
-    ctx.fillRect(0, 0, 2, 2);
+    ctx.drawFrame(image, 0, 0);
 
     const pixel = new Uint8Array(4);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
     ctx.destroy();
 
-    return Array.from(pixel);
-  }, moduleUrl);
+    return { pixel: [...pixel], bakes };
+  }, { moduleUrl, frameUrl });
 
-  expect(result === "unsupported" || JSON.stringify(result) === JSON.stringify([255, 0, 0, 255])).toBe(true);
+  if (result !== "unsupported") {
+    expect(result).toEqual({ pixel: [255, 0, 0, 255], bakes: 2 });
+  }
 });
 
 test("source rectangles and transforms place pixels correctly", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
-  const result = await page.evaluate(async (url) => {
-    const { WebGLCanvasContext } = await import(url) as typeof webgl;
-    const source = new OffscreenCanvas(2, 1);
-    const sourceContext = source.getContext("2d")!;
+  const result = await page.evaluate(async ({ moduleUrl, frameUrl }) => {
+    const { WebGLCanvasContext } = await import(moduleUrl) as typeof webgl;
+    const { ProceduralFrame } = await import(frameUrl) as typeof frames;
+    const image = new ProceduralFrame(2, 1, (sourceContext) => {
+      sourceContext.fillStyle = "red";
+      sourceContext.fillRect(0, 0, 1, 1);
+      sourceContext.fillStyle = "blue";
+      sourceContext.fillRect(1, 0, 1, 1);
+    });
 
-    sourceContext.fillStyle = "red";
-    sourceContext.fillRect(0, 0, 1, 1);
-    sourceContext.fillStyle = "blue";
-    sourceContext.fillRect(1, 0, 1, 1);
-
-    const image = source.transferToImageBitmap();
     const canvas = document.createElement("canvas");
     canvas.width = 4;
     canvas.height = 4;
@@ -185,9 +224,9 @@ test("source rectangles and transforms place pixels correctly", async ({ page })
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, 4, 4);
 
-    ctx.drawImage(image, 1, 0, 1, 1, 0, 0, 1, 1);
+    ctx.drawFrame(image, 1, 0, 1, 1, 0, 0, 1, 1);
     ctx.setTransform(0, 1, -1, 0, 4, 0);
-    ctx.drawImage(image, 0, 0, 1, 1, 0, 0, 1, 1);
+    ctx.drawFrame(image, 0, 0, 1, 1, 0, 0, 1, 1);
 
     const gl = canvas.getContext("webgl2")!;
     const pixels = new Uint8Array(4 * 4 * 4);
@@ -200,10 +239,9 @@ test("source rectangles and transforms place pixels correctly", async ({ page })
 
     const colors = [colorAt(0, 0), colorAt(3, 0), colorAt(2, 0)];
     ctx.destroy();
-    image.close();
 
     return colors;
-  }, moduleUrl);
+  }, { moduleUrl, frameUrl });
 
   expect(result).toEqual([
     [0, 0, 255, 255],

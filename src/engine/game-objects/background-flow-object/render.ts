@@ -178,7 +178,7 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
       const x = horizontal ? originX + position : originX;
       const y = horizontal ? originBottom - image.height : originBottom - position - image.height;
 
-      ctx.drawImage(image, x, y);
+      ctx.drawFrame(image, x, y);
 
       if (debugParts != null) {
         debugParts.push({

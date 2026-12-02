@@ -1,5 +1,7 @@
 import { isInRange } from "#utils/validators";
 
+import { ProceduralFrame } from "#engine/rendering";
+
 // Точка градиента: доля высоты от верхнего края (0–1) и CSS-цвет
 export type DuskStop = readonly [heightFraction: number, color: string];
 
@@ -54,35 +56,34 @@ export class Dusk {
     };
   }
 
-  build(width: number, height: number): ImageBitmap {
+  build(width: number, height: number): ProceduralFrame {
     const { gradient, bands, bandsOpacity, overlay } = this.options;
+
     const hasBands = bands.length > 0 && bandsOpacity > 0;
     const textureWidth = hasBands ? width : 1;
-    const sky = new OffscreenCanvas(textureWidth, height);
 
-    const ctx = sky.getContext("2d")!;
-    const colorGradient = ctx.createLinearGradient(0, 0, 0, height);
+    return new ProceduralFrame(textureWidth, height, (ctx) => {
+      const colorGradient = ctx.createLinearGradient(0, 0, 0, height);
 
-    for (const [heightFraction, color] of gradient) {
-      colorGradient.addColorStop(heightFraction, color);
-    }
+      for (const [heightFraction, color] of gradient) {
+        colorGradient.addColorStop(heightFraction, color);
+      }
 
-    ctx.fillStyle = colorGradient;
-    ctx.fillRect(0, 0, textureWidth, height);
+      ctx.fillStyle = colorGradient;
+      ctx.fillRect(0, 0, textureWidth, height);
 
-    ctx.save();
-    ctx.globalAlpha = bandsOpacity;
+      ctx.save();
+      ctx.globalAlpha = bandsOpacity;
 
-    for (const band of bands) {
-      this.#drawBand(ctx, width, height, band);
-    }
+      for (const band of bands) {
+        this.#drawBand(ctx, width, height, band);
+      }
 
-    ctx.restore();
+      ctx.restore();
 
-    ctx.fillStyle = overlay;
-    ctx.fillRect(0, 0, textureWidth, height);
-
-    return sky.transferToImageBitmap();
+      ctx.fillStyle = overlay;
+      ctx.fillRect(0, 0, textureWidth, height);
+    });
   }
 
   #drawBand(ctx: OffscreenCanvasRenderingContext2D, width: number, height: number, band: DuskBand) {

@@ -185,7 +185,7 @@ test("a quick press reaches the next game update and expires after it", async ({
     input.press("test:use", "use");
     input.release("test:use");
 
-    const frame = { ctx: canvas.canvas.getContext("2d")!, delta: 0, now: 0 };
+    const frame = { ctx: canvas.context, delta: 0, now: 0 };
     canvas.events.ui.emit(frame);
 
     const expiredAfterUpdate = !input.consumePress("use");

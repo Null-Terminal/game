@@ -68,7 +68,7 @@ test("acid contact sound plays while the player stands still and stops on exit",
 
     try {
       createLiquid("acid");
-      const ctx = canvas.canvas.getContext("2d")!;
+      const ctx = canvas.context;
       let now = 1000;
 
       for (const x of [430, 430, 100, 100, 430]) {
@@ -141,7 +141,7 @@ test("liquids replace dry footsteps and share one wet loop", async ({ page }) =>
         }
       };
 
-      const ctx = canvas.canvas.getContext("2d")!;
+      const ctx = canvas.context;
       let now = 1000;
 
       const stepAt = (x: number, visitSupportLast = false) => {
@@ -247,7 +247,7 @@ test("overlapping surfaces choose separate sounds when landing on a silent colli
       player.stats.vy = -500;
       player.input.press("test:right", "right");
 
-      const ctx = canvas.canvas.getContext("2d")!;
+      const ctx = canvas.context;
       const frame = { ctx, delta: 1 / 60, now: 1000 };
       canvas.events.beforeRender.emit(frame);
       canvas.events.scene.emit(frame);

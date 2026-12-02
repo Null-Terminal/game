@@ -2,7 +2,7 @@
 
 import type * as AudioModule from "#engine/audio";
 import type * as CanvasModule from "#engine/game/render-canvas";
-import type { RenderContext } from "#engine/rendering";
+import type { RenderContext, RenderFrame } from "#engine/rendering";
 
 import type * as LightningModule from "#game/background/sky-object/lightning";
 import type * as PresetsModule from "#game/background/sky-object/presets";
@@ -216,9 +216,9 @@ test("lightning reuses cropped strikes and shared lighting textures", async ({ p
       horizontalRange: [0, 1]
     } as const;
 
-    const releaseTexture = (image: ImageBitmap) => canvas.releaseTexture(image);
-    const defaults = new Lightning(options, releaseTexture).options;
-    const lightning = new Lightning({ ...options, poolSize: 4, lightTextureSize: 128 }, releaseTexture);
+    const releaseFrame = (image: RenderFrame | null) => canvas.releaseFrame(image);
+    const defaults = new Lightning(options, releaseFrame).options;
+    const lightning = new Lightning({ ...options, poolSize: 4, lightTextureSize: 128 }, releaseFrame);
 
     try {
       const ctx = await new Promise<RenderContext>((resolve) => {

@@ -182,7 +182,7 @@ test("inspection shows the top object or every overlapping object in draw order"
       });
     }
 
-    const context = canvas.canvas.getContext("2d")!;
+    const { context } = canvas;
     canvas.events.main.emit({ ctx: context, now: 1, delta: 0 });
 
     const tables: unknown[] = [];
@@ -232,7 +232,7 @@ test("inspection keeps the animation shown in the last rendered frame", async ({
       return { draw() {} };
     });
 
-    const ctx = canvas.canvas.getContext("2d")!;
+    const ctx = canvas.context;
     canvas.events.main.emit({ ctx, now: 1, delta: 0 });
 
     object.play(function second() {
@@ -275,13 +275,13 @@ test("an offscreen bitmap keeps advancing and emitting frame events", async ({ p
     object.play(animation);
 
     try {
-      const ctx = canvas.canvas.getContext("2d")!;
+      const ctx = canvas.context;
       canvas.events.main.emit({ ctx, now: 1, delta: 0 });
       canvas.events.main.emit({ ctx, now: 121, delta: 0.025 });
 
       object.x = 10;
       canvas.events.main.emit({ ctx, now: 122, delta: 0.001 });
-      const pixel = [...ctx.getImageData(10, 89, 1, 1).data];
+      const pixel = [...canvas.canvas.getContext("2d")!.getImageData(10, 89, 1, 1).data];
       return { events, pixel };
     } finally {
       destroy();
@@ -318,7 +318,7 @@ test("animation hooks follow play, sprite IDs and stop while offscreen", async (
     object.play(animation);
 
     try {
-      const ctx = canvas.canvas.getContext("2d")!;
+      const ctx = canvas.context;
       for (const now of [1, 51, 101, 102, 152, 201, 202]) {
         canvas.events.main.emit({ ctx, now, delta: 0 });
       }
@@ -402,7 +402,7 @@ test("play preserves auxiliary render listeners until destroy", async ({ page })
 
     const subscribed = canvas.events.main.size;
 
-    const ctx = canvas.canvas.getContext("2d")!;
+    const ctx = canvas.context;
     canvas.events.main.emit({ ctx, now: 1, delta: 0.016 });
 
     object.destroy();
@@ -429,7 +429,7 @@ test("switching playback keeps its render position and restarts elapsed time", a
     const { object } = createProbe();
     const calls: string[] = [];
     const elapsed: number[] = [];
-    const ctx = canvas.canvas.getContext("2d")!;
+    const ctx = canvas.context;
 
     object.play(() => ({
       draw: (frame) => {

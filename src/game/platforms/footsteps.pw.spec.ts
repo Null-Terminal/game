@@ -218,7 +218,7 @@ for (const rider of ["floor", "roof"] as const) {
       player.sound.play = (sound) => { playedMetal ||= sound === surface.sounds["footstep"]; };
       player.input.press("test:right", "right");
 
-      const ctx = player.canvas.canvas.getContext("2d")!;
+      const ctx = player.canvas.context;
 
       for (let frame = 1; frame <= 3; frame++) {
         const payload = { ctx, delta: 1 / 60, now: frame * 1000 / 60 };

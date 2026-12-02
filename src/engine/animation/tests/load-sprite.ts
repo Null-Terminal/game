@@ -2,6 +2,7 @@ import { WorkerClient, WorkerPool } from "#lib/worker-pool";
 
 import { WebGLCanvasContext } from "#engine/rendering/webgl/context";
 import { loadSprite } from "#engine/animation/load-sprite";
+import { SpriteFrame } from "#engine/animation/frame";
 
 export async function loadSpritePixels(removeBackground = true) {
   const source = new OffscreenCanvas(2, 1);
@@ -74,7 +75,11 @@ export async function useTransferredBitmapAfterRetirement() {
     element.height = 2;
 
     const webgl = new WebGLCanvasContext(element);
-    webgl.drawImage(bitmap, 0, 0);
+    const frame = new SpriteFrame(bitmap, { x: 0, y: 0, width: 2, height: 2 }, {
+      opacity: 1, scale: 1, flipX: false, flipY: false
+    });
+
+    webgl.drawFrame(frame, 0, 0);
 
     const gl = element.getContext("webgl2")!;
     const webglPixel = new Uint8Array(4);

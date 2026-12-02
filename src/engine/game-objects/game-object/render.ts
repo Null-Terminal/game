@@ -1,14 +1,10 @@
 import type { EventChannel } from "#lib/event-emitter";
 
-import {
-  AnimationLayer, LoadedAnimation,
-  type BitmapFrames, type PatternAxis,
-  type SpriteAnchorX, type SpriteAnchorY
-} from "#engine/animation";
-
+import { AnimationLayer, LoadedAnimation } from "#engine/animation";
 import { ifAlive } from "#engine/game-objects/decorators";
 import { ServantObject } from "#engine/game-objects/servant-object";
 
+import type { AnimationFrames, PatternAxis, SpriteAnchorX, SpriteAnchorY } from "#engine/animation";
 import type { RenderPayload } from "#engine/game";
 import type { RenderContext } from "#engine/rendering";
 import type { GameObject, PlayableAnimation } from "#engine/game-objects/game-object";
@@ -39,7 +35,7 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   #onRedrawStop: Destructor | null = null;
   #onBitmapCulled: ((elapsed: number) => void) | null = null;
 
-  #spriteFrames: { animation: LoadedAnimation; frames: BitmapFrames } | null = null;
+  #spriteFrames: { animation: LoadedAnimation; frames: AnimationFrames } | null = null;
   #patternFrames: Partial<Record<PatternAxis | "full", t.PatternFrameVariant>> | null = null;
 
   constructor(go: T) {
@@ -82,12 +78,12 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
     }
 
     if (bbox != null) {
-      const image = this.getPatternBitmap(payload, width, height);
-      ctx.drawImage(image, 0, 0, width, height, x, top, width, height);
+      const frame = this.getPatternFrame(payload, width, height);
+      ctx.drawFrame(frame, 0, 0, width, height, x, top, width, height);
 
     } else {
-      const image = this.getSpriteBitmap(payload);
-      ctx.drawImage(image, x, top + height - image.height, image.width, image.height);
+      const frame = this.getSpriteFrame(payload);
+      ctx.drawFrame(frame, x, top + height - frame.height, frame.width, frame.height);
     }
   }
 
@@ -238,7 +234,7 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
     }
   }
 
-  protected getPatternBitmap(payload: t.BitmapRenderPayload, width: number, height: number, axis?: PatternAxis): ImageBitmap {
+  protected getPatternFrame(payload: t.BitmapRenderPayload, width: number, height: number, axis?: PatternAxis) {
     const { effects } = this.go;
     const { animation, frameIndex } = payload;
 
@@ -261,7 +257,7 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
     return frames.get(frameIndex);
   }
 
-  protected getSpriteBitmap(payload: t.BitmapRenderPayload): ImageBitmap {
+  protected getSpriteFrame(payload: t.BitmapRenderPayload) {
     const { effects } = this.go;
     const { animation, frameIndex } = payload;
     let variant = this.#spriteFrames;

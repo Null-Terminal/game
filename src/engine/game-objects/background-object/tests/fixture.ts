@@ -53,7 +53,7 @@ export async function createBackgroundScene(opts: BackgroundSceneOptions): Promi
 
     render() {
       canvas.clear();
-      canvas.events.background.emit({ ctx, delta: 0.016, now: 16 });
+      canvas.events.background.emit({ ctx: canvas.context, delta: 0.016, now: 16 });
     },
 
     pixel(x, y) {

@@ -7,7 +7,7 @@ import { Destroyable } from "#lib/destroyable";
 import { RenderCanvasInspector } from "#engine/game/render-canvas/inspector";
 import { Canvas2DStrategy, WebGLStrategy, WebGLUnavailableError } from "#engine/rendering";
 
-import type { RenderContext, RenderStrategy } from "#engine/rendering";
+import type { RenderContext, RenderFrame, RenderStrategy } from "#engine/rendering";
 
 import type { RenderCanvasOptions, RenderPayload } from "#engine/game/render-canvas/types";
 
@@ -16,6 +16,7 @@ export type * from "#engine/game/render-canvas/types";
 export class RenderCanvas extends Destroyable {
   readonly canvas: HTMLCanvasElement;
   readonly options: Required<RenderCanvasOptions>;
+  readonly context: RenderContext;
 
   readonly emitter = new EventEmitter({
     beforeRender: handler<RenderPayload>({ ordered: true }),
@@ -74,7 +75,6 @@ export class RenderCanvas extends Destroyable {
     this.canvas.height = value;
   }
 
-  readonly #ctx: RenderContext;
   readonly #strategy: RenderStrategy;
 
   #redrawId = 0;
@@ -113,7 +113,7 @@ export class RenderCanvas extends Destroyable {
     }
 
     this.#strategy = strategy ?? new Canvas2DStrategy(this.canvas);
-    this.#ctx = this.#strategy.context;
+    this.context = this.#strategy.context;
 
     this.start();
   }
@@ -165,7 +165,7 @@ export class RenderCanvas extends Destroyable {
     const payload = {
       now: 0,
       delta: 0,
-      ctx: this.#ctx
+      ctx: this.context
     };
 
     const animate = (now?: number) => {
@@ -217,25 +217,34 @@ export class RenderCanvas extends Destroyable {
   }
 
   clear() {
-    this.#ctx.fillStyle = this.options.backgroundColor;
-    this.#ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.context.fillStyle = this.options.backgroundColor;
+    this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
   }
 
-  preloadTexture(image: ImageBitmap) {
-    if ("preloadTexture" in this.#ctx) {
-      this.#ctx.preloadTexture(image);
+  preloadFrame(frame: RenderFrame) {
+    if ("preloadTexture" in this.context) {
+      this.context.preloadTexture(frame);
+
+    } else {
+      frame.getBitmap();
     }
   }
 
-  releaseTexture(image: ImageBitmap) {
-    if ("releaseTexture" in this.#ctx) {
-      this.#ctx.releaseTexture(image);
+  releaseFrame(frame: RenderFrame | null | undefined) {
+    if (frame == null) {
+      return;
     }
+
+    if ("releaseTexture" in this.context) {
+      this.context.releaseTexture(frame);
+    }
+
+    frame.close();
   }
 
   protected drawFPS() {
-    this.#ctx.font = "16px monospace";
-    this.#ctx.fillStyle = "#00FF00";
-    this.#ctx.fillText(`FPS: ${this.#fps}`, 10, 30);
+    this.context.font = "16px monospace";
+    this.context.fillStyle = "#00FF00";
+    this.context.fillText(`FPS: ${this.#fps}`, 10, 30);
   }
 }

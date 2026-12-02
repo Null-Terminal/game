@@ -90,10 +90,10 @@ async function loadInitialWorld() {
 function preloadPersonAnimations(animations: readonly LoadedAnimation[]) {
   for (const animation of animations) {
     for (const flipX of [false, true]) {
-      const effects = { flipX };
+      const frames = animation.getSpriteFrames({ flipX });
 
       for (let index = 0; index < animation.animation.length; index++) {
-        canvas.preloadTexture(animation.getSpriteFrame(index, effects));
+        canvas.preloadFrame(frames.get(index));
       }
     }
   }

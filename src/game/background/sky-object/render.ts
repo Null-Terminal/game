@@ -2,7 +2,7 @@ import { GameObjectRender } from "#engine/game-objects";
 
 import type { AnimationInstance, DebugBounds, ObjectRenderPayload } from "#engine/game-objects";
 
-import type { RenderContext } from "#engine/rendering";
+import type { RenderContext, RenderFrame } from "#engine/rendering";
 
 import { Clouds, type CloudStrip } from "#game/background/sky-object/clouds";
 import { Dusk } from "#game/background/sky-object/dusk";
@@ -21,8 +21,8 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
   #builtWidth = -1;
   #builtHeight = -1;
 
-  #sky: ImageBitmap | null = null;
-  #stars: ImageBitmap | null = null;
+  #sky: RenderFrame | null = null;
+  #stars: RenderFrame | null = null;
   #clouds: CloudStrip | null = null;
 
   #moon: MoonTexture | null = null;
@@ -106,7 +106,7 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
     let lightning: Lightning | null = null;
 
     if (scene.lightning != null) {
-      lightning = new Lightning(scene.lightning, (image) => this.go.canvas.releaseTexture(image));
+      lightning = new Lightning(scene.lightning, (image) => this.go.canvas.releaseFrame(image));
       lightning.events.strike.on(() => {
         const thunder = scene.sounds?.thunder;
 
@@ -133,7 +133,7 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
   readonly #clearTextures = () => {
     this.#builtWidth = -1;
     this.#builtHeight = -1;
-    this.#closeImages();
+    this.#releaseFrames();
     this.#scene = null;
     this.#duskBuilder = null;
     this.#starsBuilder = null;
@@ -148,14 +148,13 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
     this.#cloudScrollX = 0;
   };
 
-  #closeImages() {
-    if (this.#sky != null) {
-      this.go.canvas.releaseTexture(this.#sky);
-      this.#sky.close();
-    }
-    this.#stars?.close();
-    this.#clouds?.image.close();
-    this.#moon?.image.close();
+  #releaseFrames() {
+    const { canvas } = this.go;
+
+    canvas.releaseFrame(this.#sky);
+    canvas.releaseFrame(this.#stars);
+    canvas.releaseFrame(this.#clouds?.image);
+    canvas.releaseFrame(this.#moon?.image);
 
     this.#sky = null;
     this.#stars = null;
@@ -173,7 +172,7 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
 
     if (sizeChanged) {
       this.go.syncSize();
-      this.#closeImages();
+      this.#releaseFrames();
 
       // Широкая полоса реже повторяет звёзды и облака
       const stripWidth = Math.max(2048, width);
@@ -196,7 +195,7 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
         }
 
       } else {
-        this.#clouds?.image.close();
+        this.go.canvas.releaseFrame(this.#clouds?.image);
         this.#clouds = null;
         this.#lightning?.clear();
         this.#lightningBounds = null;
@@ -206,12 +205,12 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
     }
 
     if (effectsEnabled && collectBounds && this.#clouds?.clusters == null && this.#cloudsBuilder != null) {
-      this.#clouds?.image.close();
+      this.go.canvas.releaseFrame(this.#clouds?.image);
       this.#clouds = this.#cloudsBuilder.build(Math.max(2048, width), height, true);
     }
 
     if (this.#sky) {
-      ctx.drawImage(this.#sky, 0, 0, width, height);
+      ctx.drawFrame(this.#sky, 0, 0, width, height);
     }
 
     const celestialScrollX = Math.round(
@@ -226,7 +225,7 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
 
     if (this.#moon) {
       const { image, left, top } = this.#moon;
-      ctx.drawImage(image, left - celestialScrollX, top);
+      ctx.drawFrame(image, left - celestialScrollX, top);
     }
 
     if (this.#clouds && this.#scene?.clouds) {
@@ -253,12 +252,12 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
     }
   };
 
-  #drawRepeatedStrip(ctx: RenderContext, image: ImageBitmap, scroll: number, width: number, y = 0) {
+  #drawRepeatedStrip(ctx: RenderContext, image: RenderFrame, scroll: number, width: number, y = 0) {
     // Нормализуем сдвиг в пределах ширины текстуры, включая отрицательный скролл
     const offset = ((scroll % image.width) + image.width) % image.width;
 
     for (let x = -offset; x < width; x += image.width) {
-      ctx.drawImage(image, x, y);
+      ctx.drawFrame(image, x, y);
     }
   }
 }

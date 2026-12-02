@@ -1,3 +1,5 @@
+import type { RenderFrame } from "#engine/rendering/frame";
+
 interface TextureEntry {
   texture: WebGLTexture;
   bytes: number;
@@ -18,7 +20,7 @@ export class WebGLTextureCache {
   }
 
   readonly #gl: WebGL2RenderingContext;
-  readonly #textures = new Map<ImageBitmap, TextureEntry>();
+  readonly #textures = new Map<RenderFrame, TextureEntry>();
 
   #bound: WebGLTexture | null = null;
   #bytes = 0;
@@ -29,7 +31,7 @@ export class WebGLTextureCache {
     this.#gl = gl;
   }
 
-  bind(image: ImageBitmap, smoothing: boolean) {
+  bind(image: RenderFrame, smoothing: boolean) {
     const gl = this.#gl;
 
     const entry = this.#get(image);
@@ -47,7 +49,7 @@ export class WebGLTextureCache {
     }
   }
 
-  release(image: ImageBitmap) {
+  release(image: RenderFrame) {
     const entry = this.#textures.get(image);
 
     if (entry == null) {
@@ -78,7 +80,7 @@ export class WebGLTextureCache {
     this.#bound = null;
   }
 
-  #get(image: ImageBitmap): TextureEntry {
+  #get(image: RenderFrame): TextureEntry {
     const cached = this.#textures.get(image);
 
     if (cached != null) {
@@ -88,14 +90,15 @@ export class WebGLTextureCache {
       return cached;
     }
 
+    const source = image.bake();
     const gl = this.#gl;
     const texture = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, texture);
 
     this.#bound = texture;
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    // Холст позволяет явно задать premultiplied alpha при загрузке текстуры
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
 
     this.#uploads++;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

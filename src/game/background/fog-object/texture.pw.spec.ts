@@ -17,11 +17,11 @@ test("the same seed bakes the same fog pixels", async ({ page }) => {
     const canvas = new OffscreenCanvas(first.image.width, first.image.height);
     const ctx = canvas.getContext("2d")!;
 
-    ctx.drawImage(first.image, 0, 0);
+    ctx.drawImage(first.image.getBitmap(), 0, 0);
     const firstPixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(second.image, 0, 0);
+    ctx.drawImage(second.image.getBitmap(), 0, 0);
     const secondPixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 
     const equal = firstPixels.every((value, index) => value === secondPixels[index]);
@@ -56,11 +56,11 @@ test("fade lowers opacity near the bottom of the fog band", async ({ page }) => 
     const ctx = canvas.getContext("2d")!;
     const sampleY = 50 - plain.top;
 
-    ctx.drawImage(plain.image, 0, 0);
+    ctx.drawImage(plain.image.getBitmap(), 0, 0);
     const plainAlpha = ctx.getImageData(16, sampleY, 1, 1).data[3]!;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(faded.image, 0, 0);
+    ctx.drawImage(faded.image.getBitmap(), 0, 0);
     const fadedAlpha = ctx.getImageData(16, sampleY, 1, 1).data[3]!;
 
     plain.image.close();

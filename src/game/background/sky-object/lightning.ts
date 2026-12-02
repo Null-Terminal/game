@@ -3,7 +3,9 @@ import { SeededRandom } from "#utils/seeded-random";
 
 import { EventEmitter, handler } from "#lib/event-emitter";
 
-import type { RenderContext } from "#engine/rendering";
+import { ProceduralFrame } from "#engine/rendering";
+
+import type { RenderContext, RenderFrame } from "#engine/rendering";
 
 export interface LightningOptions {
   // Задержка до первого разряда, интервал и длительность вспышки в миллисекундах
@@ -39,7 +41,7 @@ export interface LightningBounds {
 }
 
 interface LightningStrike {
-  image: ImageBitmap;
+  image: RenderFrame;
   bounds: LightningBounds;
   imageX: number;
   imageY: number;
@@ -59,7 +61,7 @@ export class Lightning {
 
   // Координаты узлов основного разряда: до 16 точек по два числа
   readonly #points = new Float32Array(32);
-  readonly #releaseTexture: (image: ImageBitmap) => void;
+  readonly #releaseFrame: (image: RenderFrame | null) => void;
   readonly #timingRandom: SeededRandom;
   readonly #shapeRandom: SeededRandom;
   readonly #strikes: LightningStrike[] = [];
@@ -71,13 +73,12 @@ export class Lightning {
   #strength = 0;
   #doubleFlash = false;
 
-  #canvas: OffscreenCanvas | null = null;
-  #skyLight: ImageBitmap | null = null;
-  #glow: ImageBitmap | null = null;
+  #skyLight: RenderFrame | null = null;
+  #glow: RenderFrame | null = null;
   #strike: LightningStrike | null = null;
   #strikeIndex = 0;
 
-  constructor(opts: LightningOptions, releaseTexture: (image: ImageBitmap) => void) {
+  constructor(opts: LightningOptions, releaseFrame: (image: RenderFrame | null) => void) {
     const { poolSize = 10, lightTextureSize = 256 } = opts;
 
     const invalidTiming =
@@ -120,7 +121,7 @@ export class Lightning {
 
     this.#timingRandom = new SeededRandom(opts.seed);
     this.#shapeRandom = new SeededRandom(opts.seed);
-    this.#releaseTexture = releaseTexture;
+    this.#releaseFrame = releaseFrame;
     this.#nextStrike = opts.initialDelay;
   }
 
@@ -133,10 +134,9 @@ export class Lightning {
   }
 
   clear() {
-    this.#canvas = null;
     this.#releasePool();
-    this.#releaseImage(this.#skyLight);
-    this.#releaseImage(this.#glow);
+    this.#releaseFrame(this.#skyLight);
+    this.#releaseFrame(this.#glow);
     this.#skyLight = null;
     this.#glow = null;
     this.reset();
@@ -144,7 +144,6 @@ export class Lightning {
 
   resize() {
     this.#releasePool();
-    this.#canvas = null;
     this.#strikeStartedAt = -Infinity;
   }
 
@@ -166,10 +165,10 @@ export class Lightning {
     ctx.save();
     ctx.globalAlpha = this.#flashOpacity(age) * this.#strength;
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(skyLight, 0, 0, width, height);
-    ctx.drawImage(glow, glowX - glowRadius, glowY - glowRadius, glowRadius * 2, glowRadius * 2);
+    ctx.drawFrame(skyLight, 0, 0, width, height);
+    ctx.drawFrame(glow, glowX - glowRadius, glowY - glowRadius, glowRadius * 2, glowRadius * 2);
     ctx.imageSmoothingEnabled = smoothing;
-    ctx.drawImage(image, imageX, imageY);
+    ctx.drawFrame(image, imageX, imageY);
     ctx.restore();
 
     return collectBounds ? bounds : null;
@@ -253,35 +252,26 @@ export class Lightning {
     const imageWidth = Math.max(1, Math.min(width, Math.ceil(bounds.right + padding)) - imageX);
     const imageHeight = Math.max(1, Math.min(height, Math.ceil(bounds.bottom + padding)) - imageY);
 
-    const canvas = this.#canvas ??= new OffscreenCanvas(imageWidth, imageHeight);
-    if (canvas.width !== imageWidth) {
-      canvas.width = imageWidth;
-    }
-    if (canvas.height !== imageHeight) {
-      canvas.height = imageHeight;
-    }
+    const image = new ProceduralFrame(imageWidth, imageHeight, (ctx) => {
+      ctx.translate(-imageX, -imageY);
+      ctx.lineJoin = "miter";
+      ctx.shadowColor = "#9CB8FF";
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = "#879FE0";
+      ctx.lineWidth = 6;
+      ctx.stroke(bolt);
 
-    const ctx = canvas.getContext("2d")!;
-    ctx.save();
-    ctx.translate(-imageX, -imageY);
-    ctx.lineJoin = "miter";
-    ctx.shadowColor = "#9CB8FF";
-    ctx.shadowBlur = 18;
-    ctx.strokeStyle = "#879FE0";
-    ctx.lineWidth = 6;
-    ctx.stroke(bolt);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#EEF5FF";
+      ctx.lineWidth = 2;
+      ctx.stroke(bolt);
 
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#EEF5FF";
-    ctx.lineWidth = 2;
-    ctx.stroke(bolt);
-
-    ctx.shadowBlur = 8;
-    ctx.lineWidth = 1;
-    for (const branch of branches) {
-      ctx.stroke(branch);
-    }
-    ctx.restore();
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 1;
+      for (const branch of branches) {
+        ctx.stroke(branch);
+      }
+    });
 
     const debugPadding = 18;
     bounds.left = Math.max(0, bounds.left - debugPadding);
@@ -289,12 +279,12 @@ export class Lightning {
     bounds.right = Math.min(width, bounds.right + debugPadding);
     bounds.bottom = Math.min(height, bounds.bottom + debugPadding);
 
-    return { image: canvas.transferToImageBitmap(), bounds, imageX, imageY, glowX, glowY, glowRadius };
+    return { image, bounds, imageX, imageY, glowX, glowY, glowRadius };
   }
 
   #releasePool() {
     for (const { image } of this.#strikes) {
-      this.#releaseImage(image);
+      this.#releaseFrame(image);
     }
     this.#strikes.length = 0;
     this.#strike = null;
@@ -302,36 +292,30 @@ export class Lightning {
     this.#shapeRandom.reset(this.options.seed);
   }
 
-  #releaseImage(image: ImageBitmap | null) {
-    if (image != null) {
-      this.#releaseTexture(image);
-      image.close();
-    }
-  }
-
   #buildSkyLight() {
-    const canvas = new OffscreenCanvas(1, this.options.lightTextureSize);
-    const ctx = canvas.getContext("2d")!;
-    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    gradient.addColorStop(0, "rgba(195, 210, 255, 0.27)");
-    gradient.addColorStop(0.65, "rgba(170, 192, 245, 0.13)");
-    gradient.addColorStop(1, "rgba(150, 175, 235, 0)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    return canvas.transferToImageBitmap();
+    const { lightTextureSize } = this.options;
+
+    return new ProceduralFrame(1, lightTextureSize, (ctx) => {
+      const gradient = ctx.createLinearGradient(0, 0, 0, lightTextureSize);
+      gradient.addColorStop(0, "rgba(195, 210, 255, 0.27)");
+      gradient.addColorStop(0.65, "rgba(170, 192, 245, 0.13)");
+      gradient.addColorStop(1, "rgba(150, 175, 235, 0)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 1, lightTextureSize);
+    });
   }
 
   #buildGlow() {
     const { lightTextureSize } = this.options;
-    const canvas = new OffscreenCanvas(lightTextureSize, lightTextureSize);
-    const ctx = canvas.getContext("2d")!;
-    const center = lightTextureSize / 2;
-    const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
-    gradient.addColorStop(0, "rgba(185, 202, 255, 0.32)");
-    gradient.addColorStop(1, "rgba(185, 202, 255, 0)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    return canvas.transferToImageBitmap();
+
+    return new ProceduralFrame(lightTextureSize, lightTextureSize, (ctx) => {
+      const center = lightTextureSize / 2;
+      const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
+      gradient.addColorStop(0, "rgba(185, 202, 255, 0.32)");
+      gradient.addColorStop(1, "rgba(185, 202, 255, 0)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, lightTextureSize, lightTextureSize);
+    });
   }
 
   #buildBranches(segments: number, bounds: LightningBounds) {

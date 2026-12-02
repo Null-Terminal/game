@@ -220,7 +220,7 @@ test("reloading the level removes the previous elevator drawing", async ({ page 
       const current = currentWorld.objects.get(ElevatorObject.kind, 0)!;
       current.move(0, 100);
 
-      const ctx = canvas.canvas.getContext("2d")!;
+      const ctx = canvas.context;
       canvas.events.scene.emit({ ctx, delta: 1 / 60, now: performance.now() });
 
       return { destroyed: elevator.destroyed, currentY: current.y, previousY: elevator.y, staleDraws };
