@@ -12,14 +12,10 @@ export function createDemoArenas() {
     street: async (): Promise<ArenaDefinition> => ({ objects: (await layout).street }),
     upper: async (): Promise<ArenaDefinition> => ({ objects: (await layout).upper }),
     background: async () => ({ objects: (await layout).background, autoUnload: false }),
-    transitions: transitionSource
+    transitions: (): ArenaDefinition => ({ objects: createTransitions(arenas.refs), autoUnload: false })
   });
 
   arenas.preload(arenas.refs.background, arenas.refs.street, arenas.refs.transitions);
 
   return arenas;
-
-  function transitionSource(): ArenaDefinition {
-    return { objects: createTransitions(arenas.refs), autoUnload: false };
-  }
 }
