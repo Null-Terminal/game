@@ -25,19 +25,21 @@ export function falloff(settings: unknown): SoundEffect {
   }
 
   return {
-    volume(go) {
-      const { camera, canvas } = go.game;
-      const { target } = camera;
+    playback: {
+      frameVolumeMultiplier(go) {
+        const { camera, canvas } = go.game;
+        const { target } = camera;
 
-      const listenerX = target == null ? camera.x + canvas.width / 2 : target.x + target.width / 2;
-      const listenerY = target == null ? camera.y + canvas.height / 2 : target.y + target.height / 2;
-      const distance = Math.hypot(go.x + go.width / 2 - listenerX, go.y + go.height / 2 - listenerY);
+        const listenerX = target == null ? camera.x + canvas.width / 2 : target.x + target.width / 2;
+        const listenerY = target == null ? camera.y + canvas.height / 2 : target.y + target.height / 2;
+        const distance = Math.hypot(go.x + go.width / 2 - listenerX, go.y + go.height / 2 - listenerY);
 
-      if (!Number.isFinite(distance) || distance >= far) {
-        return 0;
+        if (!Number.isFinite(distance) || distance >= far) {
+          return 0;
+        }
+
+        return distance <= near ? 1 : (far - distance) / (far - near);
       }
-
-      return distance <= near ? 1 : (far - distance) / (far - near);
     }
   };
 }
