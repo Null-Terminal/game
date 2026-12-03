@@ -395,8 +395,11 @@ export class GameSleep extends Destroyable {
   }
 
   #sleepIfFar(go: GameObject, distanceScreens: number) {
-    if (go !== this.game.camera.target && go.sleepable && go.options.sleep !== false &&
-      go.isFarFromViewport(distanceScreens)) {
+    if (go === this.game.camera.target || !go.sleepable || go.options.sleep === false) {
+      return;
+    }
+
+    if (go.isFarFromViewport(distanceScreens)) {
       go.status.sleep();
     }
   }

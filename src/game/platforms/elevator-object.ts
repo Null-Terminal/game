@@ -52,8 +52,10 @@ export class ElevatorObject extends PlatformObject<ElevatorOptions> {
 
     this.state.add("targetStop", {
       save: () => this.#targetStop,
+
       validate: (value): value is number =>
         typeof value === "number" && Number.isInteger(value) && value >= 0 && value < this.options.stops.length,
+
       restore: (value) => { this.#targetStop = value; }
     });
   }
