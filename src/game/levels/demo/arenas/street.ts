@@ -12,7 +12,7 @@ const deps = {
   objects: import("#engine/game-objects"),
 
   control: import("#game/interactables/control-object"),
-  arenaTerminal: import("#game/world/street/arena-terminal-object"),
+  arenaTerminal: import("#game/levels/demo/components/arena-terminal-object"),
   liquid: import("#game/terrain/liquid-object"),
   pickup: import("#game/interactables/pickup-object"),
 

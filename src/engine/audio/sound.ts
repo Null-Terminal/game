@@ -20,7 +20,7 @@ export function createLoadedSound({ buffer, effects, ...options }: LoadedSoundOp
 export async function loadSound(url: string, { effects, ...options }: LoadSoundOptions): Promise<LoadedSound> {
   const resolved = effects == null ? [] : resolveSoundEffects(effects);
   const processors = getBufferEffects(resolved);
-  const buffer = await (processors.length === 0 ? loadSoundBuffer(url) : loadProcessedSound(url, processors));
+  const buffer = await (processors.length === 0 ? loadSoundBuffer(url) : loadProcessedSoundBuffer(url, processors));
   return withSoundEffects({ ...options, buffer }, resolved);
 }
 
@@ -49,7 +49,7 @@ export function loadSoundBuffer(url: string): Promise<AudioBuffer> {
   return pending;
 }
 
-function loadProcessedSound(url: string, effects: readonly SoundBufferEffect[]): Promise<AudioBuffer> {
+function loadProcessedSoundBuffer(url: string, effects: readonly SoundBufferEffect[]): Promise<AudioBuffer> {
   const key = JSON.stringify([url, ...effects.map(({ cacheKey }) => cacheKey)]);
   const existing = processedSounds.get(key);
 
@@ -58,6 +58,7 @@ function loadProcessedSound(url: string, effects: readonly SoundBufferEffect[]):
   }
 
   const pending = loadSoundBuffer(url).then((buffer) => applyBufferEffects(buffer, effects));
+
   processedSounds.set(key, pending);
   void pending.catch(() => processedSounds.delete(key));
 
@@ -95,6 +96,6 @@ function applyBufferEffects(buffer: AudioBuffer, effects: readonly SoundBufferEf
 }
 
 function withSoundEffects(sound: LoadedSound, effects: LoadedSoundEffects): LoadedSound {
-  const playback = effects.filter((effect) => effect.volume != null || effect.envelope != null);
+  const playback = effects.filter((effect) => effect.playback != null);
   return playback.length === 0 ? sound : { ...sound, effects: playback };
 }
