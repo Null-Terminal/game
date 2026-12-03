@@ -7,8 +7,9 @@ import { ControlObject, type ControlKind } from "#game/interactables/control-obj
 import { LiquidObject, type LiquidKind } from "#game/terrain/liquid-object";
 import { PersonObject } from "#game/characters/person-object";
 import { PickupObject, type PickupKind } from "#game/interactables/pickup-object";
-import { ArenaBoundaryObject, ArenaTerminalObject } from "#game/world";
+import { ArenaBoundaryObject } from "#game/world";
 import { createTerminalArena } from "#game/levels/demo/arenas/terminal";
+import { ArenaTerminalObject } from "#game/levels/demo/components/arena-terminal-object";
 
 export interface InteractionScene {
   game: ProjectGame;
