@@ -18,6 +18,7 @@ export class ArenaTerminalObject extends ControlObject<ArenaTerminalOptions> {
     }
 
     const arena = this.#arena;
+
     this.#arena = null;
     this.#generation++;
 
