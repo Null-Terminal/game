@@ -1,6 +1,9 @@
 import { Camera, Game, RenderCanvas, World } from "#engine/game";
 import { ColliderObject, PhysicsObject } from "#engine/game-objects";
+import { match, fallback, when, MotionRegistry, createMotionMachine } from "#engine/motion";
 
+import type { PhysicsMoveResult } from "#engine/game-objects";
+import type { MotionStateSteps } from "#engine/motion";
 import type { BBoxTuple } from "#engine/rtree";
 
 class Probe extends PhysicsObject {
@@ -21,6 +24,55 @@ class TallProbe extends PhysicsObject {
   override init() {
     this.width = 1;
     this.height = 10;
+  }
+}
+
+enum ProbeState {
+  Grounded = "grounded",
+  Airborne = "airborne"
+}
+
+class ControlledProbe extends Probe {
+  jumpRequested = false;
+  readonly steps: { state: string; result: PhysicsMoveResult }[] = [];
+
+  override init() {
+    super.init();
+    const questions = new MotionRegistry<{ canJump(): boolean }>();
+    questions.register({ canJump: () => this.jumpRequested });
+    const commands = new MotionRegistry<{ run(): void; jump(): void }>();
+    commands.register({
+      run: () => { this.stats.vx = 60; },
+      jump: () => {
+        this.stats.onGround = false;
+        this.stats.vy = 240;
+        this.jumpRequested = false;
+      }
+    });
+
+    const ask = questions.handlers;
+    const exec = commands.handlers;
+    const machine = createMotionMachine<ProbeState, void, PhysicsMoveResult>(ProbeState.Airborne, ({ to }) => {
+      const onGround: MotionStateSteps<void, PhysicsMoveResult> = {
+        beforeMove: match(when(ask.canJump, exec.jump), fallback(exec.run)),
+        afterMove: match(when(({ lostSupport }) => lostSupport, to(ProbeState.Airborne)))
+      };
+
+      const inAir: MotionStateSteps<void, PhysicsMoveResult> = {
+        beforeMove: () => {},
+        afterMove: match(when(({ gainedSupport }) => gainedSupport, to(ProbeState.Grounded)))
+      };
+
+      return { states: new Map([[ProbeState.Grounded, onGround], [ProbeState.Airborne, inAir]]) };
+    });
+
+    this.initPhysics({
+      beforeMove: () => machine.beforeMove(),
+      afterMove: (result) => {
+        machine.afterMove(result);
+        this.steps.push({ state: machine.current, result: { ...result } });
+      }
+    });
   }
 }
 
@@ -52,6 +104,20 @@ export async function createMovementScene(bounds: readonly BBoxTuple[]) {
 
   return {
     obstacles,
+    createControlledProbe() {
+      const pointer = world.createObject(ControlledProbe, { x: 1, y: 1 });
+      const object = world.objects.get(...pointer);
+      if (!(object instanceof ControlledProbe)) {
+        throw new Error("Expected a controlled probe in the object pool");
+      }
+
+      return object;
+    },
+
+    step(delta: number, now: number) {
+      canvas.events.main.emit({ ctx: canvas.context, delta, now });
+    },
+
 
     createProbe(opts: Parameters<Probe["create"]>[2] = {}) {
       const pointer = world.createObject(Probe, opts);

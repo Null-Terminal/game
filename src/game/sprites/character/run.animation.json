@@ -4,291 +4,139 @@
   },
   "sprites": [
     {
-      "x": 325,
-      "y": 0,
-      "width": 309,
-      "height": 795,
-      "duration": 52,
+      "x": 2,
+      "y": 2,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 0,
-      "y": 0,
-      "width": 325,
-      "height": 796,
-      "duration": 52,
+      "x": 200,
+      "y": 2,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 634,
-      "y": 0,
-      "width": 342,
-      "height": 789,
-      "duration": 52,
+      "x": 398,
+      "y": 2,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 797,
-      "y": 4670,
-      "width": 433,
-      "height": 760,
-      "duration": 52,
+      "x": 596,
+      "y": 2,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 418,
-      "y": 3904,
-      "width": 441,
-      "height": 765,
-      "duration": 52,
+      "x": 794,
+      "y": 2,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 0,
-      "y": 3136,
-      "width": 442,
-      "height": 768,
-      "duration": 52,
+      "x": 992,
+      "y": 2,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 1143,
-      "y": 1581,
-      "width": 409,
-      "height": 772,
-      "duration": 52,
+      "x": 1190,
+      "y": 2,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 1611,
-      "y": 3136,
-      "width": 343,
-      "height": 767,
-      "duration": 52,
+      "x": 1388,
+      "y": 2,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 1446,
-      "y": 2364,
-      "width": 347,
-      "height": 769,
-      "duration": 52,
+      "x": 1586,
+      "y": 2,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 442,
-      "y": 3136,
-      "width": 371,
-      "height": 768,
-      "duration": 52,
+      "x": 2,
+      "y": 304,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 0,
-      "y": 4670,
-      "width": 379,
-      "height": 761,
-      "duration": 52,
+      "x": 200,
+      "y": 304,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 813,
-      "y": 3136,
-      "width": 420,
-      "height": 768,
-      "duration": 52,
+      "x": 398,
+      "y": 304,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 718,
-      "y": 1581,
-      "width": 425,
-      "height": 773,
-      "duration": 52,
+      "x": 596,
+      "y": 304,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 826,
-      "y": 796,
-      "width": 425,
-      "height": 784,
-      "duration": 52,
+      "x": 794,
+      "y": 304,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 0,
-      "y": 796,
-      "width": 416,
-      "height": 785,
-      "duration": 52,
+      "x": 992,
+      "y": 304,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 1277,
-      "y": 0,
-      "width": 343,
-      "height": 787,
-      "duration": 52,
+      "x": 1190,
+      "y": 304,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     },
     {
-      "x": 976,
-      "y": 0,
-      "width": 301,
-      "height": 788,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 1251,
-      "y": 796,
-      "width": 313,
-      "height": 784,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 377,
-      "y": 1581,
-      "width": 341,
-      "height": 775,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 1627,
-      "y": 4670,
-      "width": 379,
-      "height": 750,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 859,
-      "y": 3904,
-      "width": 437,
-      "height": 765,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 1552,
-      "y": 1581,
-      "width": 413,
-      "height": 772,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 771,
-      "y": 2364,
-      "width": 355,
-      "height": 770,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 0,
-      "y": 2364,
-      "width": 368,
-      "height": 772,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 1233,
-      "y": 3136,
-      "width": 378,
-      "height": 768,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 1230,
-      "y": 4670,
-      "width": 397,
-      "height": 760,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 379,
-      "y": 4670,
-      "width": 418,
-      "height": 761,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 1564,
-      "y": 796,
-      "width": 422,
-      "height": 783,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 416,
-      "y": 796,
-      "width": 410,
-      "height": 785,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 0,
-      "y": 1581,
-      "width": 377,
-      "height": 783,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 1620,
-      "y": 0,
-      "width": 327,
-      "height": 787,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 0,
-      "y": 5431,
-      "width": 351,
-      "height": 750,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 1296,
-      "y": 3904,
-      "width": 406,
-      "height": 764,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 0,
-      "y": 3904,
-      "width": 418,
-      "height": 766,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 368,
-      "y": 2364,
-      "width": 403,
-      "height": 771,
-      "duration": 52,
-      "spriteId": ""
-    },
-    {
-      "x": 1126,
-      "y": 2364,
-      "width": 320,
-      "height": 770,
-      "duration": 52,
+      "x": 1388,
+      "y": 304,
+      "width": 196,
+      "height": 300,
+      "duration": 59,
       "spriteId": ""
     }
   ]

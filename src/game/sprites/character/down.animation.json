@@ -1,0 +1,71 @@
+{
+  "params": {
+    "maxHeight": 130
+  },
+  "sprites": [
+    {
+      "x": 2,
+      "y": 2,
+      "width": 155,
+      "height": 359,
+      "duration": 34,
+      "spriteId": ""
+    },
+    {
+      "x": 159,
+      "y": 2,
+      "width": 155,
+      "height": 359,
+      "duration": 28,
+      "spriteId": ""
+    },
+    {
+      "x": 316,
+      "y": 2,
+      "width": 155,
+      "height": 359,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 473,
+      "y": 2,
+      "width": 155,
+      "height": 359,
+      "duration": 34,
+      "spriteId": ""
+    },
+    {
+      "x": 630,
+      "y": 2,
+      "width": 155,
+      "height": 359,
+      "duration": 32,
+      "spriteId": ""
+    },
+    {
+      "x": 787,
+      "y": 2,
+      "width": 155,
+      "height": 359,
+      "duration": 31,
+      "spriteId": ""
+    },
+    {
+      "x": 944,
+      "y": 2,
+      "width": 155,
+      "height": 359,
+      "duration": 34,
+      "spriteId": ""
+    },
+    {
+      "x": 2,
+      "y": 363,
+      "width": 155,
+      "height": 359,
+      "duration": 42,
+      "spriteId": ""
+    }
+  ]
+}

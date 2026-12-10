@@ -1,0 +1,66 @@
+{
+  "params": {
+    "maxHeight": 130,
+    "sounds": {
+      "default": {
+        "url": "/sounds/sprint-start.mp3",
+        "volume": 1,
+        "effects": {
+          "fadeOut": {
+            "durationMs": 35
+          }
+        }
+      }
+    }
+  },
+  "sprites": [
+    {
+      "x": 2,
+      "y": 2,
+      "width": 191,
+      "height": 300,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 195,
+      "y": 2,
+      "width": 191,
+      "height": 300,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 388,
+      "y": 2,
+      "width": 191,
+      "height": 300,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 581,
+      "y": 2,
+      "width": 191,
+      "height": 300,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 774,
+      "y": 2,
+      "width": 191,
+      "height": 300,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 2,
+      "y": 304,
+      "width": 191,
+      "height": 300,
+      "duration": 30,
+      "spriteId": ""
+    }
+  ]
+}

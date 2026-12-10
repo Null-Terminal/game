@@ -127,6 +127,36 @@ test("movement stops at left and upper obstacle edges", async ({ page }) => {
   expect(result.visits).toEqual([1, 1]);
 });
 
+test("a second movement controller receives support edges and side collisions from physics", async ({ page }) => {
+  const scene = await createScene(page, [[0, 0, 50, 1], [4, 1, 5, 20]]);
+  const result = await scene.evaluate(({ createControlledProbe, step, destroy }) => {
+    const probe = createControlledProbe();
+    try {
+      const delta = 1 / 60;
+      step(delta, 16);
+      probe.stats.onGround = false;
+      step(delta, 32);
+      step(delta, 48);
+      const runningX = probe.x;
+      probe.jumpRequested = true;
+      step(delta, 64);
+      return { steps: probe.steps, runningX, jumpY: probe.y };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result.steps).toMatchObject([
+    { state: "grounded", result: { status: CollisionStatus.BottomCollision, gainedSupport: true, lostSupport: false } },
+    { state: "grounded", result: { status: CollisionStatus.BottomCollision, gainedSupport: false, lostSupport: false } },
+    { state: "grounded", result: { status: CollisionStatus.BottomCollision, gainedSupport: false, lostSupport: false } },
+    { state: "airborne", result: { status: CollisionStatus.RightCollision, gainedSupport: false, lostSupport: true } }
+  ]);
+  expect(result.steps[0]?.result.impactSpeed).toBeGreaterThan(0);
+  expect(result.runningX).toBe(3);
+  expect(result.jumpY).toBeGreaterThan(1);
+});
+
 const fixtureUrl = "/src/engine/game-objects/physics-object/tests/fixture.ts";
 
 async function createScene(page: Page, bounds: BBoxTuple[]): Promise<JSHandle<fixture.MovementScene>> {

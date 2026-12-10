@@ -24,6 +24,7 @@ export interface MovingPlatformScene {
 
 export interface MovingPlatformOptions {
   platformSpeed: number;
+  platformWidth?: number;
   jetpackSpeed?: number;
   playerY?: number;
   jetpack?: boolean;
@@ -31,6 +32,7 @@ export interface MovingPlatformOptions {
 
 export async function createMovingPlatformScene({
   platformSpeed,
+  platformWidth = 160,
   jetpackSpeed = 350,
   playerY = 50,
   jetpack = true
@@ -45,7 +47,7 @@ export async function createMovingPlatformScene({
   const world = await game.loadLevel(async () => new World({ persistentObjects: [] }));
 
   const platformOptions: PlatformOptions = {
-    bbox: [100, 230, 260, 250], show: plank
+    bbox: [100, 230, 100 + platformWidth, 250], show: plank
   };
 
   const platformPointer = world.createObject(PlatformObject, platformOptions);

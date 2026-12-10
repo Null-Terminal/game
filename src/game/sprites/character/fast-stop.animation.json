@@ -1,0 +1,127 @@
+{
+  "params": {
+    "maxHeight": 130
+  },
+  "sprites": [
+    {
+      "x": 1512,
+      "y": 361,
+      "width": 250,
+      "height": 359,
+      "duration": 28,
+      "spriteId": ""
+    },
+    {
+      "x": 0,
+      "y": 722,
+      "width": 250,
+      "height": 359,
+      "duration": 28,
+      "spriteId": ""
+    },
+    {
+      "x": 252,
+      "y": 722,
+      "width": 250,
+      "height": 359,
+      "duration": 28,
+      "spriteId": ""
+    },
+    {
+      "x": 504,
+      "y": 722,
+      "width": 250,
+      "height": 359,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 756,
+      "y": 722,
+      "width": 250,
+      "height": 359,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 1008,
+      "y": 722,
+      "width": 250,
+      "height": 359,
+      "duration": 31,
+      "spriteId": ""
+    },
+    {
+      "x": 1260,
+      "y": 722,
+      "width": 250,
+      "height": 359,
+      "duration": 31,
+      "spriteId": ""
+    },
+    {
+      "x": 1512,
+      "y": 722,
+      "width": 250,
+      "height": 359,
+      "duration": 32,
+      "spriteId": ""
+    },
+    {
+      "x": 0,
+      "y": 1083,
+      "width": 250,
+      "height": 359,
+      "duration": 32,
+      "spriteId": ""
+    },
+    {
+      "x": 252,
+      "y": 1083,
+      "width": 250,
+      "height": 359,
+      "duration": 32,
+      "spriteId": ""
+    },
+    {
+      "x": 504,
+      "y": 1083,
+      "width": 250,
+      "height": 359,
+      "duration": 34,
+      "spriteId": ""
+    },
+    {
+      "x": 756,
+      "y": 1083,
+      "width": 250,
+      "height": 359,
+      "duration": 34,
+      "spriteId": ""
+    },
+    {
+      "x": 1008,
+      "y": 1083,
+      "width": 250,
+      "height": 359,
+      "duration": 34,
+      "spriteId": ""
+    },
+    {
+      "x": 1260,
+      "y": 1083,
+      "width": 250,
+      "height": 359,
+      "duration": 34,
+      "spriteId": ""
+    },
+    {
+      "x": 1512,
+      "y": 1083,
+      "width": 250,
+      "height": 359,
+      "duration": 38,
+      "spriteId": ""
+    }
+  ]
+}

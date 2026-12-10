@@ -1,3 +1,14 @@
+import type { RenderPayload } from "#engine/game";
 import type { CollisionStatus } from "#engine/game-objects/collision-status";
 
-export type MoveEffect = (status: CollisionStatus, impactSpeed?: number) => void;
+export interface PhysicsMoveResult {
+  readonly status: CollisionStatus;
+  readonly impactSpeed: number | undefined;
+  readonly gainedSupport: boolean;
+  readonly lostSupport: boolean;
+}
+
+export interface InitPhysicsOptions {
+  beforeMove?: (payload: RenderPayload) => void;
+  afterMove?: (result: PhysicsMoveResult) => void;
+}

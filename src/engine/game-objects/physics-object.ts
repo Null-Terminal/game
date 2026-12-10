@@ -5,14 +5,16 @@ import { CollisionStatus } from "#engine/game-objects/collision-status";
 import { PhysicsObjectMotion } from "#engine/game-objects/physics-object/motion";
 import { registerPhysicsStatsState } from "#engine/game-objects/physics-object/stats-state";
 
-import type { Collision, CollisionScore, Game, RenderPayload } from "#engine/game";
+import type { Collision, CollisionScore, Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
 import type { StateValue } from "#engine/game-objects";
-import type { MoveEffect } from "#engine/game-objects/physics-object/types";
+import type { InitPhysicsOptions } from "#engine/game-objects/physics-object/types";
 
 export { PhysicsObjectMotion } from "#engine/game-objects/physics-object/motion";
 export { CollisionStatus } from "#engine/game-objects/collision-status";
-export type { MoveEffect } from "#engine/game-objects/physics-object/types";
+export type { InitPhysicsOptions, PhysicsMoveResult } from "#engine/game-objects/physics-object/types";
+
+type MoveEffect = (status: CollisionStatus, impactSpeed?: number) => void;
 
 const ridingTolerance: Record<number, number> = {};
 
@@ -81,14 +83,19 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     Object.assign(this.stats, patch(this.stats));
   }
 
-  protected initPhysics(
-    initializer?: (payload: RenderPayload) => void,
-    effect?: MoveEffect
-  ) {
+  protected initPhysics({ beforeMove, afterMove }: InitPhysicsOptions = {}) {
     const { stats } = this;
 
-    const afterMove: MoveEffect = (moveStatus, impactSpeed) => {
-      stats.onGround = (moveStatus & CollisionStatus.BottomCollision) !== 0;
+    const result = {
+      status: CollisionStatus.NoCollision,
+      impactSpeed: undefined as number | undefined,
+      gainedSupport: false,
+      lostSupport: false
+    };
+
+    const finishStep: MoveEffect = (moveStatus, impactSpeed) => {
+      const hasSupport = (moveStatus & CollisionStatus.BottomCollision) !== 0;
+      stats.onGround = hasSupport;
 
       if (moveStatus & CollisionStatus.TopCollision) {
         stats.vy = 0;
@@ -97,21 +104,28 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
         stats.vy = stats.gravity;
       }
 
-      effect?.(moveStatus, impactSpeed);
+      if (afterMove != null) {
+        const hadSupport = (result.status & CollisionStatus.BottomCollision) !== 0;
+        result.status = moveStatus;
+        result.impactSpeed = impactSpeed;
+        result.gainedSupport = hasSupport && !hadSupport;
+        result.lostSupport = !hasSupport && hadSupport;
+        afterMove(result);
+      }
     };
 
     this.render.on(this.redrawEvent, (payload) => {
-      initializer?.(payload);
+      beforeMove?.(payload);
 
       // Гравитация
       stats.vy = Math.max(stats.gravity, stats.vy + stats.gravity * payload.delta);
 
       if (this.status.sleeping) {
-        afterMove(CollisionStatus.NoCollision);
+        finishStep(CollisionStatus.NoCollision);
         return;
       }
 
-      this.#move(stats.vx * payload.delta, stats.vy * payload.delta, payload.delta, afterMove);
+      this.#move(stats.vx * payload.delta, stats.vy * payload.delta, payload.delta, finishStep);
     });
   }
 

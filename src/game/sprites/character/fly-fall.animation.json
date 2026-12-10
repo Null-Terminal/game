@@ -1,0 +1,80 @@
+{
+  "params": {
+    "maxHeight": 130,
+    "loopFrom": 5
+  },
+  "sprites": [
+    {
+      "x": 1071,
+      "y": 1357,
+      "width": 211,
+      "height": 300,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 1284,
+      "y": 1357,
+      "width": 211,
+      "height": 300,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 2,
+      "y": 1659,
+      "width": 211,
+      "height": 300,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 215,
+      "y": 1659,
+      "width": 211,
+      "height": 300,
+      "duration": 85,
+      "spriteId": ""
+    },
+    {
+      "x": 428,
+      "y": 1659,
+      "width": 211,
+      "height": 300,
+      "duration": 85,
+      "spriteId": ""
+    },
+    {
+      "x": 641,
+      "y": 1659,
+      "width": 211,
+      "height": 300,
+      "duration": 85,
+      "spriteId": ""
+    },
+    {
+      "x": 854,
+      "y": 1659,
+      "width": 211,
+      "height": 300,
+      "duration": 85,
+      "spriteId": ""
+    },
+    {
+      "x": 1067,
+      "y": 1659,
+      "width": 211,
+      "height": 300,
+      "duration": 85,
+      "spriteId": ""
+    },
+    {
+      "x": 1280,
+      "y": 1659,
+      "width": 211,
+      "height": 300,
+      "duration": 85,
+      "spriteId": ""
+    }
+  ]
+}

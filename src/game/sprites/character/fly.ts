@@ -1,17 +1,25 @@
 import { loadAnimation } from "#engine/animation";
 
-// CC0: https://freesound.org/people/velcronator/sounds/733981/
-const sprite = import("#game/sprites/character/fly.webp");
-const spriteOptions = { removeBackground: true };
+const sprite = import("#game/sprites/character/engineer-flight.webp");
 
-export const [fly, flyEnd] = await Promise.all([
+export const [takeoff, fly, flyForward, flyEnd, flyFall] = await Promise.all([
   loadAnimation(sprite, {
-    sprite: spriteOptions,
+    animation: import("#game/sprites/character/takeoff.animation.json")
+  }),
+
+  loadAnimation(sprite, {
     animation: import("#game/sprites/character/fly.animation.json")
   }),
 
   loadAnimation(sprite, {
-    sprite: spriteOptions,
+    animation: import("#game/sprites/character/fly-forward.animation.json")
+  }),
+
+  loadAnimation(sprite, {
     animation: import("#game/sprites/character/fly-end.animation.json")
+  }),
+
+  loadAnimation(sprite, {
+    animation: import("#game/sprites/character/fly-fall.animation.json")
   })
 ]);

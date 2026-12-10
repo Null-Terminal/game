@@ -1,16 +1,32 @@
 import { loadAnimation } from "#engine/animation";
 
-const sprite = import("#game/sprites/character/run.webp");
-const spriteOptions = { removeBackground: true };
+const sprintSprite = import("#game/sprites/character/sprint.webp");
 
-export const [run, jump] = await Promise.all([
-  loadAnimation(sprite, {
-    sprite: spriteOptions,
+const groundSprite = import("#game/sprites/character/engineer.webp");
+const stopSprite = import("#game/sprites/character/engineer-stop.webp");
+
+export const [run, sneak, sprintStart, sprint, stop, fastStop] = await Promise.all([
+  loadAnimation(groundSprite, {
     animation: import("#game/sprites/character/run.animation.json")
   }),
 
-  loadAnimation(sprite, {
-    sprite: spriteOptions,
-    animation: import("#game/sprites/character/jump.animation.json")
+  loadAnimation(groundSprite, {
+    animation: import("#game/sprites/character/sneak.animation.json")
+  }),
+
+  loadAnimation(sprintSprite, {
+    animation: import("#game/sprites/character/sprint-start.animation.json")
+  }),
+
+  loadAnimation(sprintSprite, {
+    animation: import("#game/sprites/character/sprint.animation.json")
+  }),
+
+  loadAnimation(stopSprite, {
+    animation: import("#game/sprites/character/stop.animation.json")
+  }),
+
+  loadAnimation(stopSprite, {
+    animation: import("#game/sprites/character/fast-stop.animation.json")
   })
 ]);
