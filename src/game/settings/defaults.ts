@@ -20,7 +20,9 @@ export const defaultProjectSettings: ProjectSettings = {
       jump: "Space",
       jetpack: "ArrowUp",
       use: "KeyE",
-      pause: "Escape"
+      pause: "Escape",
+      sprint: "ShiftLeft",
+      sneak: "ArrowDown"
     },
 
     gamepad: {
@@ -29,7 +31,9 @@ export const defaultProjectSettings: ProjectSettings = {
       jump: [{ button: 0 }],
       jetpack: [{ button: 1 }],
       use: [{ button: 2 }],
-      pause: [{ button: 9 }]
+      pause: [{ button: 9 }],
+      sprint: [{ button: 4 }],
+      sneak: [{ button: 6 }]
     }
   }
 };

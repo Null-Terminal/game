@@ -79,6 +79,16 @@
       <span>Пауза</span>
       <button type="button" data-action="captureKeyboard" data-keyboard-control="pause"></button>
     </div>
+
+    <div class="binding">
+      <span>Ускорение</span>
+      <button type="button" data-action="captureKeyboard" data-keyboard-control="sprint"></button>
+    </div>
+
+    <div class="binding">
+      <span>Подкрадывание</span>
+      <button type="button" data-action="captureKeyboard" data-keyboard-control="sneak"></button>
+    </div>
   </section>
 
   <section id="gamepad-settings" hidden>
@@ -183,6 +193,26 @@
         <button type="button" data-action="captureGamepad"
           data-gamepad-add="pause"
           aria-label="Добавить привязку геймпада: Пауза">+</button>
+      </div>
+    </div>
+
+    <div class="binding">
+      <span>Ускорение</span>
+      <div class="binding-values">
+        <span data-gamepad-values="sprint"></span>
+        <button type="button" data-action="captureGamepad"
+          data-gamepad-add="sprint"
+          aria-label="Добавить привязку геймпада: Ускорение">+</button>
+      </div>
+    </div>
+
+    <div class="binding">
+      <span>Подкрадывание</span>
+      <div class="binding-values">
+        <span data-gamepad-values="sneak"></span>
+        <button type="button" data-action="captureGamepad"
+          data-gamepad-add="sneak"
+          aria-label="Добавить привязку геймпада: Подкрадывание">+</button>
       </div>
     </div>
 

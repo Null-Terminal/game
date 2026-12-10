@@ -11,6 +11,8 @@ import type { ProjectSettings } from "#game/settings";
 const touchBindings = new Map<string, GameAction>([
   ['[data-action="left"]', "left"],
   ['[data-action="right"]', "right"],
+  ['[data-action="sprint"]', "sprint"],
+  ['[data-action="sneak"]', "sneak"],
   ['[data-action="use"]', "use"],
   ['[data-action="jetpack"]', "jetpack"],
   ['[data-action="jump"]', "jump"],

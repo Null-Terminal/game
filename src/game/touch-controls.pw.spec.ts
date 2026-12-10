@@ -19,26 +19,31 @@ test("touch buttons press and release shared actions", async ({ page }) => {
     return { ...scene, controls };
   }, { fixtureUrl, touchControlsUrl });
 
-  const left = page.locator("game-touch-controls").getByRole("button", { name: "Влево" });
-  await expect(left).toBeVisible();
+  const controls = page.locator("game-touch-controls");
 
-  const box = await left.boundingBox();
+  for (const [action, name] of [
+    ["left", "Влево"], ["sprint", "Ускорение"], ["sneak", "Подкрадывание"]
+  ] as const) {
+    const button = controls.getByRole("button", { name });
+    await expect(button).toBeVisible();
 
-  if (box == null) {
-    throw new Error("Touch button has no bounds");
+    const box = await button.boundingBox();
+
+    if (box == null) {
+      throw new Error("Touch button has no bounds");
+    }
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    const pressed = await scene.evaluate(({ player }, action) => player.actions.has(action), action);
+    expect(pressed).toBe(true);
+
+    await page.mouse.up();
+    const released = await scene.evaluate(({ player }, action) => player.actions.has(action), action);
+    expect(released).toBe(false);
   }
 
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-
-  const pressed = await scene.evaluate(({ player }) => player.actions.has("left"));
-  expect(pressed).toBe(true);
-
-  await page.mouse.up();
-  const released = await scene.evaluate(({ player }) => player.actions.has("left"));
-  expect(released).toBe(false);
-
-  await page.locator("game-touch-controls").getByRole("button", { name: "Открыть меню" }).tap();
+  await controls.getByRole("button", { name: "Открыть меню" }).tap();
   const paused = await scene.evaluate(({ game }) => game.status.paused);
   expect(paused).toBe(true);
 
