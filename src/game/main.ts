@@ -62,6 +62,10 @@ game.onLevelLoad(
   }
 );
 
+if (new URLSearchParams(location.search).has("run")) {
+  await menu.playGame({ skipMenu: true });
+}
+
 async function loadInitialWorld() {
   await game.loadLevel(async () => {
     const { createLevel } = await demoLevel;

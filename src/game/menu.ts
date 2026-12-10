@@ -69,6 +69,7 @@ export class GameMenu extends HTMLElement {
   }
 
   #loadInitialWorld: (() => Promise<void>) | null = null;
+  #startingWithoutMenu = false;
 
   #input: MenuInput | null = null;
   #actions: MenuActions | null = null;
@@ -135,7 +136,7 @@ export class GameMenu extends HTMLElement {
     }
   }
 
-  async playGame() {
+  async playGame({ skipMenu = false } = {}) {
     const { game } = this;
 
     if (game == null || game.status.loadingLevel) {
@@ -150,6 +151,7 @@ export class GameMenu extends HTMLElement {
     }
 
     try {
+      this.#startingWithoutMenu = skipMenu;
       const loading = this.#loadInitialWorld?.();
       this.#sync();
       await loading;
@@ -160,6 +162,7 @@ export class GameMenu extends HTMLElement {
       console.error(err);
 
     } finally {
+      this.#startingWithoutMenu = false;
       this.#sync();
     }
   }
@@ -221,8 +224,9 @@ export class GameMenu extends HTMLElement {
     }
 
     const { status } = game;
+
     const gameOver = status.finished || (status.restarting && !this.gameOverScreen.hidden);
-    const visible = status.paused || status.restarting || gameOver;
+    const visible = (status.paused && !this.#startingWithoutMenu) || status.restarting || gameOver;
     const wasHidden = this.hidden;
 
     this.hidden = !visible;

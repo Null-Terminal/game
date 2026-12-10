@@ -11,6 +11,37 @@ type TestGamepadWindow = Window & {
   testGamepads?: { connected: boolean; buttons: { pressed: boolean; value: number }[]; axes: number[] }[];
 };
 
+test("?run starts the game directly and keeps the pause menu available", async ({ page }) => {
+  const { promise: levelReady, resolve: releaseLevel } = Promise.withResolvers<void>();
+  await page.route("**/src/game/levels/demo.ts*", async (route) => {
+    await levelReady;
+    await route.continue();
+  });
+
+  await page.goto("/game.html?run", { waitUntil: "commit" });
+  const menu = page.locator("game-menu");
+
+  try {
+    await expect.poll(() => menu.evaluate((element: GameMenu) =>
+      element.game?.status.loadingLevel
+    )).toBe(true);
+    await expect(page.locator("#loading")).toBeVisible();
+    await expect(menu).toBeHidden();
+  } finally {
+    releaseLevel();
+  }
+
+  await expect.poll(() => menu.evaluate((element: GameMenu) =>
+    element.game?.hasWorld && element.game.status.playing
+  ), { timeout: 15_000 }).toBe(true);
+  await expect(page.locator("#loading")).toBeHidden();
+  await expect(menu).toBeHidden();
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeVisible();
+  await expect(menu.locator("#start")).toHaveText("Продолжить");
+});
+
 test("defeat opens a restart dialog instead of restarting immediately", async ({ page }) => {
   await page.goto("/game.html");
 

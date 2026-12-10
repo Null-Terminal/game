@@ -33,3 +33,4 @@ npm run dev:editor
 
 2. Игра - [game.html](game.html).
    Песочница самой игры.
+   Чтобы сразу начать игру, откройте [game.html?run](game.html?run).
