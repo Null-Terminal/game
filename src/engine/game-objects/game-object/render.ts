@@ -1,3 +1,4 @@
+import type { FrameAnchor } from "#lib/animation-definition";
 import type { EventChannel } from "#lib/event-emitter";
 
 import { AnimationLayer, LoadedAnimation } from "#engine/animation";
@@ -25,6 +26,7 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   #originY = 0;
   #cameraX = 0;
   #cameraY = 0;
+  #visualOffsetX = 0;
   #visualOffsetY = 0;
 
   #redraw: ((payload: t.ObjectRenderPayload) => void) | null = null;
@@ -89,6 +91,10 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
 
   sprite(animation: LoadedAnimation, anchorX: SpriteAnchorX = "left", anchorY: SpriteAnchorY = "bottom") {
     return new AnimationLayer(animation, this.go.game.camera, this.go.effects, anchorX, anchorY);
+  }
+
+  setVisualOffsetX(offset: number) {
+    this.#visualOffsetX = offset;
   }
 
   setVisualOffsetY(offset: number) {
@@ -168,7 +174,7 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
 
       const { camera } = go.game;
 
-      const originX = go.x;
+      const originX = go.x + this.#visualOffsetX;
       const originY = go.y - this.#visualOffsetY;
 
       const cameraX = camera.x;
@@ -227,6 +233,7 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
     this.stopRedraw();
     this.#redrawSubscription?.();
     this.#redrawSubscription = null;
+    this.#visualOffsetX = 0;
     this.#visualOffsetY = 0;
 
     for (const stop of this.#listeners) {
@@ -255,6 +262,21 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
 
     variants[key] = { animation, width, height, frames };
     return frames.get(frameIndex);
+  }
+
+  // Координаты точки одиночного кадра на холсте
+  protected getFrameAnchorPosition(payload: t.BitmapRenderPayload, anchor: FrameAnchor) {
+    const { effects, height } = this.go;
+    const sprite = this.getSpriteFrame(payload);
+    const scale = payload.animation.scale * effects.scale;
+    const offsetX = anchor.x * scale;
+    const offsetY = anchor.y * scale;
+
+    return {
+      x: payload.x + (effects.flipX ? sprite.width - offsetX : offsetX),
+      y: payload.toCanvasTop(payload.y) + height - sprite.height +
+        (effects.flipY ? sprite.height - offsetY : offsetY)
+    };
   }
 
   protected getSpriteFrame(payload: t.BitmapRenderPayload) {

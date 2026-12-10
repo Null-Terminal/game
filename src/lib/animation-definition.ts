@@ -48,6 +48,10 @@ export class AnimationDefinition {
     return this.#sprites.length;
   }
 
+  get totalFrameDurationSeconds(): number {
+    return this.#sprites.reduce((total, frame) => total + frame.duration, 0) / 1000;
+  }
+
   readonly #sprites: readonly t.SpriteDescriptor[];
 
   constructor(animation: t.Animation) {

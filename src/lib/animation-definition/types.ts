@@ -54,6 +54,16 @@ export type AnimationOrder = "forward" | "ping-pong" | "random";
 export interface SpriteDescriptor extends SpriteRegion {
   duration: number;
   spriteId: string;
+
+  // Именованные точки в пикселях от левого верхнего угла кадра
+  anchors?: FrameAnchors | undefined;
+}
+
+export type FrameAnchors = Readonly<Record<string, FrameAnchor>>;
+
+export interface FrameAnchor {
+  readonly x: number;
+  readonly y: number;
 }
 
 export interface SpriteRegion {

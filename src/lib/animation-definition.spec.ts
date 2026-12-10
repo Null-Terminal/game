@@ -35,6 +35,7 @@ describe("AnimationDefinition", () => {
 
     expect(restored.params).toEqual(original.params);
     expect([...restored]).toEqual(frames);
+    expect(restored.totalFrameDurationSeconds).toBe(0.2);
   });
 
   it("reads TexturePacker frames in their declared order", () => {

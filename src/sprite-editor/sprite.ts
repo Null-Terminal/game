@@ -110,6 +110,22 @@ export class Sprite extends HTMLElement {
     this.#durationInput.valueAsNumber = value;
   }
 
+  get anchors() {
+    const { anchors, x, y } = this.options;
+
+    const dx = this.x - x;
+    const dy = this.y - y;
+
+    if (anchors == null || (dx === 0 && dy === 0)) {
+      return anchors;
+    }
+
+    // Точки перемещаются вместе с изображением внутри кадра
+    return Object.fromEntries(Object.entries(anchors).map(([name, anchor]) =>
+      [name, { x: anchor.x + dx, y: anchor.y + dy }]
+    ));
+  }
+
   @cache
   get controls(): HTMLElement {
     return this.shadowRoot!.getElementById("controls") as HTMLElement;
@@ -180,6 +196,7 @@ export class Sprite extends HTMLElement {
 
       spriteId: "",
       duration: 100,
+      anchors: undefined,
 
       handleSize: 12,
       handlerColor: "#CCC",
@@ -221,7 +238,8 @@ export class Sprite extends HTMLElement {
       y: this.y,
       width: this.width,
       height: this.height,
-      duration: this.duration
+      duration: this.duration,
+      anchors: this.anchors
     });
   }
 
