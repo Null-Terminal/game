@@ -26,6 +26,10 @@ declare module "#game/characters/person-object/motion/types" {
 
     // Сбрасывает состояние прыжка при переходе к полёту
     clearJumpAirState: BeforeCommand;
+
+    // Запоминает направление в полёте и проверяет разворот после выключения тяги
+    trackAirTurns: BeforeCommand;
+    updateAirTurn: BeforeCommand<boolean>;
   }
 }
 
@@ -42,9 +46,17 @@ export function registerJumpCommands(registry: MotionCommandRegistry, jump: Jump
     openJumpBoostWindow: command(({ now }: StepContext) => jump.openBoostWindow(now)),
     boostAfterJump: command(({ now, prevSpeed }: StepContext) => jump.boostAfterJump(now, prevSpeed)),
 
-    applyJumpAirMotion: command(({ delta }: Pick<StepContext, "delta">) => jump.applyAirMotion(delta)),
+    applyJumpAirMotion: command(({ delta, direction }: Pick<StepContext, "delta" | "direction">) =>
+      jump.applyAirMotion(delta, direction)
+    ),
+
     updateJumpThrust: command(({ now }: Pick<StepContext, "now">) => jump.updateThrust(now)),
 
-    clearJumpAirState: command(() => jump.clearJumpAirState())
+    clearJumpAirState: command(() => jump.clearJumpAirState()),
+
+    trackAirTurns: command(() => jump.trackAirTurns()),
+    updateAirTurn: command(({ direction, now }: Pick<StepContext, "direction" | "now">) =>
+      jump.updateAirTurn(direction, now)
+    )
   });
 }

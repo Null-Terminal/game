@@ -222,7 +222,7 @@ test("jump pressed just before landing is buffered briefly", async ({ page }) =>
   expect(result).toBe(true);
 });
 
-test("Shift and jump from a standstill produce a short forward thrust pulse", async ({ page }) => {
+test("Shift and jump from a standstill produce a steerable short thrust pulse", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
   const result = await page.evaluate(async () => {
@@ -232,14 +232,26 @@ test("Shift and jump from a standstill produce a short forward thrust pulse", as
       platformSpeed: 0, platformWidth: 1200, playerY: 250, jetpack: false
     });
 
+    const turnSound = player.animations.jump.sounds["turnThrust"];
+    const playSound = player.sound.play.bind(player.sound);
+    let turnsHeard = 0;
+    player.sound.play = (sound) => {
+      if (sound === turnSound) {
+        turnsHeard++;
+      }
+
+      playSound(sound);
+    };
+
     const delta = 1 / 60;
     let now = 0;
     const tick = () => {
       now += delta * 1000;
       step(delta, now);
       return {
-        vx: player.stats.vx, vy: player.stats.vy, fuel: player.stats.fuel,
-        flame: player.isJetpackThrustActive, flying: player.stats.usingJetpack, animation: player.nowPlaying?.name
+        vx: player.stats.vx, vy: player.stats.vy, fuel: player.stats.fuel, facingLeft: !!player.effects.flipX,
+        thrust: player.isJetpackThrustActive, flame: player.isJetpackFlameVisible,
+        flying: player.stats.usingJetpack, animation: player.nowPlaying?.name
       };
     };
 
@@ -251,8 +263,14 @@ test("Shift and jump from a standstill produce a short forward thrust pulse", as
       player.input.press("test:jump", "jump");
       const launched = tick();
       player.input.release("test:jump");
+      player.input.press("test:right", "right");
+      const turnedUnderThrust = tick();
+      player.input.release("test:right");
       const coasting = Array.from({ length: 10 }, tick).at(-1);
-      return { launched, coasting };
+      player.input.press("test:left", "left");
+      const turnedWithoutThrust = tick();
+      const afterTurnFlash = Array.from({ length: 6 }, tick).at(-1);
+      return { launched, turnedUnderThrust, coasting, turnedWithoutThrust, afterTurnFlash, turnsHeard };
     } finally {
       destroy();
     }
@@ -260,7 +278,71 @@ test("Shift and jump from a standstill produce a short forward thrust pulse", as
 
   expect(result.launched).toMatchObject({ vx: -600, fuel: 998.6, flame: true, flying: false, animation: "flyForward" });
   expect(result.launched.vy).toBeGreaterThan(1000);
-  expect(result.coasting).toMatchObject({ vx: -600, fuel: 998.6, flame: false, flying: false, animation: "jump" });
+  expect(result.turnedUnderThrust).toMatchObject({ vx: 600, facingLeft: false, fuel: 998.6, flame: true });
+  expect(result.coasting).toMatchObject({ vx: 600, fuel: 998.6, flame: false, flying: false, animation: "jump" });
+  expect(result.turnedWithoutThrust).toMatchObject({
+    vx: -600, facingLeft: true, fuel: 998.6, thrust: false, flame: true, animation: "jump"
+  });
+  expect(result.afterTurnFlash).toMatchObject({
+    vx: -600, fuel: 998.6, thrust: false, flame: false, animation: "jump"
+  });
+  expect(result.turnsHeard).toBe(2);
+});
+
+test("turning during a normal jump flashes and plays the turn sound without thrust", async ({ page }) => {
+  await page.goto("/tests/fixture.html");
+
+  const result = await page.evaluate(async () => {
+    const fixtureUrl = "/src/game/platforms/tests/moving-platform.ts";
+    const { createMovingPlatformScene } = await import(fixtureUrl) as typeof platformFixture;
+    const { player, step, destroy } = await createMovingPlatformScene({
+      platformSpeed: 0, platformWidth: 1200, playerY: 250, jetpack: false
+    });
+
+    const turnSound = player.animations.jump.sounds["turnThrust"];
+    const playSound = player.sound.play.bind(player.sound);
+    let turnsHeard = 0;
+    player.sound.play = (sound) => {
+      if (sound === turnSound) {
+        turnsHeard++;
+      }
+
+      playSound(sound);
+    };
+
+    let frame = 0;
+    const tick = () => {
+      step(1 / 60, ++frame * 1000 / 60);
+      return {
+        speed: player.stats.vx, fuel: player.stats.fuel, animation: player.nowPlaying?.name,
+        flame: player.isJetpackFlameVisible, thrust: player.isJetpackThrustActive
+      };
+    };
+
+    try {
+      player.x = 600;
+      tick();
+      player.input.press("test:jump", "jump");
+      player.input.press("test:left", "left");
+      const launched = tick();
+      player.input.release("test:jump");
+      player.input.release("test:left");
+      player.input.press("test:right", "right");
+      const turned = tick();
+      const afterFlash = Array.from({ length: 6 }, tick).at(-1);
+
+      return { launched, turned, afterFlash, turnsHeard };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    launched: { speed: -300, fuel: 1000, animation: "jump", flame: false, thrust: false },
+    turned: { speed: 300, fuel: 1000, animation: "jump", flame: true, thrust: false },
+    afterFlash: { speed: 300, fuel: 1000, animation: "jump", flame: false, thrust: false },
+    turnsHeard: 1
+  });
 });
 
 test("the thrust loop continues from a boosted jump into flight and stops on release", async ({ page }) => {
@@ -967,14 +1049,27 @@ test("brief thrust releases keep the flight pose before a sustained release tran
       player.input.release("test:jetpack");
       const cutoff = Array.from({ length: 9 }, tick).at(-1);
       const falling = Array.from({ length: 38 }, tick).at(-1);
-      return { rising, gap, thrustDuringGap, resumed, cutoff, falling };
+      const fuelBeforeTurn = player.stats.fuel;
+      player.input.press("test:turn", "left");
+      const turned = tick();
+      const turnFlame = player.isJetpackFlameVisible;
+      const turnThrust = player.isJetpackThrustActive;
+      const steeredLeft = player.stats.vx < 0;
+      Array.from({ length: 6 }, tick);
+
+      return {
+        rising, gap, thrustDuringGap, resumed, cutoff, falling,
+        turned, turnFlame, turnThrust, steeredLeft,
+        flashEnded: !player.isJetpackFlameVisible, fuelUnchanged: player.stats.fuel === fuelBeforeTurn
+      };
     } finally {
       destroy();
     }
   });
 
   expect(result).toEqual({
-    rising: "fly", gap: "fly", thrustDuringGap: false, resumed: "fly", cutoff: "flyEnd", falling: "flyFall"
+    rising: "fly", gap: "fly", thrustDuringGap: false, resumed: "fly", cutoff: "flyEnd", falling: "flyFall",
+    turned: "flyFall", turnFlame: true, turnThrust: false, steeredLeft: true, flashEnded: true, fuelUnchanged: true
   });
 });
 

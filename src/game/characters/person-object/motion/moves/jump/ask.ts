@@ -14,6 +14,7 @@ declare module "#game/characters/person-object/motion/types" {
     // Состояние скорости и тяги в воздухе
     hasJumpAirMotion(): boolean;
     isJumpThrustActive(): boolean;
+    isAirTurnFlameVisible(): boolean;
 
     // Допускает ли этот прыжок скольжение при посадке
     shouldSlideOnLanding(): boolean;
@@ -33,6 +34,7 @@ export function registerJumpQuestions(
 
     hasJumpAirMotion: () => jump.hasAirMotion,
     isJumpThrustActive: () => jump.thrustActive,
+    isAirTurnFlameVisible: () => jump.isTurnFlameVisible(stepContext.now),
 
     shouldSlideOnLanding: () => jump.shouldSlideOnLanding
   });

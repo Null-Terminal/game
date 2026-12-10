@@ -1,7 +1,13 @@
 {
   "params": {
     "maxHeight": 130,
-    "loopFrom": 11
+    "loopFrom": 11,
+    "sounds": {
+      "turnThrust": {
+        "url": "/sounds/jetpack-turn.mp3",
+        "volume": 0.45
+      }
+    }
   },
   "sprites": [
     {
@@ -10,7 +16,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 58,
+          "y": 122
+        },
+        "jetpackFrontTip": {
+          "x": 19,
+          "y": 139
+        },
+        "jetpackRear": {
+          "x": 76,
+          "y": 133
+        },
+        "jetpackRearTip": {
+          "x": 49,
+          "y": 146
+        }
+      }
     },
     {
       "x": 1493,
@@ -18,7 +42,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 54,
+          "y": 128
+        },
+        "jetpackFrontTip": {
+          "x": 15,
+          "y": 145
+        },
+        "jetpackRear": {
+          "x": 72,
+          "y": 139
+        },
+        "jetpackRearTip": {
+          "x": 45,
+          "y": 152
+        }
+      }
     },
     {
       "x": 1493,
@@ -26,7 +68,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 54,
+          "y": 120
+        },
+        "jetpackFrontTip": {
+          "x": 15,
+          "y": 137
+        },
+        "jetpackRear": {
+          "x": 72,
+          "y": 131
+        },
+        "jetpackRearTip": {
+          "x": 45,
+          "y": 144
+        }
+      }
     },
     {
       "x": 1067,
@@ -34,7 +94,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 54,
+          "y": 131
+        },
+        "jetpackFrontTip": {
+          "x": 15,
+          "y": 148
+        },
+        "jetpackRear": {
+          "x": 72,
+          "y": 142
+        },
+        "jetpackRearTip": {
+          "x": 45,
+          "y": 155
+        }
+      }
     },
     {
       "x": 1274,
@@ -42,7 +120,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 52,
+          "y": 136
+        },
+        "jetpackFrontTip": {
+          "x": 13,
+          "y": 153
+        },
+        "jetpackRear": {
+          "x": 70,
+          "y": 147
+        },
+        "jetpackRearTip": {
+          "x": 43,
+          "y": 160
+        }
+      }
     },
     {
       "x": 1481,
@@ -50,7 +146,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 52,
+          "y": 141
+        },
+        "jetpackFrontTip": {
+          "x": 13,
+          "y": 158
+        },
+        "jetpackRear": {
+          "x": 70,
+          "y": 152
+        },
+        "jetpackRearTip": {
+          "x": 43,
+          "y": 165
+        }
+      }
     },
     {
       "x": 2,
@@ -58,7 +172,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 50,
+          "y": 151
+        },
+        "jetpackFrontTip": {
+          "x": 11,
+          "y": 168
+        },
+        "jetpackRear": {
+          "x": 68,
+          "y": 162
+        },
+        "jetpackRearTip": {
+          "x": 41,
+          "y": 175
+        }
+      }
     },
     {
       "x": 209,
@@ -66,7 +198,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 48,
+          "y": 155
+        },
+        "jetpackFrontTip": {
+          "x": 9,
+          "y": 172
+        },
+        "jetpackRear": {
+          "x": 66,
+          "y": 166
+        },
+        "jetpackRearTip": {
+          "x": 39,
+          "y": 179
+        }
+      }
     },
     {
       "x": 416,
@@ -74,7 +224,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 58,
+          "y": 156
+        },
+        "jetpackFrontTip": {
+          "x": 19,
+          "y": 173
+        },
+        "jetpackRear": {
+          "x": 76,
+          "y": 167
+        },
+        "jetpackRearTip": {
+          "x": 49,
+          "y": 180
+        }
+      }
     },
     {
       "x": 623,
@@ -82,7 +250,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 58,
+          "y": 159
+        },
+        "jetpackFrontTip": {
+          "x": 19,
+          "y": 176
+        },
+        "jetpackRear": {
+          "x": 76,
+          "y": 170
+        },
+        "jetpackRearTip": {
+          "x": 49,
+          "y": 183
+        }
+      }
     },
     {
       "x": 830,
@@ -90,7 +276,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 56,
+          "y": 163
+        },
+        "jetpackFrontTip": {
+          "x": 17,
+          "y": 180
+        },
+        "jetpackRear": {
+          "x": 74,
+          "y": 174
+        },
+        "jetpackRearTip": {
+          "x": 47,
+          "y": 187
+        }
+      }
     },
     {
       "x": 1037,
@@ -98,7 +302,25 @@
       "width": 205,
       "height": 300,
       "duration": 43,
-      "spriteId": ""
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 54,
+          "y": 165
+        },
+        "jetpackFrontTip": {
+          "x": 15,
+          "y": 182
+        },
+        "jetpackRear": {
+          "x": 72,
+          "y": 176
+        },
+        "jetpackRearTip": {
+          "x": 45,
+          "y": 189
+        }
+      }
     }
   ]
 }

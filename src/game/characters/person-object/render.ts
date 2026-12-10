@@ -199,7 +199,7 @@ export class PersonObjectRender extends GameObjectRender<PersonObject> {
   #drawJetpackExhaust(payload: BitmapRenderPayload) {
     const { go } = this;
 
-    if (!go.isJetpackThrustActive) {
+    if (!go.isJetpackFlameVisible) {
       return;
     }
 

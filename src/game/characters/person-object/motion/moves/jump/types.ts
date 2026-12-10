@@ -20,6 +20,9 @@ export interface JumpSettings {
   // Если персонаж успеет приземлиться за это время, он сразу прыгнет.
   readonly bufferSeconds: number;
 
+  // Сколько миллисекунд видно пламя при развороте в воздухе
+  readonly turnFlameDuration: number;
+
   // Прыжок с сохранением скорости спринта
   readonly sprint: SprintJumpSettings;
 

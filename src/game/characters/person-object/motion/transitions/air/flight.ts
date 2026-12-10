@@ -20,6 +20,7 @@ export function createEngageFlightStep(
 
     exec.clearJumpAirState(),
     exec.clearSprintAirSpeed(),
+    exec.trackAirTurns(),
 
     showAfter(
       exec.applyFlightThrust(),

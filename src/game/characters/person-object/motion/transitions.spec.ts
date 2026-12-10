@@ -29,6 +29,7 @@ function createFrame(questions: Partial<MotionQuestions> = {}): StepContext {
     jumpBoostWindowOpen: () => false,
     hasJumpAirMotion: () => false,
     isJumpThrustActive: () => false,
+    isAirTurnFlameVisible: () => false,
     shouldSlideOnLanding: () => false,
     isHoldingFlightPose: () => false,
     isHardFall: () => false,
@@ -67,6 +68,8 @@ function createMachine(stepContext?: StepContext) {
     clearJumpAirState: noop,
     applyJumpAirMotion: noop,
     updateJumpThrust: noop,
+    trackAirTurns: noop,
+    updateAirTurn: command(() => false),
     warmUpFlight: command(vi.fn()),
     applyFlightThrust: command(vi.fn((): ThrustDirection.Vertical => ThrustDirection.Vertical)),
     stopFlightThrust: command(() => ({ showFlightEnd: false })),
@@ -99,7 +102,8 @@ function createMachine(stepContext?: StepContext) {
   const { events } = new EventEmitter({
     thrustStarted: handler<ThrustEvent>(),
     thrustEnded: handler<ThrustEvent>(),
-    flightIgnited: handler<void>()
+    flightIgnited: handler<void>(),
+    airTurned: handler<void>()
   });
 
   const machine = createMovementMachine(exec, events, showPose, (state, thrustMode) => {

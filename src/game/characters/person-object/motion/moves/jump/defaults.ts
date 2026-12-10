@@ -2,6 +2,7 @@ import type { JumpSettings } from "#game/characters/person-object/motion/moves/j
 
 export const defaultJumpSettings: JumpSettings = {
   bufferSeconds: 0.12,
+  turnFlameDuration: 80,
 
   sprint: {
     launchSpeed: 1150,

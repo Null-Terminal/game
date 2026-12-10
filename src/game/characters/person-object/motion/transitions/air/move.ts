@@ -34,6 +34,7 @@ export function createAirMoveStep(
   const jumpAirMotion = when(hasJumpAirMotion, exec.applyJumpAirMotion());
   const sprintAirSpeed = fallback(exec.applySprintAirSpeed());
 
+  const updateAirTurn = exec.updateAirTurn();
   const notFlying = (context: StepContext) => !context.ask.isFlightThrustActive();
   const updateAirPose = when(notFlying, airPose);
 
@@ -43,6 +44,11 @@ export function createAirMoveStep(
 
     match(finishSprintWarmup, saveSprintAirSpeed),
     match(jumpAirMotion, sprintAirSpeed),
+    (context) => {
+      if (updateAirTurn(context)) {
+        events.airTurned.emit();
+      }
+    },
 
     clearGround,
     match(updateAirPose)

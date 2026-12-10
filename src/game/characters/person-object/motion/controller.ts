@@ -19,7 +19,8 @@ export class MovementController extends ServantObject<PersonObject> {
   readonly emitter = new EventEmitter({
     thrustStarted: handler<ThrustEvent>(),
     thrustEnded: handler<ThrustEvent>(),
-    flightIgnited: handler<void>()
+    flightIgnited: handler<void>(),
+    airTurned: handler<void>()
   });
 
   readonly events = this.emitter.events;
@@ -34,6 +35,10 @@ export class MovementController extends ServantObject<PersonObject> {
 
   get isJetpackThrustActive() {
     return this.#stepContext.ask.isFlightThrustActive() || this.#stepContext.ask.isJumpThrustActive();
+  }
+
+  get isJetpackFlameVisible() {
+    return this.isJetpackThrustActive || this.#stepContext.ask.isAirTurnFlameVisible();
   }
 
   #pose = MovementPose.Idle;

@@ -61,6 +61,10 @@ export class PersonObject extends PhysicsObject {
     return this.#movement.isJetpackThrustActive;
   }
 
+  get isJetpackFlameVisible() {
+    return this.#movement.isJetpackFlameVisible;
+  }
+
   readonly #fall = new FallMovement(this, defaultFallSettings);
   readonly #flight = new JetpackFlightMovement(this, defaultJetpackFlightSettings);
   readonly #jump = new JumpMovement(this, defaultJumpSettings);
@@ -112,6 +116,13 @@ export class PersonObject extends PhysicsObject {
     this.onDestroy(events.thrustStarted.on(({ now, direction }) => this.render.emitJetpackSmoke(now, true, direction)));
     this.onDestroy(events.thrustEnded.on(({ now, direction }) => this.render.emitJetpackSmoke(now, false, direction)));
     this.onDestroy(events.flightIgnited.on(() => this.#vibrateJetpackIgnition()));
+    this.onDestroy(events.airTurned.on(() => {
+      const sound = this.animations.jump.sounds["turnThrust"];
+
+      if (sound != null) {
+        this.sound.play(sound);
+      }
+    }));
 
     const subscription = this.canvas.events.ui.on(({ ctx }) => {
       this.render.drawStatsHud(ctx);

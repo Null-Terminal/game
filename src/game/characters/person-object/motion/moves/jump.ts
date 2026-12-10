@@ -2,7 +2,7 @@ import { Movement } from "#game/characters/person-object/motion/moves/movement";
 import { registerJumpCommands } from "#game/characters/person-object/motion/moves/jump/exec";
 import { registerJumpQuestions } from "#game/characters/person-object/motion/moves/jump/ask";
 
-import type { MovementRegistration } from "#game/characters/person-object/motion/types";
+import type { HorizontalDirection, MovementRegistration } from "#game/characters/person-object/motion/types";
 import type { JumpActor, JumpAirMotion, JumpSettings } from "#game/characters/person-object/motion/moves/jump/types";
 
 export { defaultJumpSettings } from "#game/characters/person-object/motion/moves/jump/defaults";
@@ -32,6 +32,8 @@ export class JumpMovement extends Movement<JumpActor, JumpSettings> {
   #jumpedWhileRunning = false;
 
   #thrustUntil: number | null = null;
+  #airDirection: Exclude<HorizontalDirection, 0> | null = null;
+  #turnFlameUntil: number | null = null;
   #boostWindowStartedAt: number | null = null;
   #airMotion: JumpAirMotion | null = null;
 
@@ -54,6 +56,10 @@ export class JumpMovement extends Movement<JumpActor, JumpSettings> {
 
     const elapsed = now - startedAt;
     return elapsed <= this.settings.boost.lateBoostWindow;
+  }
+
+  isTurnFlameVisible(now: number) {
+    return this.#turnFlameUntil != null && now < this.#turnFlameUntil;
   }
 
   prepareJumpStep(delta: number, jumpPressed: boolean) {
@@ -103,16 +109,33 @@ export class JumpMovement extends Movement<JumpActor, JumpSettings> {
     }
   }
 
-  applyAirMotion(delta: number) {
+  applyAirMotion(delta: number, direction: HorizontalDirection) {
     if (this.#airMotion == null) {
-      return false;
+      return;
     }
 
     const { stats, effects } = this.actor;
 
+    if (direction !== 0) {
+      this.#airMotion.speed = Math.abs(this.#airMotion.speed) * direction;
+    }
+
     stats.vx = this.#airMotion.speed;
     effects.flipX = stats.vx < 0;
     stats.vy += stats.gravity * (this.#airMotion.gravityMultiplier - 1) * delta;
+  }
+
+  trackAirTurns() {
+    this.#airDirection = this.actor.effects.flipX ? -1 : 1;
+  }
+
+  updateAirTurn(direction: HorizontalDirection, now: number) {
+    if (this.#airDirection == null || direction === 0 || direction === this.#airDirection) {
+      return false;
+    }
+
+    this.#airDirection = direction;
+    this.#turnFlameUntil = now + this.settings.turnFlameDuration;
 
     return true;
   }
@@ -126,6 +149,8 @@ export class JumpMovement extends Movement<JumpActor, JumpSettings> {
   clearJumpAirState() {
     this.#jumpedWhileRunning = false;
     this.#thrustUntil = null;
+    this.#airDirection = null;
+    this.#turnFlameUntil = null;
     this.#boostWindowStartedAt = null;
     this.#airMotion = null;
   }
@@ -133,6 +158,7 @@ export class JumpMovement extends Movement<JumpActor, JumpSettings> {
   #prepareLaunch() {
     this.#jumpBufferRemaining = 0;
     this.#jumpedWhileRunning = false;
+    this.trackAirTurns();
     this.actor.stats.usingJetpack = false;
   }
 
