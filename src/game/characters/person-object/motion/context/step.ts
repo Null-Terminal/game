@@ -1,9 +1,11 @@
 import type { RenderPayload } from "#engine/game";
 
+import { MovementState } from "#game/characters/person-object/motion/types";
+
 import type { PersonObject } from "#game/characters/person-object";
 import type { StepContext } from "#game/characters/person-object/motion/context/types";
 import type {
-  HorizontalDirection, MotionQuestionRegistry, MotionQuestions, MovementState, ThrustMode
+  HorizontalDirection, MotionQuestionRegistry, MotionQuestions, ThrustMode
 } from "#game/characters/person-object/motion/types";
 import type { BrakingStep } from "#game/characters/person-object/motion/moves/run/types";
 
@@ -17,6 +19,7 @@ export class MotionStepContext implements StepContext {
   prevSpeed = 0;
   prevState: MovementState | null = null;
   prevThrustMode: ThrustMode | null = null;
+  resumedRunAfterSneak = false;
 
   sprintHeld = false;
   jumpPressed = false;
@@ -40,6 +43,7 @@ export class MotionStepContext implements StepContext {
   reset(state: MovementState) {
     this.prevState = state;
     this.prevThrustMode = null;
+    this.resumedRunAfterSneak = false;
   }
 
   prepare({ delta, now }: RenderPayload, prevSpeed: number) {
@@ -62,6 +66,9 @@ export class MotionStepContext implements StepContext {
   }
 
   finish(state: MovementState, thrustMode: ThrustMode | null) {
+    // Направление и подкрадывание могут отпустить на соседних шагах
+    this.resumedRunAfterSneak = this.prevState === MovementState.Sneaking && state === MovementState.Running;
+
     // Сохраняем состояние до того, как физика обработает сход с края
     this.prevState = state;
     this.prevThrustMode = thrustMode;

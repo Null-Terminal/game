@@ -10,6 +10,9 @@ declare module "#game/characters/person-object/motion/types" {
 
     // Можно ли сохранить спринт после отпускания кнопки
     canKeepSprint(): boolean;
+
+    // Сохранилась ли скорость спринта после схода с платформы
+    hasSprintAirSpeed(): boolean;
   }
 }
 
@@ -21,6 +24,7 @@ export function registerRunQuestions(
   registry.register({
     canSprint: () => run.canSprint(stepContext.sprintHeld),
     sprintReady: () => run.sprintReady,
-    canKeepSprint: () => run.canKeepSprint(stepContext.now)
+    canKeepSprint: () => run.canKeepSprint(stepContext.now),
+    hasSprintAirSpeed: () => run.hasSprintAirSpeed
   });
 }

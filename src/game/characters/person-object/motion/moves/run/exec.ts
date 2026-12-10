@@ -39,8 +39,9 @@ export function registerRunCommands(registry: MotionCommandRegistry, run: RunMov
     sprint: command(({ delta }: Pick<StepContext, "delta">) => run.sprint(delta)),
     startSprintReleaseDelay: command(({ now }: Pick<StepContext, "now">) => run.startSprintReleaseDelay(now)),
 
-    prepareBrakingStep: command((frame: Pick<StepContext, "prevSpeed" | "sprintHeld" | "brakingStep">) => {
-      frame.brakingStep = run.prepareBrakingStep(frame.prevSpeed, frame.sprintHeld);
+    prepareBrakingStep: command((frame: Pick<StepContext, "ask" | "prevSpeed" | "sprintHeld" | "brakingStep">) => {
+      const sneakSpeed = frame.ask.canSneak() ? frame.ask.sneakSpeed() : null;
+      frame.brakingStep = run.prepareBrakingStep(frame.prevSpeed, frame.sprintHeld, sneakSpeed);
     }),
 
     applyBrakingStep: command(({ delta, brakingStep }: Pick<StepContext, "delta" | "brakingStep">) =>

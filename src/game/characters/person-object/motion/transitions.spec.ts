@@ -18,9 +18,11 @@ function createFrame(questions: Partial<MotionQuestions> = {}): StepContext {
     canJump: () => false,
     isLandingActive: () => false,
     canSneak: () => false,
+    sneakSpeed: () => 135,
     canSprint: () => false,
     sprintReady: () => false,
     canKeepSprint: () => false,
+    hasSprintAirSpeed: () => false,
     speed: () => 300,
     isFlightThrustActive: () => false,
     canAffordJumpBoost: () => false,
@@ -30,6 +32,7 @@ function createFrame(questions: Partial<MotionQuestions> = {}): StepContext {
     shouldSlideOnLanding: () => false,
     isHoldingFlightPose: () => false,
     isHardFall: () => false,
+    isDescending: () => false,
     pose: () => MovementPose.Idle,
     ...questions
   };
@@ -39,6 +42,7 @@ function createFrame(questions: Partial<MotionQuestions> = {}): StepContext {
     now: 0,
     prevSpeed: 0,
     prevState: null,
+    resumedRunAfterSneak: false,
     sprintHeld: false,
     jumpPressed: false,
     direction: 0,

@@ -8,6 +8,14 @@ import type { SneakActor, SneakSettings } from "#game/characters/person-object/m
 export { defaultSneakSettings } from "#game/characters/person-object/motion/moves/sneak/defaults";
 
 export class SneakMovement extends Movement<SneakActor, SneakSettings> {
+  get speed() {
+    return this.actor.stats.speed * this.#speedMultiplier;
+  }
+
+  get #speedMultiplier() {
+    return this.actor.stats.sneakSpeedMultiplier ?? this.settings.speedMultiplier;
+  }
+
   register({ ask, exec, go }: MovementRegistration) {
     registerSneakQuestions(ask, this, go);
     registerSneakCommands(exec, this);
@@ -19,6 +27,6 @@ export class SneakMovement extends Movement<SneakActor, SneakSettings> {
 
   sneak() {
     const { stats } = this.actor;
-    stats.vx *= stats.sneakSpeedMultiplier ?? this.settings.speedMultiplier;
+    stats.vx *= this.#speedMultiplier;
   }
 }

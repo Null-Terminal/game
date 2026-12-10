@@ -1,4 +1,5 @@
 interface SneakStats {
+  speed: number;
   vx: number;
 
   // Множитель для конкретного персонажа

@@ -504,8 +504,12 @@ test("running off a platform at sprint speed keeps horizontal momentum without t
       const { x, y, stats: { vx, fuel } } = player;
       player.input.release("test:right");
       player.input.release("test:sprint");
+      const descentAnimations: (string | undefined)[] = [];
       for (let frame = 0; frame < 6; frame++) {
         tick();
+        if (player.stats.vy < 0) {
+          descentAnimations.push(player.nowPlaying?.name);
+        }
       }
 
       const drift = {
@@ -517,7 +521,10 @@ test("running off a platform at sprint speed keeps horizontal momentum without t
 
       player.input.press("test:jetpack", "jetpack");
       tick();
-      return { speedAtEdge: vx, drift, speedUnderThrust: player.stats.vx, usingJetpack: player.stats.usingJetpack };
+      return {
+        speedAtEdge: vx, drift, descentAnimations,
+        speedUnderThrust: player.stats.vx, usingJetpack: player.stats.usingJetpack
+      };
     } finally {
       destroy();
     }
@@ -526,6 +533,7 @@ test("running off a platform at sprint speed keeps horizontal momentum without t
   expect(result.speedAtEdge).toBe(720);
   expect(result.drift).toMatchObject({ speed: 720, spentFuel: false, dropped: true });
   expect(result.drift.distance).toBeCloseTo(72);
+  expect(result.descentAnimations).toEqual(["fall", "fall", "fall", "fall", "fall", "fall"]);
   expect(result.speedUnderThrust).toBe(0);
   expect(result.usingJetpack).toBe(true);
 });
@@ -631,7 +639,7 @@ test("ground sprint warms up, cancels on release, and stops when the tank runs d
     cancelled: { speed: 300, fuel: 1, animation: "run" },
     warmup: warmupFrame,
     sprinting: { speed: 720, fuel: 0.8, animation: "sprint" },
-    airborne: { speed: 720, fuel: 0.8, animation: "stay" },
+    airborne: { speed: 720, fuel: 0.8, animation: "fall" },
     released: { speed: 300, fuel: 0.8, animation: "run" },
     lowFuelWarmup: { speed: 300, fuel: 0.1, animation: "sprintStart" },
     lastBoost: { speed: 720, fuel: 0, animation: "sprint" },
@@ -649,6 +657,17 @@ test("ground movement brakes with the right animation and keeps the sprint pose 
     const { player, step, destroy } = await createMovingPlatformScene({
       platformSpeed: 0, platformWidth: 1200, playerY: 250, jetpack: false
     });
+
+    const brakingSound = player.animations.fastStop.sounds["default"];
+    const playSound = player.sound.play.bind(player.sound);
+    let brakingSoundsPlayed = 0;
+    player.sound.play = (sound) => {
+      if (sound === brakingSound) {
+        brakingSoundsPlayed++;
+      }
+
+      playSound(sound);
+    };
 
     const delta = 1 / 60;
     let now = 0;
@@ -679,7 +698,7 @@ test("ground movement brakes with the right animation and keeps the sprint pose 
       const fastStop = tick();
       const reverse = Array.from({ length: 24 }, tick).at(-1);
 
-      return { stop, settled, sprint, shortRelease, resumed, fastStop, reverse };
+      return { stop, settled, sprint, shortRelease, resumed, fastStop, reverse, brakingSoundsPlayed };
     } finally {
       destroy();
     }
@@ -695,6 +714,7 @@ test("ground movement brakes with the right animation and keeps the sprint pose 
   expect(result.fastStop).toMatchObject({ animation: "fastStop", facingLeft: false });
   expect(result.fastStop.speed).toBeGreaterThan(300);
   expect(result.fastStop.speed).toBeLessThan(720);
+  expect(result.brakingSoundsPlayed).toBe(1);
   expect(result.reverse).toMatchObject({ animation: "run", speed: -300, facingLeft: true });
 });
 
@@ -730,6 +750,67 @@ test("sprinting from a standstill starts moving during the shared warmup", async
     warmup: { animation: "sprintStart", speed: 300, fuel: 1000 },
     launched: { animation: "sprint", speed: 720, fuel: 999.8 }
   });
+});
+
+test("the player brakes into sneak from a run and stops immediately when leaving sneak", async ({ page }) => {
+  await page.goto("/tests/fixture.html");
+
+  const result = await page.evaluate(async () => {
+    const fixtureUrl = "/src/game/platforms/tests/moving-platform.ts";
+    const { createMovingPlatformScene } = await import(fixtureUrl) as typeof platformFixture;
+    const { player, step, destroy } = await createMovingPlatformScene({
+      platformSpeed: 0, platformWidth: 1200, playerY: 250, jetpack: false
+    });
+
+    let frame = 0;
+    const tick = () => {
+      step(1 / 60, ++frame * 1000 / 60);
+      return { animation: player.nowPlaying?.name, speed: player.stats.vx };
+    };
+
+    try {
+      tick();
+      player.input.press("test:right", "right");
+      const run = tick();
+      player.input.press("test:sneak", "sneak");
+
+      const slowdown = [];
+      let movement = tick();
+      while (movement.animation === "stop" && slowdown.length < 60) {
+        slowdown.push(movement.speed);
+        movement = tick();
+      }
+
+      const sneak = movement;
+      player.input.release("test:sneak");
+      player.input.release("test:right");
+      const stop = tick();
+
+      player.input.press("test:sneak", "sneak");
+      player.input.press("test:right", "right");
+      tick();
+      player.input.release("test:sneak");
+      const resumeRun = tick();
+      player.input.release("test:right");
+      const delayedStop = tick();
+
+      return { run, slowdown, sneak, stop, resumeRun, delayedStop };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toMatchObject({
+    run: { animation: "run", speed: 300 },
+    sneak: { animation: "sneak", speed: 135 },
+    stop: { animation: "stay", speed: 0 },
+    resumeRun: { animation: "run", speed: 300 },
+    delayedStop: { animation: "stay", speed: 0 }
+  });
+  expect(result.slowdown.length).toBeGreaterThan(1);
+  expect(result.slowdown[0]).toBeLessThan(300);
+  expect(result.slowdown.every((speed, index) => speed >= 135 &&
+    (index === 0 || speed <= result.slowdown[index - 1]!))).toBe(true);
 });
 
 test("the player sneaks and plays different animations for soft and hard landings", async ({ page }) => {

@@ -6,6 +6,9 @@ declare module "#game/characters/person-object/motion/types" {
   interface MotionQuestions {
     // Запрошено ли подкрадывание во время движения
     canSneak(): boolean;
+
+    // Целевая скорость подкрадывания
+    sneakSpeed(): number;
   }
 }
 
@@ -15,6 +18,7 @@ export function registerSneakQuestions(
   go: Pick<PersonObject, "actions">
 ) {
   registry.register({
-    canSneak: () => sneak.canSneak(go.actions.has("sneak"))
+    canSneak: () => sneak.canSneak(go.actions.has("sneak")),
+    sneakSpeed: () => sneak.speed
   });
 }

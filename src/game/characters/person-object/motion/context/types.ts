@@ -12,6 +12,7 @@ export interface StepContext {
   prevSpeed: number;
   prevState: MovementState | null;
   prevThrustMode: ThrustMode | null;
+  resumedRunAfterSneak: boolean;
 
   sprintHeld: boolean;
   jumpPressed: boolean;

@@ -13,6 +13,10 @@ export class RunMovement extends Movement<t.RunActor, t.RunSettings> {
     return this.#sprintWarmupElapsed >= this.settings.sprint.warmupSeconds;
   }
 
+  get hasSprintAirSpeed() {
+    return this.#sprintAirSpeed != null;
+  }
+
   #sprintWarmupElapsed = 0;
   #sprintReleaseDeadline: number | null = null;
   #sprintAirSpeed: number | null = null;
@@ -62,13 +66,15 @@ export class RunMovement extends Movement<t.RunActor, t.RunSettings> {
     this.#sprintReleaseDeadline ??= now + this.settings.sprint.releaseDelay;
   }
 
-  // Торможение при остановке, развороте или после посадки
-  prepareBrakingStep(prevSpeed: number, sprintHeld: boolean): t.BrakingStep | null {
+  prepareBrakingStep(prevSpeed: number, sprintHeld: boolean, sneakSpeed: number | null): t.BrakingStep | null {
     const { stats } = this.actor;
-    const direction = Math.sign(stats.vx);
 
-    if (this.#braking == null && Math.abs(prevSpeed) >= stats.speed && direction !== Math.sign(prevSpeed)) {
-      this.#startBraking(prevSpeed, false);
+    const direction = Math.sign(stats.vx);
+    const changedDirection = direction !== Math.sign(prevSpeed);
+    const slowingToSneak = !changedDirection && sneakSpeed != null && Math.abs(prevSpeed) > sneakSpeed;
+
+    if (this.#braking == null && Math.abs(prevSpeed) >= stats.speed && (changedDirection || slowingToSneak)) {
+      this.#startBraking(prevSpeed, false, slowingToSneak ? sneakSpeed : null);
     }
 
     const braking = this.#braking;
@@ -79,6 +85,7 @@ export class RunMovement extends Movement<t.RunActor, t.RunSettings> {
 
     const brakingDirection = Math.sign(braking.startSpeed);
     const sameDirection = direction === brakingDirection;
+    const continuesToSneak = sameDirection && braking.sneakSpeed != null && sneakSpeed != null;
 
     const keepSprintSpeed = braking.startedOnLanding &&
       sameDirection &&
@@ -87,11 +94,11 @@ export class RunMovement extends Movement<t.RunActor, t.RunSettings> {
 
     const duration = braking.duration * (braking.startedOnLanding ? 1 : this.settings.braking.runningDurationRatio);
 
-    if (
-      braking.elapsed >= braking.duration ||
-      (!braking.startedOnLanding && sameDirection) ||
-      (direction !== 0 && braking.elapsed >= duration)
-    ) {
+    const brakingFinished = braking.elapsed >= braking.duration;
+    const resumesSameDirection = !braking.startedOnLanding && sameDirection && !continuesToSneak;
+    const canFollowDirectionInput = direction !== 0 && braking.elapsed >= duration;
+
+    if (brakingFinished || resumesSameDirection || canFollowDirectionInput) {
       this.#braking = null;
 
       if (keepSprintSpeed) {
@@ -121,7 +128,8 @@ export class RunMovement extends Movement<t.RunActor, t.RunSettings> {
       stats.vx = brakingDirection * (startSpeed + (endSpeed - startSpeed) * progress ** landingDecelerationExponent);
 
     } else {
-      stats.vx = braking.startSpeed * (1 - progress);
+      const targetSpeed = sameDirection ? braking.sneakSpeed ?? 0 : 0;
+      stats.vx = braking.startSpeed * (1 - progress) + brakingDirection * targetSpeed * progress;
     }
 
     effects.flipX = brakingDirection < 0;
@@ -199,7 +207,7 @@ export class RunMovement extends Movement<t.RunActor, t.RunSettings> {
     this.actor.updateStats(({ fuel }) => ({ fuel: fuel - fuelCost }));
   }
 
-  #startBraking(startSpeed: number, startedOnLanding: boolean) {
+  #startBraking(startSpeed: number, startedOnLanding: boolean, sneakSpeed: number | null = null) {
     const fast = Math.abs(startSpeed) > this.actor.stats.speed;
     const { durationSeconds, fastDurationSeconds } = this.settings.braking;
 
@@ -208,7 +216,8 @@ export class RunMovement extends Movement<t.RunActor, t.RunSettings> {
       fast,
       elapsed: 0,
       duration: fast ? fastDurationSeconds : durationSeconds,
-      startedOnLanding
+      startedOnLanding,
+      sneakSpeed
     };
   }
 }

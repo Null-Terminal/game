@@ -53,6 +53,9 @@ export interface BrakingState {
 
   // Началось ли торможение с посадки
   startedOnLanding: boolean;
+
+  // Целевая скорость при торможении перед подкрадыванием
+  sneakSpeed: number | null;
 }
 
 export interface BrakingStep {

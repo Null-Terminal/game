@@ -37,10 +37,13 @@ export function createFallingPoseStep(
 
   const keepPose = when(shouldKeepPose, (context) => applyPose(context.ask.pose()));
 
+  const isFallingAfterSprint = ({ ask }: StepContext) => ask.isDescending() && ask.hasSprintAirSpeed();
+  const fallAfterSprint = when(isFallingAfterSprint, to(MovementState.AirborneIdle), showFall);
+
   const airborneIdlePose = fallback<StepContext>(
     to(MovementState.AirborneIdle),
     show(MovementPose.Idle)
   );
 
-  return match(hardFall, keepPose, airborneIdlePose);
+  return match(hardFall, keepPose, fallAfterSprint, airborneIdlePose);
 }
