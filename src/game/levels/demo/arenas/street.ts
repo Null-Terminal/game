@@ -62,7 +62,8 @@ export async function createStreet(): Promise<WorldObjects> {
 
     [_.FallingPlatformObject, {
       show: _.scaffoldPlank.intact,
-      showBroken: _.scaffoldPlank.broken,
+      showBroken: _.scaffoldPlank.split,
+      showCrushed: _.scaffoldPlank.crushed,
       fallAfterSeconds: 0.25,
       x: 1326,
       y: 485

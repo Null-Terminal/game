@@ -19,6 +19,7 @@ export class JetpackFlightMovement extends Movement<t.FlightActor, t.JetpackFlig
 
   #flightWarmupElapsed = 0;
   #flightPoseHoldUntil: number | null = null;
+  #waitForThrustRelease = false;
 
   register({ ask, exec, go }: MovementRegistration) {
     registerJetpackFlightQuestions(ask, this, go);
@@ -26,12 +27,25 @@ export class JetpackFlightMovement extends Movement<t.FlightActor, t.JetpackFlig
   }
 
   reset() {
+    this.#waitForThrustRelease = false;
     this.resetFlightWarmup();
     this.clearFlightPoseHold();
   }
 
   canApplyFlightThrust(thrustRequested: boolean) {
-    return thrustRequested && this.actor.stats.fuel > 0;
+    if (!thrustRequested) {
+      this.#waitForThrustRelease = false;
+      return false;
+    }
+
+    return !this.#waitForThrustRelease && this.actor.stats.fuel > 0;
+  }
+
+  interruptAtCeiling(thrustHeld: boolean) {
+    this.#waitForThrustRelease = thrustHeld;
+    this.actor.stats.usingJetpack = false;
+    this.resetFlightWarmup();
+    this.clearFlightPoseHold();
   }
 
   needsFlightWarmup() {

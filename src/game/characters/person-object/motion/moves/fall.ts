@@ -14,6 +14,7 @@ export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
   }
 
   #fallPeakY = 0;
+  #hardLandingForced = false;
   #hasTouchedGround = false;
   #landing: t.LandingState | null = null;
 
@@ -24,6 +25,7 @@ export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
 
   reset() {
     this.#fallPeakY = 0;
+    this.#hardLandingForced = false;
     this.#hasTouchedGround = false;
     this.clearLandingState();
   }
@@ -31,6 +33,19 @@ export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
   // Отсчитывает высоту падения заново, например при включении джетпака
   resetFallPeak() {
     this.#fallPeakY = this.actor.y;
+    this.#hardLandingForced = false;
+  }
+
+  hitCeiling(impactSpeed: number) {
+    const { damagePerSpeedUnit, minDamageSpeed } = this.settings.ceilingImpact;
+
+    if (impactSpeed < minDamageSpeed) {
+      return;
+    }
+
+    this.#hardLandingForced = true;
+    const damage = impactSpeed * damagePerSpeedUnit;
+    this.actor.updateStats(({ hp }) => ({ hp: hp - damage }));
   }
 
   updateFallTracking(hasSupport: boolean) {
@@ -46,7 +61,7 @@ export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
   isHardFall(downwardSpeed: number) {
     const { minSpeed, minHeight } = this.settings.hardLanding;
     const fallHeight = this.#fallPeakY - this.actor.y;
-    return downwardSpeed >= minSpeed && fallHeight >= minHeight;
+    return this.#hardLandingForced || (downwardSpeed >= minSpeed && fallHeight >= minHeight);
   }
 
   // При первом касании земли после появления персонаж не получает урон
@@ -84,11 +99,11 @@ export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
   #startLanding(impactSpeed: number | undefined, canSlide: boolean) {
     const { hardLanding, softLanding } = this.settings;
 
-    if (impactSpeed == null || impactSpeed < softLanding.minSpeed) {
+    if (!this.#hardLandingForced && (impactSpeed == null || impactSpeed < softLanding.minSpeed)) {
       return false;
     }
 
-    if (this.isHardFall(impactSpeed)) {
+    if (this.isHardFall(impactSpeed ?? 0)) {
       this.#landing = { kind: LandingKind.Hard, remainingSeconds: hardLanding.durationSeconds };
       return false;
     }

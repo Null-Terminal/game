@@ -6,16 +6,19 @@ import { loadAnimation } from "#engine/animation";
 const sprite = import("#game/sprites/platforms/scaffold-plank.webp");
 const spriteOptions = { removeBackground: true, tolerance: 30 };
 
-const [intact, broken] = await Promise.all([
+const [intact, split, crushed] = await Promise.all([
   loadAnimation(sprite, {
     sprite: spriteOptions,
     animation: import("#game/sprites/platforms/scaffold-plank.animation.json")
   }),
 
-  loadAnimation(sprite, {
-    sprite: spriteOptions,
-    animation: import("#game/sprites/platforms/scaffold-plank-broken.animation.json")
+  loadAnimation(import("#game/sprites/platforms/scaffold-plank-split.webp"), {
+    animation: import("#game/sprites/platforms/scaffold-plank-split.animation.json")
+  }),
+
+  loadAnimation(import("#game/sprites/platforms/scaffold-plank-crush.webp"), {
+    animation: import("#game/sprites/platforms/scaffold-plank-crush.animation.json")
   })
 ]);
 
-export const scaffoldPlank = { intact, broken };
+export const scaffoldPlank = { intact, split, crushed };

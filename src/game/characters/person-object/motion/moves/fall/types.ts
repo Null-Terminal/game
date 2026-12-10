@@ -24,6 +24,12 @@ export interface FallSettings {
   // Сколько здоровья отнимает каждая единица высоты сверх безопасной
   readonly damagePerUnit: number;
 
+  // Урон от удара головой и минимальная скорость, при которой он наносится
+  readonly ceilingImpact: {
+    readonly damagePerSpeedUnit: number;
+    readonly minDamageSpeed: number;
+  };
+
   // Мягкая посадка срабатывает, когда скорость удара достигает порога
   readonly softLanding: {
     readonly minSpeed: number;

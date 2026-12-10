@@ -89,15 +89,18 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     const result = {
       status: CollisionStatus.NoCollision,
       impactSpeed: undefined as number | undefined,
+      ceilingImpactSpeed: 0,
       gainedSupport: false,
       lostSupport: false
     };
 
     const finishStep: MoveEffect = (moveStatus, impactSpeed) => {
       const hasSupport = (moveStatus & CollisionStatus.BottomCollision) !== 0;
+      const hitCeiling = (moveStatus & CollisionStatus.TopCollision) !== 0;
+      const ceilingImpactSpeed = hitCeiling ? Math.max(0, stats.vy) : 0;
       stats.onGround = hasSupport;
 
-      if (moveStatus & CollisionStatus.TopCollision) {
+      if (hitCeiling) {
         stats.vy = 0;
 
       } else if (stats.onGround) {
@@ -108,6 +111,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
         const hadSupport = (result.status & CollisionStatus.BottomCollision) !== 0;
         result.status = moveStatus;
         result.impactSpeed = impactSpeed;
+        result.ceilingImpactSpeed = ceilingImpactSpeed;
         result.gainedSupport = hasSupport && !hadSupport;
         result.lostSupport = !hasSupport && hadSupport;
         afterMove(result);
@@ -236,6 +240,11 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       if (restPermission === true) {
         this.render.setVisualOffsetY(0);
         lastRiding.visit(this, CollisionStatus.BottomCollision);
+
+        if (lastRiding.destroyed) {
+          this.#riding = null;
+        }
+
         return undefined;
       }
     }
@@ -316,6 +325,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       right - this.x > ridingXTolerance;
 
     if (riding != null && isStandingOnPlatform) {
+      const { x, y } = this;
       this.#riding = riding;
       bounds[0] = left;
       bounds[1] = collision?.bbox[1] ?? bounds[1] + shiftY;
@@ -338,7 +348,13 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
         undefined;
 
       riding.visit(this, CollisionStatus.BottomCollision, impactSpeed);
-      return impactSpeed;
+
+      if (!riding.destroyed) {
+        return impactSpeed;
+      }
+
+      this.x = x;
+      this.y = y;
     }
 
     this.#riding = null;
@@ -492,38 +508,55 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     }
 
     const collisions = this.findCollisions(this.x, bottom, this.width, top - bottom);
-    let resolved = target;
+    const upward = delta > 0;
+    const status = upward ? CollisionStatus.TopCollision : CollisionStatus.BottomCollision;
+    const edge = upward ? 1 : 3;
+    const offset = upward ? this.height : 0;
+    const nearest = upward ? Math.min : Math.max;
 
-    for (const { bbox } of collisions) {
-      resolved = delta > 0 ?
-        Math.min(resolved, bbox[1] - this.height) :
-        Math.max(resolved, bbox[3]);
-    }
+    while (true) {
+      let resolved = target;
 
-    let landingImpactSpeed: number | undefined;
-
-    if (resolved !== target) {
       for (const { bbox, object } of collisions) {
-        const edge = delta > 0 ? bbox[1] - this.height : bbox[3];
-
-        if (edge === resolved) {
-          if (delta > 0) {
-            object.visit(this, CollisionStatus.TopCollision, Math.abs(this.stats.vy));
-            continue;
-          }
-
-          const impactSpeed = this.stats.onGround ? undefined : this.#impactSpeed(object, deltaSeconds);
-          if (impactSpeed != null) {
-            landingImpactSpeed = Math.max(landingImpactSpeed ?? 0, impactSpeed);
-          }
-
-          object.visit(this, CollisionStatus.BottomCollision, impactSpeed);
+        if (!object.destroyed) {
+          resolved = nearest(resolved, bbox[edge] - offset);
         }
       }
-    }
 
-    this.y = resolved;
-    return landingImpactSpeed;
+      if (resolved === target) {
+        this.y = target;
+        return undefined;
+      }
+
+      let landingImpactSpeed: number | undefined;
+
+      for (const { bbox, object } of collisions) {
+        if (object.destroyed || bbox[edge] - offset !== resolved) {
+          continue;
+        }
+
+        let impactSpeed: number | undefined;
+
+        if (upward) {
+          impactSpeed = Math.abs(this.stats.vy);
+
+        } else if (!this.stats.onGround) {
+          impactSpeed = this.#impactSpeed(object, deltaSeconds);
+        }
+
+        object.visit(this, status, impactSpeed);
+
+        if (!upward && !object.destroyed && impactSpeed != null) {
+          landingImpactSpeed = Math.max(landingImpactSpeed ?? 0, impactSpeed);
+        }
+      }
+
+      // Если удар разрушил препятствие, проверяем оставшуюся часть пути
+      if (collisions.some(({ bbox, object }) => !object.destroyed && bbox[edge] - offset === resolved)) {
+        this.y = resolved;
+        return landingImpactSpeed;
+      }
+    }
   }
 
   #impactSpeed(surface: GameObject, deltaSeconds?: number) {

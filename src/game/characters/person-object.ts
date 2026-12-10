@@ -61,13 +61,17 @@ export class PersonObject extends PhysicsObject {
     return this.#movement.isJetpackThrustActive;
   }
 
+  readonly #fall = new FallMovement(this, defaultFallSettings);
+  readonly #flight = new JetpackFlightMovement(this, defaultJetpackFlightSettings);
+  readonly #jump = new JumpMovement(this, defaultJumpSettings);
+
   readonly #movement = new MovementController(
     this,
 
     [
-      new FallMovement(this, defaultFallSettings),
-      new JetpackFlightMovement(this, defaultJetpackFlightSettings),
-      new JumpMovement(this, defaultJumpSettings),
+      this.#fall,
+      this.#flight,
+      this.#jump,
       new RunMovement(this, defaultRunSettings),
       new SneakMovement(this, defaultSneakSettings)
     ]
@@ -170,6 +174,13 @@ export class PersonObject extends PhysicsObject {
   };
 
   #afterMove = (result: PhysicsMoveResult) => {
+    if (result.status & CollisionStatus.TopCollision) {
+      this.#flight.interruptAtCeiling(this.actions.has("jetpack"));
+      this.#jump.clearJumpAirState();
+      this.#fall.hitCeiling(result.ceilingImpactSpeed);
+      this.#syncJetpackThrustSound();
+    }
+
     this.findInteractCollisions().forEach(({ object }) => {
       object.visit(this, CollisionStatus.NoCollision, result.impactSpeed);
     });

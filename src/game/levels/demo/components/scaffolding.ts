@@ -50,7 +50,8 @@ export async function createScaffolding(firstTier: number, lastTier: number) {
       if (fragileColumns?.includes(column)) {
         platforms.push(...World.of([[FallingPlatformObject, {
           show: scaffoldPlank.intact,
-          showBroken: scaffoldPlank.broken,
+          showBroken: scaffoldPlank.split,
+          showCrushed: scaffoldPlank.crushed,
           fallAfterSeconds: 0.35,
           x,
           y

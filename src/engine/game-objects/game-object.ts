@@ -250,7 +250,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
       runVisitors(visitors, this, go, status, impactSpeed);
     }
 
-    this.onVisit(go);
+    this.onVisit(go, status, impactSpeed);
   }
 
   ask(go: GameObject, kind: "stepUp", height: number): boolean | null;
@@ -387,7 +387,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     return CollisionStatus.NoCollision;
   }
 
-  protected onVisit(_go: GameObject) {}
+  protected onVisit(_go: GameObject, _status?: CollisionStatus, _impactSpeed?: number) {}
 
   protected getVisitAnimation(_go: GameObject): LoadedAnimation | null {
     const animation = this.nowPlaying;
