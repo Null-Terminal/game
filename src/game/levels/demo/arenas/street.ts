@@ -1,9 +1,11 @@
 import { foldDeps } from "#utils/fold-deps";
 
+import { toggleArena } from "#engine/game";
+
 import type { WorldObjects } from "#engine/game";
 
 import { loadAmbientLoop } from "#game/audio/load-ambient-loop";
-import { createTerminalArena } from "#game/levels/demo/arenas/terminal";
+import { terminalArena } from "#game/levels/demo/arenas/terminal";
 import { demoConfig } from "#game/levels/demo/config";
 import { createScaffolding } from "#game/levels/demo/components/scaffolding";
 
@@ -12,7 +14,6 @@ const deps = {
   objects: import("#engine/game-objects"),
 
   control: import("#game/interactables/control-object"),
-  arenaTerminal: import("#game/levels/demo/components/arena-terminal-object"),
   liquid: import("#game/terrain/liquid-object"),
   pickup: import("#game/interactables/pickup-object"),
 
@@ -109,11 +110,11 @@ export async function createStreet(): Promise<WorldObjects> {
       kind: "accessButton"
     }],
 
-    [_.ArenaTerminalObject, {
+    [_.ControlObject, {
       x: 4790,
       y: 225,
       kind: "aiTerminal",
-      arenaSource: createTerminalArena
+      onToggle: toggleArena(terminalArena)
     }],
 
     [_.ControlObject, {

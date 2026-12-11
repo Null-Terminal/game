@@ -7,7 +7,6 @@ import type * as AmbientLoopModule from "#game/audio/load-ambient-loop";
 import type * as ShaftModule from "#game/sprites/platforms/elevator/shaft";
 import type * as ArenasModule from "#game/levels/demo/arenas";
 import type * as PersonModule from "#game/characters/person-object";
-import type * as BoundaryModule from "#game/world/arena-boundary-object";
 
 test("the demo loads its street and permanent background arenas", async ({ page }) => {
   const errors: string[] = [];
@@ -22,12 +21,11 @@ test("the demo loads its street and permanent background arenas", async ({ page 
 test("scaffold transition loads the upper arena after the street unloads", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
-  const result = await page.evaluate(async ({ gameUrl, arenasUrl, personUrl, boundaryUrl }) => {
-    const [{ Camera, Game, RenderCanvas, World }, { createDemoArenas }, { PersonObject }, { ArenaBoundaryObject }] = await Promise.all([
+  const result = await page.evaluate(async ({ gameUrl, arenasUrl, personUrl }) => {
+    const [{ Camera, Game, RenderCanvas, World }, { createDemoArenas }, { PersonObject }] = await Promise.all([
       import(gameUrl) as Promise<typeof GameModule>,
       import(arenasUrl) as Promise<typeof ArenasModule>,
-      import(personUrl) as Promise<typeof PersonModule>,
-      import(boundaryUrl) as Promise<typeof BoundaryModule>
+      import(personUrl) as Promise<typeof PersonModule>
     ]);
 
     const canvas = new RenderCanvas(document.getElementById("game") as HTMLCanvasElement, {
@@ -55,7 +53,7 @@ test("scaffold transition loads the upper arena after the street unloads", async
 
       const boundary = world.findInteractCollisions(
         player.x, player.y, player.x + player.width, player.y + player.height
-      ).map(({ object }) => object).find((object) => object instanceof ArenaBoundaryObject) as InstanceType<typeof ArenaBoundaryObject> | undefined;
+      ).find(({ object }) => object.arena === transitions)?.object;
 
       boundary?.visit(player);
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -74,8 +72,7 @@ test("scaffold transition loads the upper arena after the street unloads", async
   }, {
     gameUrl: "/src/engine/game.ts",
     arenasUrl: "/src/game/levels/demo/arenas.ts",
-    personUrl: "/src/game/characters/person-object.ts",
-    boundaryUrl: "/src/game/world/arena-boundary-object.ts"
+    personUrl: "/src/game/characters/person-object.ts"
   });
 
   expect(result).toEqual({

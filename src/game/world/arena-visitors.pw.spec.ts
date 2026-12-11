@@ -1,41 +1,40 @@
 import { expect, test } from "@playwright/test";
 
-import type { World as GameWorld } from "#engine/game";
+import type { ArenaDefinition } from "#engine/game";
 
 import { createInteractionScene } from "#game/tests/browser";
 
 test("a transition loads on either side without duplicate requests", async ({ page }) => {
   const scene = await createInteractionScene(page);
 
-  const result = await scene.evaluate(async ({ game, World, Arenas, PersonObject, ArenaBoundaryObject, destroy }) => {
+  const result = await scene.evaluate(async ({ game, World, Arenas, PersonObject, InteractObject, preloadArenaOnContact, destroy }) => {
     let loads = 0;
-    let targetLoaded = false;
 
-    const arenas = Arenas.declare({ start: () => ({
-        objects: [[ArenaBoundaryObject, {
+    const arenas = Arenas.declare({
+      start: (): ArenaDefinition => ({
+        objects: World.of([[InteractObject, {
           bbox: [0, 0, 200, 200],
-          isLoaded: () => targetLoaded,
-
-          load: async (world: GameWorld) => {
-            loads++;
-            await world.arenas.loadArena(() => ({ objects: [] }));
-            targetLoaded = true;
-          }
-        }]]
-      }) });
+          sleep: false,
+          visitors: [preloadArenaOnContact(arenas.refs.target)]
+        }]])
+      }),
+      target: () => {
+        loads++;
+        return { objects: [] };
+      }
+    });
 
     arenas.preload(arenas.refs.start);
     const world = await game.loadLevel(async () => new World({
-      persistentObjects: [[PersonObject, { x: 50, y: 0 }]],
+      persistentObjects: [[PersonObject, { x: 50, y: 400 }]],
       arenas
     }));
 
     game.canvas.stop();
 
     const player = world.objects.get(PersonObject.kind, 0)!;
-    const boundary = world.objects.get(ArenaBoundaryObject.kind, 0)!;
+    const boundary = world.objects.get(InteractObject.kind, 0)!;
 
-    boundary.visit(player);
     const before = loads;
 
     player.y = 120;
@@ -53,7 +52,8 @@ test("a transition loads on either side without duplicate requests", async ({ pa
     boundary.visit(player);
     const afterRepeatedVisit = loads;
 
-    targetLoaded = false;
+    const target = world.arenas.getByRef(arenas.refs.target)!;
+    await world.arenas.unloadArena(target);
     player.y = 0;
     boundary.visit(player);
     player.y = 120;
@@ -61,7 +61,7 @@ test("a transition loads on either side without duplicate requests", async ({ pa
 
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-    const afterReturn = loads;
+    const afterReturn = { loads, restored: target.loaded };
     destroy();
 
     return { before, collisionVisible, afterCrossing, afterRepeatedVisit, afterReturn };
@@ -72,54 +72,59 @@ test("a transition loads on either side without duplicate requests", async ({ pa
     collisionVisible: true,
     afterCrossing: { loads: 1, arenas: 2 },
     afterRepeatedVisit: 1,
-    afterReturn: 2
+    afterReturn: { loads: 1, restored: true }
   });
 });
 
 test("a horizontal transition responds from either side", async ({ page }) => {
   const scene = await createInteractionScene(page);
 
-  const result = await scene.evaluate(async ({ game, World, Arenas, PersonObject, ArenaBoundaryObject, destroy }) => {
+  const result = await scene.evaluate(async ({ game, World, Arenas, PersonObject, InteractObject, preloadArenaOnContact, destroy }) => {
     let loads = 0;
-    let targetLoaded = false;
 
-    const arenas = Arenas.declare({ start: () => ({
-        objects: [[ArenaBoundaryObject, {
+    const arenas = Arenas.declare({
+      start: (): ArenaDefinition => ({
+        objects: World.of([[InteractObject, {
           bbox: [0, 0, 200, 200],
-          isLoaded: () => targetLoaded,
-
-          load: async () => {
-            loads++;
-            targetLoaded = true;
-          }
-        }]]
-      }) });
+          sleep: false,
+          visitors: [preloadArenaOnContact(arenas.refs.target)]
+        }]])
+      }),
+      target: () => {
+        loads++;
+        return { objects: [] };
+      }
+    });
 
     arenas.preload(arenas.refs.start);
     const world = await game.loadLevel(async () => new World({
-      persistentObjects: [[PersonObject, { x: 150, y: 50 }]],
+      persistentObjects: [[PersonObject, { x: 300, y: 50 }]],
       arenas
     }));
 
-    const player = world.objects.get(PersonObject.kind, 0)!;
-    const boundary = world.objects.get(ArenaBoundaryObject.kind, 0)!;
+    game.canvas.stop();
 
-    boundary.visit(player);
+    const player = world.objects.get(PersonObject.kind, 0)!;
+    const boundary = world.objects.get(InteractObject.kind, 0)!;
+
     const before = loads;
+    player.x = 150;
+    boundary.visit(player);
 
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     const fromRight = loads;
 
-    targetLoaded = false;
+    const target = world.arenas.getByRef(arenas.refs.target)!;
+    await world.arenas.unloadArena(target);
     player.x = 20;
     boundary.visit(player);
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-    const fromLeft = loads;
+    const fromLeft = { loads, restored: target.loaded };
     destroy();
 
     return { before, fromRight, fromLeft };
   });
 
-  expect(result).toEqual({ before: 0, fromRight: 1, fromLeft: 2 });
+  expect(result).toEqual({ before: 0, fromRight: 1, fromLeft: { loads: 1, restored: true } });
 });

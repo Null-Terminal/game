@@ -1,4 +1,4 @@
-import { World } from "#engine/game";
+import { Arena, World } from "#engine/game";
 
 import type { ArenaDefinition } from "#engine/game";
 
@@ -17,3 +17,5 @@ export function createTerminalArena(): ArenaDefinition {
     ])
   };
 }
+
+export const terminalArena = Arena.ref(createTerminalArena, "terminal");

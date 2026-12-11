@@ -1,4 +1,5 @@
-import { Arenas, Camera, Game, GameSettings, RenderCanvas, World } from "#engine/game";
+import { Arenas, Camera, Game, GameSettings, RenderCanvas, World, preloadArenaOnContact, toggleArena } from "#engine/game";
+import { InteractObject } from "#engine/game-objects";
 
 import { GameInput } from "#game/input";
 import { defaultProjectSettings, type ProjectGame } from "#game/settings";
@@ -7,9 +8,7 @@ import { ControlObject, type ControlKind } from "#game/interactables/control-obj
 import { LiquidObject, type LiquidKind } from "#game/terrain/liquid-object";
 import { PersonObject } from "#game/characters/person-object";
 import { PickupObject, type PickupKind } from "#game/interactables/pickup-object";
-import { ArenaBoundaryObject } from "#game/world";
 import { createTerminalArena } from "#game/levels/demo/arenas/terminal";
-import { ArenaTerminalObject } from "#game/levels/demo/components/arena-terminal-object";
 
 export interface InteractionScene {
   game: ProjectGame;
@@ -18,11 +17,12 @@ export interface InteractionScene {
   World: typeof World;
   Arenas: typeof Arenas;
   PersonObject: typeof PersonObject;
-  ArenaBoundaryObject: typeof ArenaBoundaryObject;
+  InteractObject: typeof InteractObject;
+  preloadArenaOnContact: typeof preloadArenaOnContact;
   PickupObject: typeof PickupObject;
   ControlObject: typeof ControlObject;
   createControl(kind: ControlKind): ControlObject;
-  createArenaTerminal(): ArenaTerminalObject;
+  createArenaTerminal(): ControlObject;
   createPickup(kind: PickupKind): PickupObject;
   createLiquid(kind: LiquidKind): LiquidObject;
   destroy(): void;
@@ -54,6 +54,8 @@ export async function createInteractionScene(): Promise<InteractionScene> {
     throw new Error("Interaction fixture: player was not created");
   }
 
+  const toggleTerminalArena = toggleArena(createTerminalArena);
+
   return {
     game,
     canvas,
@@ -61,7 +63,8 @@ export async function createInteractionScene(): Promise<InteractionScene> {
     World,
     Arenas,
     PersonObject,
-    ArenaBoundaryObject,
+    InteractObject,
+    preloadArenaOnContact,
     PickupObject,
     ControlObject,
 
@@ -70,11 +73,11 @@ export async function createInteractionScene(): Promise<InteractionScene> {
     },
 
     createArenaTerminal() {
-      return createObject(ArenaTerminalObject, {
+      return createObject(ControlObject, {
         kind: "aiTerminal",
         x: 400,
         y: 100,
-        arenaSource: createTerminalArena
+        onToggle: toggleTerminalArena
       });
     },
 
