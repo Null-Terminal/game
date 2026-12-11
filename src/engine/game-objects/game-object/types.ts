@@ -16,6 +16,12 @@ export type { GameObjectDebugOptions } from "#engine/game-objects/game-object/de
 export type * from "#engine/game-objects/game-object/movement";
 export type * from "#engine/game-objects/game-object/render";
 
+export interface GameObjectQuestions {
+  stepUp(actor: GameObject, height: number): boolean;
+  restOn(actor: GameObject, bounds: BBoxTuple): boolean | null;
+  consumeInteraction(owner: GameObject): boolean;
+}
+
 export interface Effects extends FrameEffects {
   speed?: number;
 }

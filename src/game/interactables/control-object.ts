@@ -1,4 +1,5 @@
 import { InteractObject } from "#engine/game-objects";
+import { onUse } from "#engine/game-objects/visitors";
 
 import type { LoadedAnimation } from "#engine/animation";
 import type { Game } from "#engine/game";
@@ -8,11 +9,11 @@ import type { StateValue } from "#engine/game-objects";
 import type { DefaultGameObjectOptions, GameObject, GameObjectOptions } from "#engine/game-objects";
 
 import { controlKinds } from "#game/interactables/control-object/kinds";
-import { PersonObject } from "#game/characters/person-object";
 
 export type ControlKind = keyof typeof ControlObject.kinds;
 
 export type ControlOptions = GameObjectOptions<DefaultGameObjectOptions & {
+  onToggle?: (owner: ControlObject) => void | Promise<void>;
   kind: ControlKind;
   showActivate?: LoadedAnimation;
   showDeactivate?: LoadedAnimation;
@@ -26,6 +27,7 @@ export class ControlObject<T extends ControlOptions = ControlOptions> extends In
   }
 
   #active = false;
+  readonly #use = onUse(() => this.#toggle());
 
   constructor() {
     super();
@@ -57,15 +59,11 @@ export class ControlObject<T extends ControlOptions = ControlOptions> extends In
     super.destroy();
   }
 
-  protected override onVisit(go: GameObject) {
-    if (!(go instanceof PersonObject)) {
-      return;
-    }
+  protected override onVisit(actor: GameObject) {
+    this.#use(this, actor, undefined, undefined);
+  }
 
-    if (!go.consumeUse()) {
-      return;
-    }
-
+  #toggle() {
     const { showActivate, showDeactivate } = this.options;
 
     let interaction: LoadedAnimation | undefined;
@@ -88,6 +86,7 @@ export class ControlObject<T extends ControlOptions = ControlOptions> extends In
     }
 
     this.acceptor?.visit(this);
+    return this.options.onToggle?.(this);
   }
 
   readonly #restoreActivation = (active: boolean) => {

@@ -235,7 +235,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     const atSupportHeight = this.y === bounds[3] + this.#COLLISION_EPSILON;
 
     if (canStayAtRest && hasLiveSupport && atSupportHeight) {
-      restPermission = lastRiding.ask(this, "restOn", bounds);
+      restPermission = lastRiding.ask.restOn?.(this, bounds) ?? null;
 
       if (restPermission === true) {
         this.render.setVisualOffsetY(0);
@@ -470,7 +470,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
 
       const height = bbox[3] - this.y;
 
-      if (height <= 0 || !Number.isFinite(height) || object.ask(this, "stepUp", height) !== true) {
+      if (height <= 0 || !Number.isFinite(height) || object.ask.stepUp?.(this, height) !== true) {
         return false;
       }
 

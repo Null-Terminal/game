@@ -3,8 +3,7 @@ import { CollisionBody, type CollisionShape } from "#engine/game-objects/collide
 
 import type { Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
-import type { GameObject, GameObjectOptions, PlayableAnimation, StateValue } from "#engine/game-objects";
-import type { BBoxTuple } from "#engine/rtree";
+import type { GameObjectOptions, PlayableAnimation, StateValue } from "#engine/game-objects";
 
 export { CollisionBody } from "#engine/game-objects/collider-object/body";
 
@@ -18,6 +17,7 @@ export class ColliderObject<T extends GameObjectOptions = GameObjectOptions> ext
   constructor() {
     super();
     this.status.events.sleepChange.on((sleeping) => this.collision.setSleeping(sleeping));
+    this.registerAsk({ restOn: (actor, bounds) => this.collision.allowsRest(actor, bounds) });
   }
 
   init() {}
@@ -53,16 +53,6 @@ export class ColliderObject<T extends GameObjectOptions = GameObjectOptions> ext
   override play(animation: PlayableAnimation) {
     super.play(animation);
     this.collision.geometryChanged();
-  }
-
-  override ask(go: GameObject, kind: "restOn", bounds: BBoxTuple): boolean | null;
-  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null;
-  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null {
-    if (kind === "restOn" && Array.isArray(opts) && opts.length === 4) {
-      return this.collision.allowsRest(go, opts);
-    }
-
-    return super.ask(go, kind, opts);
   }
 
   protected addCollisionShape(shape: CollisionShape) {

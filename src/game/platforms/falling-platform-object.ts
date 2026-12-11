@@ -34,6 +34,11 @@ export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions
 
   #triggered = false;
 
+  constructor() {
+    super();
+    this.registerAsk({ stepUp: (_actor, height) => height <= this.options.maxStepHeight! });
+  }
+
   override create(game: Game, poolPointer: PoolPointer, opts?: FallingPlatformOptions, snapshot?: StateValue) {
     let resolvedOptions = opts;
 
@@ -55,23 +60,13 @@ export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions
     this.motion.toKinematic();
   }
 
-  override ask(go: GameObject, kind: "stepUp", height: number): boolean;
-  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null;
-  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null {
-    if (kind !== "stepUp") {
-      return super.ask(go, kind, opts);
-    }
-
-    return typeof opts === "number" && opts <= this.options.maxStepHeight!;
-  }
-
-  protected override onVisit(go: GameObject, status?: CollisionStatus, impactSpeed?: number) {
-    if (!(go instanceof PersonObject)) {
+  protected override onVisit(actor: GameObject, status?: CollisionStatus, impactSpeed?: number) {
+    if (!(actor instanceof PersonObject)) {
       return;
     }
 
     if (status === CollisionStatus.TopCollision) {
-      if (go.isJetpackThrustActive && impactSpeed != null && impactSpeed >= this.options.minCrushSpeed!) {
+      if (actor.isJetpackThrustActive && impactSpeed != null && impactSpeed >= this.options.minCrushSpeed!) {
         this.#break("crushed");
       }
 

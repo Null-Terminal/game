@@ -8,16 +8,16 @@ import type { Footsteps, FootstepsVisitorOptions } from "#engine/game-objects/vi
 const footstepsByObject = new WeakMap<GameObject, Footsteps>();
 
 export function visitFootsteps(
-  go: GameObject,
+  actor: GameObject,
   opts: FootstepsVisitorOptions,
   status: CollisionStatus | undefined,
   impactSpeed: number | undefined
 ) {
-  if (!(go instanceof PhysicsObject)) {
+  if (!(actor instanceof PhysicsObject)) {
     return;
   }
 
-  const { stats } = go;
+  const { stats } = actor;
 
   const supported =
     status === CollisionStatus.BottomCollision ||
@@ -36,7 +36,7 @@ export function visitFootsteps(
     return;
   }
 
-  const footsteps = getFootsteps(go);
+  const footsteps = getFootsteps(actor);
 
   if (hasLanding && (footsteps.landing == null || priority > footsteps.landing.priority)) {
     footsteps.landing = opts;
@@ -47,32 +47,32 @@ export function visitFootsteps(
   }
 }
 
-function getFootsteps(go: GameObject): Footsteps {
-  const existing = footstepsByObject.get(go);
+function getFootsteps(actor: GameObject): Footsteps {
+  const existing = footstepsByObject.get(actor);
 
   if (existing != null) {
     return existing;
   }
 
   const footsteps: Footsteps = { step: null, landing: null, playing: null };
-  footstepsByObject.set(go, footsteps);
+  footstepsByObject.set(actor, footsteps);
 
-  go.onDestroy(go.canvas.events.afterRender.on(() => syncFootsteps(go, footsteps)));
-  go.onDestroy(() => {
+  actor.onDestroy(actor.canvas.events.afterRender.on(() => syncFootsteps(actor, footsteps)));
+  actor.onDestroy(() => {
     if (footsteps.playing != null) {
-      go.sound.stop(footsteps.playing);
+      actor.sound.stop(footsteps.playing);
     }
 
-    footstepsByObject.delete(go);
+    footstepsByObject.delete(actor);
   });
 
   return footsteps;
 }
 
-function syncFootsteps(go: GameObject, footsteps: Footsteps) {
-  const { sleeping } = go.status;
+function syncFootsteps(actor: GameObject, footsteps: Footsteps) {
+  const { sleeping } = actor.status;
 
-  const moving = go.x !== go.prevX && !sleeping;
+  const moving = actor.x !== actor.prevX && !sleeping;
   const next = moving ? footsteps.step?.step ?? null : null;
   const landing = footsteps.landing?.landing;
 
@@ -80,7 +80,7 @@ function syncFootsteps(go: GameObject, footsteps: Footsteps) {
   footsteps.landing = null;
 
   if (!sleeping && landing != null) {
-    go.sound.play(landing.sound);
+    actor.sound.play(landing.sound);
   }
 
   if (isSameSound(next, footsteps.playing)) {
@@ -88,13 +88,13 @@ function syncFootsteps(go: GameObject, footsteps: Footsteps) {
   }
 
   if (footsteps.playing != null) {
-    go.sound.stop(footsteps.playing);
+    actor.sound.stop(footsteps.playing);
   }
 
   footsteps.playing = next;
 
   if (next != null) {
-    go.sound.play(next);
+    actor.sound.play(next);
   }
 }
 

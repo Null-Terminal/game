@@ -83,6 +83,11 @@ export class PersonObject extends PhysicsObject {
 
   #thrustSoundPlaying = false;
 
+  constructor() {
+    super();
+    this.registerAsk({ consumeInteraction: () => this.consumeUse() });
+  }
+
   override updateStats(patch: (stats: PersonObject["stats"]) => Partial<PersonObject["stats"]>) {
     const next = patch(this.stats);
 

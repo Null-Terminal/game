@@ -23,12 +23,12 @@ export class ElevatorPanelObject extends InteractObject<ElevatorPanelOptions> {
     });
   }
 
-  protected override onVisit(go: GameObject) {
-    if (!(go instanceof PersonObject)) {
+  protected override onVisit(actor: GameObject) {
+    if (!(actor instanceof PersonObject)) {
       return;
     }
 
-    if (!go.consumeUse()) {
+    if (!actor.consumeUse()) {
       return;
     }
 

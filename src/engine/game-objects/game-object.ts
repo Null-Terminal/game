@@ -111,6 +111,10 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     return this.constructor.name;
   }
 
+  get ask(): Readonly<Partial<go.GameObjectQuestions>> {
+    return this.#ask;
+  }
+
   get canvas() {
     return this.game.canvas;
   }
@@ -158,6 +162,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
 
   #sound: GameObjectSound | null = null;
   #movement: Movement | null = null;
+  readonly #ask: Partial<go.GameObjectQuestions> = {};
 
   // Конструктор не инициализирует экземпляр объекта, для этого нужно вызвать create
   constructor() {
@@ -243,21 +248,14 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
   }
 
   @ifAlive
-  visit(go: GameObject, status?: CollisionStatus, impactSpeed?: number) {
-    const visitors = this.options.visitors ?? this.getVisitAnimation(go)?.visitors;
+  visit(actor: GameObject, status?: CollisionStatus, impactSpeed?: number) {
+    const visitors = this.options.visitors ?? this.getVisitAnimation(actor)?.visitors;
 
     if (visitors != null) {
-      runVisitors(visitors, this, go, status, impactSpeed);
+      runVisitors(visitors, this, actor, status, impactSpeed);
     }
 
-    this.onVisit(go, status, impactSpeed);
-  }
-
-  ask(go: GameObject, kind: "stepUp", height: number): boolean | null;
-  ask(go: GameObject, kind: "restOn", bounds: BBoxTuple): boolean | null;
-  ask(go: GameObject, kind: string, opts?: unknown): boolean | null;
-  ask(_go: GameObject, _kind: string, _opts?: unknown): boolean | null {
-    return null;
+    this.onVisit(actor, status, impactSpeed);
   }
 
   @ifAlive
@@ -387,9 +385,13 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     return CollisionStatus.NoCollision;
   }
 
-  protected onVisit(_go: GameObject, _status?: CollisionStatus, _impactSpeed?: number) {}
+  protected registerAsk(handlers: Partial<go.GameObjectQuestions>) {
+    Object.assign(this.#ask, handlers);
+  }
 
-  protected getVisitAnimation(_go: GameObject): LoadedAnimation | null {
+  protected onVisit(_actor: GameObject, _status?: CollisionStatus, _impactSpeed?: number) {}
+
+  protected getVisitAnimation(_actor: GameObject): LoadedAnimation | null {
     const animation = this.nowPlaying;
     return animation instanceof LoadedAnimation ? animation : null;
   }

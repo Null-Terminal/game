@@ -76,7 +76,7 @@ export class CollisionBody extends ServantObject<ColliderObject> {
     this.#set(Kind.Interact);
   }
 
-  allowsRest(rider: GameObject, bounds: readonly unknown[]): boolean | null {
+  allowsRest(rider: GameObject, bounds: Readonly<BBoxTuple>): boolean | null {
     if (!this.#mounted || this.#sleeping || this.#kind !== Kind.Solid) {
       return false;
     }

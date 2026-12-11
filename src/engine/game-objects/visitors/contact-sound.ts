@@ -25,30 +25,30 @@ export function contactSound(animation: VisitorAnimation): GameObjectVisitor | n
     throw new Error(`Contact sound "${name}" must be defined in the animation and looped`);
   }
 
-  return (_owner, go) => {
-    if (!go.status.sleeping) {
-      const markContact = markContactByObject.get(go) ?? trackContact(go);
+  return (_owner, actor) => {
+    if (!actor.status.sleeping) {
+      const markContact = markContactByObject.get(actor) ?? trackContact(actor);
       markContact(sound);
     }
   };
 }
 
-function trackContact(go: GameObject) {
+function trackContact(actor: GameObject) {
   let next: LoadedSound | undefined;
   let playing: LoadedSound | undefined;
 
-  const subscription = go.canvas.events.afterRender.on(() => {
-    const sound = go.status.sleeping ? undefined : next;
+  const subscription = actor.canvas.events.afterRender.on(() => {
+    const sound = actor.status.sleeping ? undefined : next;
     next = undefined;
 
     if (sound !== playing) {
       if (playing != null) {
-        go.sound.stop(playing);
+        actor.sound.stop(playing);
       }
 
       playing = sound;
       if (sound != null) {
-        go.sound.play(sound);
+        actor.sound.play(sound);
       }
     }
 
@@ -62,10 +62,10 @@ function trackContact(go: GameObject) {
     subscription.wake();
   };
 
-  markContactByObject.set(go, markContact);
-  go.onDestroy(() => {
+  markContactByObject.set(actor, markContact);
+  actor.onDestroy(() => {
     subscription.dispose();
-    markContactByObject.delete(go);
+    markContactByObject.delete(actor);
   });
 
   return markContact;
