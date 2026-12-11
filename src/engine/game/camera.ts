@@ -25,6 +25,7 @@ export class Camera extends Destroyable {
 
   x = 0;
   y = 0;
+  fixedCenterY: number | undefined;
 
   get target(): PhysicsObject | null {
     return this.#target;
@@ -120,8 +121,9 @@ export class Camera extends Destroyable {
 
     const x = this.x + (newX - this.x) * smoothness;
     const y = this.y + (newY - this.y) * smoothness;
+    const followedY = limit.y == null ? y : Math.max(limit.y, y);
 
     this.x = limit.x == null ? x : Math.max(limit.x, x);
-    this.y = limit.y == null ? y : Math.max(limit.y, y);
+    this.y = this.fixedCenterY == null ? followedY : this.fixedCenterY - canvas.height / 2;
   }
 }

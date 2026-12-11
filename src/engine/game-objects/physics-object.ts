@@ -42,6 +42,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
 
   #stats = PhysicsObject.stats;
   #riding: GameObject | null = null;
+  #lastMoveHadSupport = false;
 
   // Опора может быть отдельной частью объекта, например крышей лифта
   readonly #ridingBounds: [number, number, number, number] = [0, 0, 0, 0];
@@ -83,8 +84,17 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     Object.assign(this.stats, patch(this.stats));
   }
 
+  teleport(x: number, y: number) {
+    this.prevX = this.x = x;
+    this.prevY = this.y = y;
+    this.#riding = null;
+    this.#lastMoveHadSupport = false;
+    this.updateStats(() => ({ vx: 0, vy: 0, onGround: false }));
+  }
+
   protected initPhysics({ beforeMove, afterMove }: InitPhysicsOptions = {}) {
     const { stats } = this;
+    this.#lastMoveHadSupport = false;
 
     const result = {
       status: CollisionStatus.NoCollision,
@@ -108,7 +118,8 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       }
 
       if (afterMove != null) {
-        const hadSupport = (result.status & CollisionStatus.BottomCollision) !== 0;
+        const hadSupport = this.#lastMoveHadSupport;
+        this.#lastMoveHadSupport = hasSupport;
         result.status = moveStatus;
         result.impactSpeed = impactSpeed;
         result.ceilingImpactSpeed = ceilingImpactSpeed;

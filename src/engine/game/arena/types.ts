@@ -4,9 +4,19 @@ import type { Arenas } from "#engine/game/arena/arenas";
 
 export interface ArenaDefinition {
   objects: WorldObjects;
+  arrivals?: Readonly<{ default: ArenaArrival } & Record<string, ArenaArrival>>;
+
+  // При переходе остаются целевая арена и перечисленные загруженные арены
+  keepLoadedOnArrival?: readonly ArenaRef[];
 
   // Автоматическая выгрузка, когда все удерживающие арену объекты уснули
   autoUnload?: boolean;
+}
+
+export interface ArenaArrival {
+  // Центр объекта по горизонтали и нижняя граница по вертикали
+  spawn: { x: number; y: number };
+  cameraFocus?: { x: number; y: number; lockY?: boolean };
 }
 
 export type ArenaSource = (signal: AbortSignal) => ArenaDefinition | Promise<ArenaDefinition>;

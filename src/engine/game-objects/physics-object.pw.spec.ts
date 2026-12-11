@@ -157,6 +157,29 @@ test("a second movement controller receives support edges and side collisions fr
   expect(result.jumpY).toBeGreaterThan(1);
 });
 
+test("teleport resets velocity and reports support at the destination as new", async ({ page }) => {
+  const scene = await createScene(page, [[0, 0, 50, 1]]);
+  const result = await scene.evaluate(({ createControlledProbe, step, destroy }) => {
+    const probe = createControlledProbe();
+
+    try {
+      step(1 / 60, 16);
+      probe.updateStats(() => ({ vx: 60, vy: -100 }));
+      probe.teleport(10, 1);
+      const { x, y, prevX, prevY, stats: { vx, vy, onGround } } = probe;
+
+      step(1 / 60, 32);
+
+      return { x, y, prevX, prevY, vx, vy, onGround, gainedSupport: probe.steps.map(({ result }) => result.gainedSupport) };
+
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ x: 10, y: 1, prevX: 10, prevY: 1, vx: 0, vy: 0, onGround: false, gainedSupport: [true, true] });
+});
+
 const fixtureUrl = "/src/engine/game-objects/physics-object/tests/fixture.ts";
 
 async function createScene(page: Page, bounds: BBoxTuple[]): Promise<JSHandle<fixture.MovementScene>> {

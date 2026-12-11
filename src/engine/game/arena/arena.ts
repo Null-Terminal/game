@@ -2,7 +2,7 @@ import { Destroyable } from "#lib/destroyable";
 
 import type { World, WorldObject } from "#engine/game/world";
 
-import type { GameObject } from "#engine/game-objects";
+import type { GameObject, PhysicsObject } from "#engine/game-objects";
 import type { PoolPointer } from "#engine/game-object-pool";
 
 import type { ArenaDefinition, ArenaRef, ArenaSnapshot, ArenaSource } from "#engine/game/arena/types";
@@ -105,6 +105,10 @@ export class Arena extends Destroyable {
     }
 
     this.#stateKeyByObject.delete(go);
+  }
+
+  transitionTo(destination: ArenaRef, actor: PhysicsObject, arrivalName?: string) {
+    return this.world.arenas.transition(this, destination, actor, arrivalName);
   }
 
   restore() {

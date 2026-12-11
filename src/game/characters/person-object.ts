@@ -140,6 +140,14 @@ export class PersonObject extends PhysicsObject {
     return this.input.consumePress("use");
   }
 
+  override teleport(x: number, y: number) {
+    super.teleport(x, y);
+    this.stats.usingJetpack = false;
+    this.#movement.reset();
+    this.#fall.resetFallPeak();
+    this.#syncJetpackThrustSound();
+  }
+
   applyMovementPose(pose: MovementPose) {
     const { render } = this;
 

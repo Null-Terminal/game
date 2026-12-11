@@ -24,7 +24,7 @@ export { Camera } from "#engine/game/camera";
 export type * from "#engine/game/camera";
 
 export { World } from "#engine/game/world";
-export { Arena, Arenas } from "#engine/game/arena";
+export { Arena, Arenas, enterArena, preloadArenaOnContact, toggleArena } from "#engine/game/arena";
 export type * from "#engine/game/world";
 
 export { RenderCanvas } from "#engine/game/render-canvas";
@@ -158,9 +158,11 @@ export class Game<T extends object = object, I extends Disposable | undefined = 
 
       const previousX = this.camera.x;
       const previousY = this.camera.y;
+      const previousFixedCenterY = this.camera.fixedCenterY;
 
       this.camera.x = 0;
       this.camera.y = 0;
+      this.camera.fixedCenterY = undefined;
 
       const abort = () => nextWorld.destroy();
       this.abortSignal.addEventListener("abort", abort, { once: true });
@@ -185,6 +187,7 @@ export class Game<T extends object = object, I extends Disposable | undefined = 
         if (!this.destroyed) {
           this.camera.x = previousX;
           this.camera.y = previousY;
+          this.camera.fixedCenterY = previousFixedCenterY;
 
           if (previousTarget != null) {
             this.camera.bindTo(previousTarget);
