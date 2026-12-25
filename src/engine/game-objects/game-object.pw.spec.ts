@@ -503,10 +503,17 @@ test("object sound follows object sleep and game pause, then stops on destroy", 
     try {
       const { object } = createProbe();
       const animation = createSoundAnimation(buffer);
+      // Include the game music subscription in the baseline.
+      void game.audio;
       const listeners = () => [object.status.events.sleepChange.size, game.status.events.change.size] as const;
       const [objectListeners, gameListeners] = listeners();
       const soundListeners = () => [
         object.status.events.sleepChange.size - objectListeners,
+        game.status.events.change.size - gameListeners
+      ];
+
+      const remainingListeners = () => [
+        object.status.events.sleepChange.size,
         game.status.events.change.size - gameListeners
       ];
 
@@ -526,7 +533,7 @@ test("object sound follows object sleep and game pause, then stops on destroy", 
       game.status.pause();
       game.status.resume();
       object.destroy();
-      const released = listeners();
+      const released = remainingListeners();
       let deadPlayRejected = false;
 
       try {
@@ -562,7 +569,7 @@ test("object sound follows object sleep and game pause, then stops on destroy", 
         rebound,
         released,
         resubscribed,
-        cleared: listeners(),
+        cleared: remainingListeners(),
         sources: sources.length,
         looped: sources.every((source) => source.loop),
         starts,
@@ -769,16 +776,16 @@ test("game audio settings update effect and music buses", async ({ page }) => {
     try {
       const { object } = createProbe();
       const { audio } = object.game;
-      const initial = gains.map((gain) => gain.gain.value);
+      const volumes = () => gains.map((gain) => gain.gain.value);
+      const initial = volumes();
 
       object.game.settings.set("audio", { master: 0.5, effects: 0.25, music: 0.75 });
-      const changed = gains.map((gain) => gain.gain.value);
+      const changed = volumes();
 
       return {
         initial,
         changed,
-        effectsConnected: audio.output("effects") === gains[1],
-        musicConnected: audio.output("music") === gains[2]
+        outputExposed: "output" in audio || "output" in audio.effects || "output" in audio.music
       };
 
     } finally {
@@ -790,8 +797,7 @@ test("game audio settings update effect and music buses", async ({ page }) => {
   expect(result).toEqual({
     initial: [1, 1, 1],
     changed: [0.5, 0.25, 0.75],
-    effectsConnected: true,
-    musicConnected: true
+    outputExposed: false
   });
 });
 

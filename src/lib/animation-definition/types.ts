@@ -77,11 +77,8 @@ export interface AnimationSound {
   url: string;
   loop?: boolean;
   volume?: number;
-  category?: AudioCategory;
   effects?: SoundEffects;
 }
-
-export type AudioCategory = "effects" | "music";
 
 export interface SoundEffects {
   readonly [name: string]: unknown;

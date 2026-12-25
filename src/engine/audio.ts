@@ -1,4 +1,4 @@
-export type { AudioCategory, SoundEffects } from "#lib/animation-definition";
+export type { SoundEffects } from "#lib/animation-definition";
 export type { LoadedSoundEffects } from "#engine/audio/effects";
 export type * from "#engine/audio/types";
 

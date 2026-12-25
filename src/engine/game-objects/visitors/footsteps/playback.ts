@@ -110,6 +110,5 @@ function isSameSound(a: LoadedSound | null, b: LoadedSound | null) {
   return a.buffer === b.buffer &&
     a.loop === b.loop &&
     a.volume === b.volume &&
-    a.category === b.category &&
     a.effects === b.effects;
 }

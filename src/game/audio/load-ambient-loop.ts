@@ -4,7 +4,7 @@ import type { LoadSoundOptions } from "#engine/audio";
 
 export function loadAmbientLoop(
   url: string,
-  options?: Partial<Pick<LoadSoundOptions, "category" | "volume" | "effects">>
+  options?: Partial<Pick<LoadSoundOptions, "volume" | "effects">>
 ) {
   return loadSound(url, {
     loop: true,

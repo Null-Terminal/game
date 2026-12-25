@@ -2,9 +2,6 @@ import { foldDeps } from "#utils/fold-deps";
 
 import type { WorldObjects } from "#engine/game";
 
-import { loadAmbientLoop } from "#game/audio/load-ambient-loop";
-import { demoConfig } from "#game/levels/demo/config";
-
 const deps = {
   game: import("#engine/game"),
   objects: import("#engine/game-objects"),
@@ -32,15 +29,9 @@ const floors = [[-Infinity, Infinity]] as const;
 const fogTexture = { density: 22, seed: 0x4e2d9a71 } as const;
 
 export async function createBackground(): Promise<WorldObjects> {
-  const { url, volume } = demoConfig.audio.music;
-  const [_, music] = await Promise.all([
-    foldDeps(deps),
-    loadAmbientLoop(url, { volume, category: "music" })
-  ]);
+  const _ = await foldDeps(deps);
 
   const background: WorldObjects = _.World.of([
-    [_.LoopingSoundObject, { sound: music }],
-
     // Небо: звёзды, редкие молнии, облака и дальние ступенчатые полосы
     [_.SkyObject, {
       show: "sky",

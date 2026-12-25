@@ -2,11 +2,11 @@ import { isInRange } from "#utils/validators";
 
 import type { Subscription } from "#lib/event-emitter";
 
-import { SoundPlayback } from "#engine/game/audio/playback";
 import { ifAlive } from "#engine/game-objects/decorators";
 import { ServantObject } from "#engine/game-objects/servant-object";
 
 import type { LoadedSound } from "#engine/audio";
+import type { SoundPlayback } from "#engine/game/audio";
 import type { GameObject } from "#engine/game-objects/game-object";
 
 export class GameObjectSound extends ServantObject {
@@ -135,7 +135,7 @@ export class GameObjectSound extends ServantObject {
   #startSource(sound: LoadedSound) {
     const { go } = this;
 
-    const playing = new SoundPlayback(sound, go.game.audio.output(sound.category), {
+    const playing = go.game.audio.effects.createPlayback(sound, {
       volume: sound.volume * this.#volume,
       actor: go
     });

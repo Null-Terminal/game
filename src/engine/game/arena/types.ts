@@ -1,10 +1,12 @@
 import type { StateValue } from "#engine/game-objects";
+import type { MusicTrack } from "#engine/game/audio";
 import type { World, WorldObjects } from "#engine/game/world";
 import type { Arenas } from "#engine/game/arena/arenas";
 
 export interface ArenaDefinition {
   objects: WorldObjects;
   arrivals?: Readonly<{ default: ArenaArrival } & Record<string, ArenaArrival>>;
+  music?: MusicTrack | null;
 
   // При переходе остаются целевая арена и перечисленные загруженные арены
   keepLoadedOnArrival?: readonly ArenaRef[];

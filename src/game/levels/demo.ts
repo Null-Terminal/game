@@ -14,7 +14,7 @@ export function createLevel({ canvas }: LevelOptions): World {
   const arenas = createDemoArenas();
   preloadPersonAnimations(canvas);
 
-  return new World({ persistentObjects: player, arenas });
+  return new World({ persistentObjects: player, arenas, music: demoConfig.audio.music });
 }
 
 function preloadPersonAnimations(canvas: RenderCanvas) {

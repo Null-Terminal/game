@@ -30,7 +30,6 @@ export async function loadAnimation<T extends Animation>(
         return [name, await loadSound(definition.url, {
           loop: definition.loop ?? false,
           volume,
-          category: definition.category ?? "effects",
           ...(definition.effects == null ? {} : { effects: definition.effects })
         })];
       }))

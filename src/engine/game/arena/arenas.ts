@@ -208,6 +208,13 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
           camera.x = Math.max(camera.options.limit.x ?? -Infinity, x - canvas.width / 2);
           camera.fixedCenterY = cameraFocus?.lockY ? y : undefined;
           camera.y = camera.fixedCenterY == null ? Math.max(camera.options.limit.y ?? -Infinity, viewportY) : viewportY;
+
+          if (definition.music === null) {
+            this.world.game.audio.music.stop();
+
+          } else if (definition.music !== undefined) {
+            this.world.game.audio.music.play(definition.music);
+          }
         }
 
         sleep.wakeNearby();

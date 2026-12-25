@@ -172,7 +172,16 @@ test("street ambience follows its arena lifecycle", async ({ page }) => {
 
     try {
       const declaration = createDemoArenas();
-      const world = await game.loadLevel(async () => new World({ persistentObjects: [], arenas: declaration }));
+      const world = await game.loadLevel(async () => new World({
+        persistentObjects: [],
+        arenas: declaration,
+        music: {
+          url: "/sounds/music-empty-city.mp3",
+          volume: 0.3,
+          effects: { fadeEdges: { inMs: 15, outMs: 15 } }
+        }
+      }));
+
       const street = world.arenas.getByRef(declaration.refs.street)!;
 
       canvas.stop();
