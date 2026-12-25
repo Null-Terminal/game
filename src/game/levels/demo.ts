@@ -4,6 +4,7 @@ import type { RenderCanvas } from "#engine/game";
 
 import { PersonObject } from "#game/characters/person-object";
 import { createDemoArenas } from "#game/levels/demo/arenas";
+import { streetConfig } from "#game/levels/demo/arenas/street/config";
 import { demoConfig } from "#game/levels/demo/config";
 
 import type { LevelOptions } from "#game/levels/types";
@@ -14,7 +15,7 @@ export function createLevel({ canvas }: LevelOptions): World {
   const arenas = createDemoArenas();
   preloadPersonAnimations(canvas);
 
-  return new World({ persistentObjects: player, arenas, music: demoConfig.audio.music });
+  return new World({ persistentObjects: player, arenas, music: streetConfig.music });
 }
 
 function preloadPersonAnimations(canvas: RenderCanvas) {

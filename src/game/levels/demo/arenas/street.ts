@@ -6,7 +6,7 @@ import type { WorldObjects } from "#engine/game";
 
 import { loadAmbientLoop } from "#game/audio/load-ambient-loop";
 import { terminalArena } from "#game/levels/demo/arenas/terminal";
-import { demoConfig } from "#game/levels/demo/config";
+import { streetConfig } from "#game/levels/demo/arenas/street/config";
 import { createScaffolding } from "#game/levels/demo/components/scaffolding";
 
 const deps = {
@@ -31,7 +31,7 @@ const deps = {
 };
 
 export async function createStreet(): Promise<WorldObjects> {
-  const { url, volume, fadeInMs } = demoConfig.audio.streetAmbience;
+  const { url, volume, fadeInMs } = streetConfig.ambience;
   const [_, ambience, scaffolding] = await Promise.all([
     foldDeps(deps),
     loadAmbientLoop(url, { effects: { fadeIn: { durationMs: fadeInMs } } }),
