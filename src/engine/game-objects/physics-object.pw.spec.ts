@@ -68,6 +68,38 @@ test("a partial downward move reports landing", async ({ page }) => {
   expect(result.status & CollisionStatus.BottomCollision).toBeTruthy();
 });
 
+test("a one-way platform blocks only a landing from above", async ({ page }) => {
+  const scene = await createScene(page, [[3, 3, 7, 4], [9, 0, 10, 10]]);
+
+  const result = await scene.evaluate(({ obstacles, createProbe, destroy }) => {
+    try {
+      obstacles[0]!.makeOneWay();
+      const object = createProbe({ y: 3.25 });
+
+      const side = object.move(20, 0);
+      const wallX = object.x;
+
+      object.teleport(4, 0);
+      const jump = object.move(0, 8);
+      const jumpY = object.y;
+
+      const landing = object.move(0, -10);
+      return { side, wallX, jump, jumpY, landing, landingY: object.y };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    side: CollisionStatus.RightCollision,
+    wallX: 8,
+    jump: CollisionStatus.NoCollision,
+    jumpY: 8,
+    landing: CollisionStatus.BottomCollision,
+    landingY: 4
+  });
+});
+
 test("an infinite floor keeps the rider's horizontal coordinate finite", async ({ page }) => {
   const scene = await createScene(page, [[-Infinity, 0, Infinity, 1]]);
 

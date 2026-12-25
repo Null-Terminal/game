@@ -15,6 +15,7 @@ export { BackgroundFlowObject } from "#engine/game-objects/background-flow-objec
 export type * from "#engine/game-objects/background-flow-object";
 
 export { ColliderObject, CollisionBody } from "#engine/game-objects/collider-object";
+export { CollisionMode } from "#engine/game-objects/collision-mode";
 export { PhysicsObject, CollisionStatus, PhysicsObjectMotion } from "#engine/game-objects/physics-object";
 export type { InitPhysicsOptions, PhysicsMoveResult } from "#engine/game-objects/physics-object";
 

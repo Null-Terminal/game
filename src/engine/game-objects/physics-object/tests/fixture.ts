@@ -1,5 +1,5 @@
 import { Camera, Game, RenderCanvas, World } from "#engine/game";
-import { ColliderObject, PhysicsObject } from "#engine/game-objects";
+import { ColliderObject, CollisionMode, PhysicsObject } from "#engine/game-objects";
 import { match, fallback, when, MotionRegistry, createMotionMachine } from "#engine/motion";
 
 import type { PhysicsMoveResult } from "#engine/game-objects";
@@ -78,6 +78,10 @@ class ControlledProbe extends Probe {
 
 class Obstacle extends ColliderObject {
   visits = 0;
+
+  makeOneWay() {
+    this.registerAsk({ collisionMode: () => CollisionMode.OneWayTop });
+  }
 
   protected override onVisit() {
     this.visits++;

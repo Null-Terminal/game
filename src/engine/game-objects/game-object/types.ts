@@ -6,6 +6,7 @@ import type { KindedGameObjectCtor } from "#engine/game-object-pool";
 import type { BBoxTuple } from "#engine/rtree";
 
 import type { GameObject } from "#engine/game-objects/game-object";
+import type { CollisionMode } from "#engine/game-objects/collision-mode";
 
 import type { GameObjectDebugOptions } from "#engine/game-objects/game-object/debug";
 import type { MovementOptions } from "#engine/game-objects/game-object/movement";
@@ -17,6 +18,7 @@ export type * from "#engine/game-objects/game-object/movement";
 export type * from "#engine/game-objects/game-object/render";
 
 export interface GameObjectQuestions {
+  collisionMode(actor: GameObject): CollisionMode;
   stepUp(actor: GameObject, height: number): boolean;
   restOn(actor: GameObject, bounds: BBoxTuple): boolean | null;
   consumeInteraction(owner: GameObject): boolean;

@@ -1,11 +1,12 @@
 import { ifAlive, ifDead, ifSleeping } from "#engine/game-objects/decorators";
 import { GameObject, type GameObjectOptions } from "#engine/game-objects/game-object";
 import { CollisionStatus } from "#engine/game-objects/collision-status";
+import { CollisionMode } from "#engine/game-objects/collision-mode";
 
 import { PhysicsObjectMotion } from "#engine/game-objects/physics-object/motion";
 import { registerPhysicsStatsState } from "#engine/game-objects/physics-object/stats-state";
 
-import type { Collision, CollisionScore, Game } from "#engine/game";
+import type { Collision, CollisionPredicate, CollisionScore, Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
 import type { StateValue } from "#engine/game-objects";
 import type { InitPhysicsOptions } from "#engine/game-objects/physics-object/types";
@@ -144,8 +145,8 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     });
   }
 
-  protected hasCollision(x = this.x, y = this.y, width = this.width, height = this.height): boolean {
-    return this.world.hasCollision(x, y, x + width, y + height, this);
+  protected hasCollision(x = this.x, y = this.y, width = this.width, height = this.height, accept?: CollisionPredicate): boolean {
+    return this.world.hasCollision(x, y, x + width, y + height, this, accept);
   }
 
   protected findBestCollision(
@@ -160,8 +161,14 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     return this.world.findInteractCollisions(x, y, x + this.width, y + this.height, this);
   }
 
-  protected findCollisions(x = this.x, y = this.y, width = this.width, height = this.height): readonly Collision[] {
-    return this.world.findCollisions(x, y, x + width, y + height, this);
+  protected findCollisions(
+    x = this.x,
+    y = this.y,
+    width = this.width,
+    height = this.height,
+    accept?: CollisionPredicate
+  ): readonly Collision[] {
+    return this.world.findCollisions(x, y, x + width, y + height, this, accept);
   }
 
   #move(dx: number, dy: number, deltaSeconds?: number, effect?: MoveEffect): number {
@@ -292,6 +299,10 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       const distance = Math.abs(this.y - top);
       const overlap = Math.min(this.x + this.width, bbox[2]) - Math.max(this.x, bbox[0]);
 
+      if (this.y < top && object.ask.collisionMode?.(this) === CollisionMode.OneWayTop) {
+        return Infinity;
+      }
+
       // Неподвижная поверхность не может подхватить объект снизу из-за погрешности поиска
       if (object.x === object.prevX && object.y === object.prevY && this.y < top - 1) {
         return Infinity;
@@ -379,7 +390,11 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       return true;
     }
 
-    const collisions = this.findCollisions(this.x, this.y);
+    const collisions = this.#findSolidCollisions(this.x, this.y, this.width, this.height);
+
+    if (collisions.length === 0) {
+      return true;
+    }
 
     // Собираем все границы препятствий
     let nearestX = null;
@@ -422,7 +437,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       const x = nearestX ?? this.x;
       const y = nearestY ?? this.y;
 
-      if (!this.hasCollision(x, y)) {
+      if (!this.hasCollision(x, y, this.width, this.height, this.#isSolidCollision)) {
         this.x = x;
         this.y = y;
         return true;
@@ -442,7 +457,8 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       return target;
     }
 
-    const collisions = this.findCollisions(left, this.y, right - left, this.height);
+    const collisions = this.#findSolidCollisions(left, this.y, right - left, this.height);
+
     let resolved = target;
 
     for (const { bbox } of collisions) {
@@ -495,10 +511,20 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       return false;
     }
 
-    const raisedY = surfaceY + this.#COLLISION_EPSILON;
+    const { x, y, width, height } = this;
 
-    if (this.hasCollision(this.x, this.y, this.width, raisedY - this.y + this.height) ||
-      this.hasCollision(left, raisedY, right - left, this.height)) {
+    const raisedY = surfaceY + this.#COLLISION_EPSILON;
+    const verticalSweepHeight = height + (raisedY - y);
+
+    const blockedAbove = this.hasCollision(x, y, width, verticalSweepHeight, this.#isSolidCollision);
+
+    if (blockedAbove) {
+      return false;
+    }
+
+    const blockedAhead = this.hasCollision(left, raisedY, right - left, height, this.#isSolidCollision);
+
+    if (blockedAhead) {
       return false;
     }
 
@@ -518,10 +544,14 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       return undefined;
     }
 
-    const collisions = this.findCollisions(this.x, bottom, this.width, top - bottom);
     const upward = delta > 0;
+
+    const collisions = this.findCollisions(this.x, bottom, this.width, top - bottom, (bbox, object) =>
+      (!upward && this.y >= bbox[3]) || this.#isSolidCollision(bbox, object));
+
     const status = upward ? CollisionStatus.TopCollision : CollisionStatus.BottomCollision;
     const edge = upward ? 1 : 3;
+
     const offset = upward ? this.height : 0;
     const nearest = upward ? Math.min : Math.max;
 
@@ -569,6 +599,13 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       }
     }
   }
+
+  #findSolidCollisions(x: number, y: number, width: number, height: number) {
+    return this.findCollisions(x, y, width, height, this.#isSolidCollision);
+  }
+
+  readonly #isSolidCollision: CollisionPredicate = (_bbox, object) =>
+    object.ask.collisionMode?.(this) !== CollisionMode.OneWayTop;
 
   #impactSpeed(surface: GameObject, deltaSeconds?: number) {
     let surfaceSpeed = 0;

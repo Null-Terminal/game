@@ -1,4 +1,4 @@
-import { ColliderObject } from "#engine/game-objects";
+import { ColliderObject, CollisionMode } from "#engine/game-objects";
 
 import type { Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
@@ -10,12 +10,17 @@ import { ControlObject } from "#game/interactables/control-object";
 
 export type PlatformOptions = GameObjectOptions<DefaultGameObjectOptions & {
   maxStepHeight?: number;
+  collision?: CollisionMode;
 }>;
 
 export class PlatformObject<T extends PlatformOptions = PlatformOptions> extends ColliderObject<T> {
   constructor() {
     super();
-    this.registerAsk({ stepUp: (_actor, height) => height <= this.options.maxStepHeight! });
+
+    this.registerAsk({
+      stepUp: (_actor, height) => height <= this.options.maxStepHeight!,
+      collisionMode: () => this.options.collision ?? CollisionMode.Solid
+    });
   }
 
   override init() {
