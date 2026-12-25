@@ -12,6 +12,9 @@ declare module "#game/characters/person-object/motion/types" {
 
     // Продолжается ли посадка после касания земли
     isLandingActive(): boolean;
+
+    // Продолжается ли вставание после падения плашмя
+    isHardLandingActive(): boolean;
   }
 }
 
@@ -23,6 +26,7 @@ export function registerFallQuestions(
   registry.register({
     isHardFall: () => fall.isHardFall(-go.stats.vy),
     isDescending: () => go.stats.vy < 0,
-    isLandingActive: () => fall.isLandingActive
+    isLandingActive: () => fall.isLandingActive,
+    isHardLandingActive: () => fall.isHardLandingActive
   });
 }

@@ -11,7 +11,7 @@ export function jumpFromGroundRule(
   { show }: ReturnType<typeof createPoseSteps>,
   inAir: Step<StepContext>
 ) {
-  const canJump = (context: StepContext) => context.ask.canJump();
+  const canJump = ({ ask }: StepContext) => ask.canJump() && !ask.isHardLandingActive();
 
   const wasRunning = (context: StepContext) => context.prevState === MovementState.Running;
   const wasSprinting = (context: StepContext) => context.prevState === MovementState.Sprinting;

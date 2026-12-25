@@ -17,6 +17,7 @@ function createFrame(questions: Partial<MotionQuestions> = {}): StepContext {
     isFlightBoosted: () => false,
     canJump: () => false,
     isLandingActive: () => false,
+    isHardLandingActive: () => false,
     canSneak: () => false,
     sneakSpeed: () => 135,
     canSprint: () => false,
@@ -93,7 +94,9 @@ function createMachine(stepContext?: StepContext) {
     sneak: noop,
     resetFallPeak: noop,
     clearLandingState: noop,
-    advanceLanding: command(() => LandingKind.Soft),
+    advanceLanding: command((context: StepContext) =>
+      context.ask.isHardLandingActive() ? LandingKind.Hard : LandingKind.Soft
+    ),
     resolveLanding: command(vi.fn((contact: GroundContactContext) => { contact.slide = true; })),
     updateFallTracking: command(vi.fn())
   } satisfies MotionExec;
@@ -177,6 +180,27 @@ it("opens the late boost window when jumping out of braking", () => {
 
   expect(machine.current).toBe(MovementState.Jumping);
   expect(exec.openJumpBoostWindow()).toHaveBeenCalledOnce();
+});
+
+it("allows a buffered jump only after hard landing recovery", () => {
+  const { machine, jump, showPose } = createMachine();
+  let recovering = true;
+  const frame = createFrame({
+    canJump: () => true,
+    isLandingActive: () => recovering,
+    isHardLandingActive: () => recovering,
+    pose: () => showPose.mock.lastCall?.[0] ?? MovementPose.Idle
+  });
+
+  machine.beforeMove(frame);
+  expect(machine.current).toBe(MovementState.Landing);
+  expect(showPose).toHaveBeenLastCalledWith(MovementPose.HardLanding);
+  expect(jump).not.toHaveBeenCalled();
+
+  recovering = false;
+  machine.beforeMove(frame);
+  expect(machine.current).toBe(MovementState.Jumping);
+  expect(jump).toHaveBeenCalledOnce();
 });
 
 it("does not apply late thrust after the jump boost window closes", () => {

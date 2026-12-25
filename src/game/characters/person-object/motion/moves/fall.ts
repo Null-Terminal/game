@@ -13,6 +13,10 @@ export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
     return this.#landing != null && this.#landing.remainingSeconds > 0;
   }
 
+  get isHardLandingActive() {
+    return this.#landing?.kind === LandingKind.Hard && this.isLandingActive;
+  }
+
   #fallPeakY = 0;
   #hardLandingForced = false;
   #hasTouchedGround = false;
