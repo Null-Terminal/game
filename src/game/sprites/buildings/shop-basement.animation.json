@@ -1,0 +1,32 @@
+{
+  "params": {
+    "visitors": {
+      "footsteps": {
+        "landing": { "sound": "landing" },
+        "step": { "sound": "footstep" }
+      }
+    },
+    "sounds": {
+      "footstep": { "url": "/sounds/footstep-asphalt.mp3", "loop": true, "volume": 0.3 },
+      "landing": { "url": "/sounds/landing-asphalt.mp3", "volume": 0.3 }
+    }
+  },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 864,
+      "height": 432,
+      "duration": 100,
+      "spriteId": "",
+      "anchors": {
+        "doorTopLeft": { "x": 73, "y": 160 },
+        "doorBottomRight": { "x": 161, "y": 351 },
+        "streetDoorTopLeft": { "x": 701, "y": 158 },
+        "streetDoorBottomRight": { "x": 802, "y": 351 },
+        "roomTopLeft": { "x": 19, "y": 49 },
+        "roomBottomRight": { "x": 846, "y": 383 }
+      }
+    }
+  ]
+}

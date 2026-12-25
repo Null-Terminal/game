@@ -6,6 +6,7 @@ import type { WorldObjects } from "#engine/game";
 
 import { loadAmbientLoop } from "#game/audio/load-ambient-loop";
 import { terminalArena } from "#game/levels/demo/arenas/terminal";
+import { loadShopFacade } from "#game/levels/demo/arenas/shop";
 import { streetConfig } from "#game/levels/demo/arenas/street/config";
 import { createScaffolding } from "#game/levels/demo/components/scaffolding";
 
@@ -30,16 +31,21 @@ const deps = {
   scaffoldPlank: import("#game/sprites/platforms/scaffold-plank")
 };
 
-export async function createStreet(): Promise<WorldObjects> {
+const firstBarrelX = 650;
+const firstScaffoldX = 930;
+
+export async function createStreet() {
   const { url, volume, fadeInMs } = streetConfig.ambience;
-  const [_, ambience, scaffolding] = await Promise.all([
+  const [_, ambience, scaffolding, shopFacade] = await Promise.all([
     foldDeps(deps),
     loadAmbientLoop(url, { effects: { fadeIn: { durationMs: fadeInMs } } }),
-    createScaffolding(0, 3)
+    createScaffolding(0, 3),
+    deps.barrel.then(({ barrel }) => loadShopFacade(firstBarrelX - barrel.maxWidth))
   ]);
 
   const street: WorldObjects = _.World.of([
     [_.LoopingSoundObject, { sound: ambience, volume, keepArenaLoaded: false }],
+    [_.BackgroundObject, { name: "Магазин у дороги", ...shopFacade }],
 
     [_.ElevatorObject, {
       ..._.industrialElevator,
@@ -54,7 +60,7 @@ export async function createStreet(): Promise<WorldObjects> {
     [_.LiquidObject, { kind: "acid", bbox: [4450, 210, 4660, 285] }],
 
     // Бочки ведут к строительным лесам, а повреждённая доска обрушивается под игроком
-    [_.PlatformObject, { show: _.barrel, x: 650, y: 233 }],
+    [_.PlatformObject, { show: _.barrel, x: firstBarrelX, y: 233 }],
     [_.PlatformObject, { show: _.barrel, x: 720, y: 233 }],
     [_.PlatformObject, { show: _.barrel, x: 785, y: 233 }],
     [_.PlatformObject, { show: _.barrel, x: 770, y: 307 }],
@@ -87,7 +93,7 @@ export async function createStreet(): Promise<WorldObjects> {
 
     // Рычаги, кнопки и терминалы вдоль улицы
     [_.ControlObject, {
-      x: 550,
+      x: firstScaffoldX + _.barrel.maxWidth,
       y: 225,
       kind: "floorLever"
     }],
@@ -132,7 +138,7 @@ export async function createStreet(): Promise<WorldObjects> {
 
     [_.BackgroundObject, { show: _.terminalStand, x: 6458, y: 225 }],
 
-    [_.BackgroundObject, { show: _.scaffoldFrame, x: 930, y: 225 }],
+    [_.BackgroundObject, { show: _.scaffoldFrame, x: firstScaffoldX, y: 225 }],
     [_.BackgroundObject, { show: _.scaffoldFrame, x: 1370, y: 225 }]
   ]) as WorldObjects;
 
@@ -147,5 +153,5 @@ export async function createStreet(): Promise<WorldObjects> {
 
   street.push(...scaffolding.platforms);
 
-  return street;
+  return { objects: street, shopFacade };
 }

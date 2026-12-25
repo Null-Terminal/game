@@ -1,0 +1,17 @@
+{
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 144,
+      "height": 54,
+      "duration": 100,
+      "spriteId": "",
+      "anchors": {
+        "doorTopLeft": { "x": 10, "y": 2 },
+        "doorBottomRight": { "x": 134, "y": 47 },
+        "floor": { "x": 0, "y": 14 }
+      }
+    }
+  ]
+}

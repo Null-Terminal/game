@@ -16,5 +16,5 @@ export async function createDemoLayout() {
 
 export async function createDemoObjects(): Promise<WorldObjects> {
   const { background, street, upper } = await createDemoLayout();
-  return [...background, ...street, ...upper];
+  return [...background, ...street.objects, ...upper];
 }

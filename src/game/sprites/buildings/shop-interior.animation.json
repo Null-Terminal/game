@@ -1,0 +1,35 @@
+{
+  "params": {
+    "visitors": {
+      "footsteps": {
+        "landing": { "sound": "landing" },
+        "step": { "sound": "footstep" }
+      }
+    },
+    "sounds": {
+      "footstep": { "url": "/sounds/footstep-wood.mp3", "loop": true, "volume": 0.3 },
+      "landing": { "url": "/sounds/landing-wood.mp3", "volume": 0.3 }
+    }
+  },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 864,
+      "height": 432,
+      "duration": 100,
+      "spriteId": "",
+      "anchors": {
+        "doorTopLeft": { "x": 291, "y": 176 },
+        "doorBottomRight": { "x": 373, "y": 351 },
+        "roomTopLeft": { "x": 18, "y": 24 },
+        "roomBottomRight": { "x": 846, "y": 385 },
+        "basementHatch": { "x": 420, "y": 369 },
+        "fuelByCrate": { "x": 228, "y": 355 },
+        "medkitByShelf": { "x": 388, "y": 355 },
+        "fuelByCounter": { "x": 599, "y": 355 },
+        "medkitByWall": { "x": 539, "y": 355 }
+      }
+    }
+  ]
+}
