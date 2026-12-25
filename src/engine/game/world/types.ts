@@ -26,3 +26,4 @@ export interface Collision {
 }
 
 export type CollisionScore = (bbox: BBoxTuple, object: GameObject) => number;
+export type CollisionPredicate = (bbox: BBoxTuple, object: GameObject) => boolean;

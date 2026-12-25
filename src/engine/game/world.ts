@@ -173,11 +173,18 @@ export class World extends Destroyable {
     }
   }
 
-  hasCollision(minX: number, minY: number, maxX: number, maxY: number, exclude?: GameObject): boolean {
+  hasCollision(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    exclude?: GameObject,
+    accept?: t.CollisionPredicate
+  ): boolean {
     const x1 = minX - 1, x2 = maxX + 1;
     const y1 = minY - 1, y2 = maxY + 1;
 
-    const pred = this.#getCollisionPredicate(minX, minY, maxX, maxY, exclude);
+    const pred = this.#getCollisionPredicate(minX, minY, maxX, maxY, exclude, accept);
 
     if (this.dynamics.searchFirst(x1, y1, x2, y2, pred) == null) {
       return this.statics.searchFirst(x1, y1, x2, y2, pred) != null;
@@ -240,11 +247,18 @@ export class World extends Destroyable {
     return dynamicCollisions.concat(staticCollisions).map(this.#collisionMapper);
   }
 
-  findCollisions(minX: number, minY: number, maxX: number, maxY: number, exclude?: GameObject): readonly t.Collision[] {
+  findCollisions(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    exclude?: GameObject,
+    accept?: t.CollisionPredicate
+  ): readonly t.Collision[] {
     const x1 = minX - 1, x2 = maxX + 1;
     const y1 = minY - 1, y2 = maxY + 1;
 
-    const pred = this.#getCollisionPredicate(minX, minY, maxX, maxY, exclude);
+    const pred = this.#getCollisionPredicate(minX, minY, maxX, maxY, exclude, accept);
 
     const dynamicCollisions = this.dynamics.search(x1, y1, x2, y2, pred);
     const staticCollisions = this.statics.search(x1, y1, x2, y2, pred);
@@ -256,14 +270,26 @@ export class World extends Destroyable {
     return dynamicCollisions.concat(staticCollisions).map(this.#collisionMapper);
   }
 
-  #getCollisionPredicate(minX: number, minY: number, maxX: number, maxY: number, exclude?: GameObject): RTreePredicate {
+  #getCollisionPredicate(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    exclude?: GameObject,
+    accept?: t.CollisionPredicate
+  ): RTreePredicate {
     return ({ bbox, pointer: [kind, i] }) => {
       if (!(maxX > bbox[0] && minX < bbox[2] && maxY > bbox[1] && minY < bbox[3])) {
         return false;
       }
 
       const object = this.objects.get(kind, i);
-      return object !== exclude && object?.destroyed === false && !object.status.sleeping;
+
+      if (object == null || object === exclude || object.destroyed || object.status.sleeping) {
+        return false;
+      }
+
+      return accept?.(bbox, object) ?? true;
     };
   }
 
