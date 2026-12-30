@@ -1,4 +1,4 @@
-import { Camera, Game, RenderCanvas, World, type WorldObjects } from "#engine/game";
+import { Camera, Game, GameSettings, RenderCanvas, World, type WorldObjects } from "#engine/game";
 import { BackgroundFlowObject, BackgroundObject } from "#engine/game-objects";
 
 import { createDemoObjects } from "#game/levels/demo/layout";
@@ -6,6 +6,8 @@ import { FogObject } from "#game/background/fog-object";
 import { SkyObject } from "#game/background/sky-object";
 import { PersonObject } from "#game/characters/person-object";
 import { PlatformObject } from "#game/platforms/platform-object";
+import { GameInput } from "#game/input";
+import { defaultProjectSettings } from "#game/settings";
 
 import { barrel } from "#game/sprites/platforms/barrel";
 import { hoverDisc } from "#game/sprites/platforms/hover-disc";
@@ -64,7 +66,10 @@ export async function createBenchmarkScene(
       top: 50,
       bottom: 50
     }
-  })).create(canvas);
+  }))
+    .settings(new GameSettings(defaultProjectSettings))
+    .input((game) => new GameInput(game))
+    .create(canvas);
 
   const objects: WorldObjects = [...await createDemoObjects()];
 
