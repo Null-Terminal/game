@@ -17,6 +17,7 @@ function createFrame(questions: Partial<MotionQuestions> = {}): StepContext {
     isFlightBoosted: () => false,
     canJump: () => false,
     isLandingActive: () => false,
+    isOnLadder: () => false,
     isHardLandingActive: () => false,
     canSneak: () => false,
     sneakSpeed: () => 135,
@@ -36,6 +37,7 @@ function createFrame(questions: Partial<MotionQuestions> = {}): StepContext {
     isHardFall: () => false,
     isDescending: () => false,
     pose: () => MovementPose.Idle,
+    poseFinished: () => false,
     ...questions
   };
 
@@ -60,6 +62,8 @@ function createMachine(stepContext?: StepContext) {
   const noop = command(() => {});
   const jump = vi.fn<(whileRunning: boolean) => void>();
   const exec = {
+    prepareLadderStep: noop,
+    moveOnLadder: command(() => null),
     prepareJumpStep: noop,
     jump: (whileRunning: boolean) => () => jump(whileRunning),
     jumpFromSprint: command(vi.fn()),
@@ -71,10 +75,8 @@ function createMachine(stepContext?: StepContext) {
     updateJumpThrust: noop,
     trackAirTurns: noop,
     updateAirTurn: command(() => false),
-    warmUpFlight: command(vi.fn()),
     applyFlightThrust: command(vi.fn((): ThrustDirection.Vertical => ThrustDirection.Vertical)),
     stopFlightThrust: command(() => ({ showFlightEnd: false })),
-    resetFlightWarmup: noop,
     clearFlightPoseHold: noop,
     updateFlightPoseHold: noop,
     applyMoveDirection: noop,
@@ -93,7 +95,7 @@ function createMachine(stepContext?: StepContext) {
     clearGroundState: noop,
     sneak: noop,
     resetFallPeak: noop,
-    clearLandingState: noop,
+    clearLandingState: command(vi.fn(() => {})),
     advanceLanding: command((context: StepContext) =>
       context.ask.isHardLandingActive() ? LandingKind.Hard : LandingKind.Soft
     ),
@@ -126,14 +128,12 @@ it("runs the first applicable transition and continues the resulting movement", 
   machine.beforeMove({ ...createFrame({ needsFlightWarmup: () => true }), wantsFlight: true });
   expect(machine.current).toBe(MovementState.TakingOff);
   expect(showPose).toHaveBeenLastCalledWith(MovementPose.TakingOff);
-  expect(exec.warmUpFlight()).toHaveBeenCalledOnce();
 
   const pose = () => showPose.mock.lastCall?.[0] ?? MovementPose.Idle;
   machine.beforeMove({ ...createFrame({ needsFlightWarmup: () => true, canJump: () => true, pose }), wantsFlight: true });
   expect(machine.current).toBe(MovementState.Jumping);
   expect(jump).toHaveBeenCalledOnce();
   expect(showPose).toHaveBeenCalledWith(MovementPose.Jumping);
-  expect(exec.warmUpFlight()).toHaveBeenCalledOnce();
 
   const lateBoost = {
     ...createFrame({ canAffordJumpBoost: () => true, jumpBoostWindowOpen: () => true, pose }),
@@ -183,10 +183,13 @@ it("opens the late boost window when jumping out of braking", () => {
 });
 
 it("allows a buffered jump only after hard landing recovery", () => {
-  const { machine, jump, showPose } = createMachine();
+  const { machine, exec, jump, showPose } = createMachine();
   let recovering = true;
+  let finished = false;
+  vi.mocked(exec.clearLandingState()).mockImplementation(() => { recovering = false; });
   const frame = createFrame({
     canJump: () => true,
+    poseFinished: (pose) => finished && pose === MovementPose.HardLanding,
     isLandingActive: () => recovering,
     isHardLandingActive: () => recovering,
     pose: () => showPose.mock.lastCall?.[0] ?? MovementPose.Idle
@@ -197,7 +200,7 @@ it("allows a buffered jump only after hard landing recovery", () => {
   expect(showPose).toHaveBeenLastCalledWith(MovementPose.HardLanding);
   expect(jump).not.toHaveBeenCalled();
 
-  recovering = false;
+  finished = true;
   machine.beforeMove(frame);
   expect(machine.current).toBe(MovementState.Jumping);
   expect(jump).toHaveBeenCalledOnce();

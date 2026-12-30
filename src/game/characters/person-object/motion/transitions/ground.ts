@@ -19,7 +19,7 @@ export function createGroundBeforeMoveStep(
 
   return match(
     jumpFromGroundRule(exec, to, poses, inAir),
-    warmUpFlightRule(exec, to, poses, clearGround),
+    warmUpFlightRule(to, poses, clearGround),
     startFlightRule(to, engageFlight, inAir),
     releaseFlightOnGroundRule(releaseFlight, onGround),
     fallback(onGround)

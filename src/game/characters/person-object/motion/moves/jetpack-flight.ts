@@ -17,7 +17,6 @@ export class JetpackFlightMovement extends Movement<t.FlightActor, t.JetpackFlig
     return this.#flightPoseHoldUntil != null;
   }
 
-  #flightWarmupElapsed = 0;
   #flightPoseHoldUntil: number | null = null;
   #waitForThrustRelease = false;
 
@@ -28,7 +27,6 @@ export class JetpackFlightMovement extends Movement<t.FlightActor, t.JetpackFlig
 
   reset() {
     this.#waitForThrustRelease = false;
-    this.resetFlightWarmup();
     this.clearFlightPoseHold();
   }
 
@@ -41,24 +39,19 @@ export class JetpackFlightMovement extends Movement<t.FlightActor, t.JetpackFlig
     return !this.#waitForThrustRelease && this.actor.stats.fuel > 0;
   }
 
-  interruptAtCeiling(thrustHeld: boolean) {
+  interruptThrust(thrustHeld: boolean) {
     this.#waitForThrustRelease = thrustHeld;
     this.actor.stats.usingJetpack = false;
-    this.resetFlightWarmup();
     this.clearFlightPoseHold();
   }
 
   needsFlightWarmup() {
     const { onGround, vx, usingJetpack } = this.actor.stats;
-    return onGround && vx === 0 && !usingJetpack && this.#flightWarmupElapsed < this.settings.warmupSeconds;
+    return onGround && vx === 0 && !usingJetpack;
   }
 
   isFlightBoosted(sprintHeld: boolean) {
     return this.isFlightThrustActive && sprintHeld;
-  }
-
-  warmUpFlight(delta: number) {
-    this.#flightWarmupElapsed += delta;
   }
 
   // Тяга меняет скорость полёта и расходует топливо за шаг
@@ -120,10 +113,6 @@ export class JetpackFlightMovement extends Movement<t.FlightActor, t.JetpackFlig
     if (this.#flightPoseHoldUntil != null && now >= this.#flightPoseHoldUntil) {
       this.clearFlightPoseHold();
     }
-  }
-
-  resetFlightWarmup() {
-    this.#flightWarmupElapsed = 0;
   }
 
   clearFlightPoseHold() {

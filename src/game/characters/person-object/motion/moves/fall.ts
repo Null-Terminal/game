@@ -10,17 +10,17 @@ export { defaultFallSettings } from "#game/characters/person-object/motion/moves
 
 export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
   get isLandingActive() {
-    return this.#landing != null && this.#landing.remainingSeconds > 0;
+    return this.#landing != null;
   }
 
   get isHardLandingActive() {
-    return this.#landing?.kind === LandingKind.Hard && this.isLandingActive;
+    return this.#landing === LandingKind.Hard;
   }
 
   #fallPeakY = 0;
   #hardLandingForced = false;
   #hasTouchedGround = false;
-  #landing: t.LandingState | null = null;
+  #landing: LandingKind | null = null;
 
   register({ ask, exec, go }: MovementRegistration) {
     registerFallQuestions(ask, this, go);
@@ -28,10 +28,12 @@ export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
   }
 
   reset() {
-    this.#fallPeakY = 0;
-    this.#hardLandingForced = false;
-    this.#hasTouchedGround = false;
+    this.resetFallPeak();
     this.clearLandingState();
+  }
+
+  onSpawn() {
+    this.#hasTouchedGround = false;
   }
 
   // Отсчитывает высоту падения заново, например при включении джетпака
@@ -79,21 +81,12 @@ export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
     return shouldSlide;
   }
 
-  advanceLanding(delta: number) {
-    const landing = this.#landing;
-
-    if (landing == null || landing.remainingSeconds <= 0) {
-      this.clearLandingState();
-      return null;
-    }
-
-    landing.remainingSeconds -= delta;
-
-    if (landing.kind === LandingKind.Hard) {
+  advanceLanding() {
+    if (this.#landing === LandingKind.Hard) {
       this.actor.stats.vx = 0;
     }
 
-    return landing.kind;
+    return this.#landing;
   }
 
   clearLandingState() {
@@ -101,14 +94,14 @@ export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
   }
 
   #startLanding(impactSpeed: number | undefined, canSlide: boolean) {
-    const { hardLanding, softLanding } = this.settings;
+    const { softLanding } = this.settings;
 
     if (!this.#hardLandingForced && (impactSpeed == null || impactSpeed < softLanding.minSpeed)) {
       return false;
     }
 
     if (this.isHardFall(impactSpeed ?? 0)) {
-      this.#landing = { kind: LandingKind.Hard, remainingSeconds: hardLanding.durationSeconds };
+      this.#landing = LandingKind.Hard;
       return false;
     }
 
@@ -116,7 +109,7 @@ export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
       return true;
     }
 
-    this.#landing = { kind: LandingKind.Soft, remainingSeconds: softLanding.durationSeconds };
+    this.#landing = LandingKind.Soft;
     return false;
   }
 

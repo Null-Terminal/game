@@ -10,14 +10,14 @@ export { defaultRunSettings } from "#game/characters/person-object/motion/moves/
 
 export class RunMovement extends Movement<t.RunActor, t.RunSettings> {
   get sprintReady() {
-    return this.#sprintWarmupElapsed >= this.settings.sprint.warmupSeconds;
+    return this.#sprintReady;
   }
 
   get hasSprintAirSpeed() {
     return this.#sprintAirSpeed != null;
   }
 
-  #sprintWarmupElapsed = 0;
+  #sprintReady = false;
   #sprintReleaseDeadline: number | null = null;
   #sprintAirSpeed: number | null = null;
   #braking: t.BrakingState | null = null;
@@ -52,13 +52,13 @@ export class RunMovement extends Movement<t.RunActor, t.RunSettings> {
     return vx !== 0 && fuel > 0 && now < holdUntil;
   }
 
-  warmUpSprint(delta: number) {
+  warmUpSprint() {
     this.#beginSprintStep();
-    this.#sprintWarmupElapsed += delta;
   }
 
   sprint(delta: number) {
     this.#beginSprintStep();
+    this.#sprintReady = true;
     this.#applySprintBoost(delta);
   }
 
@@ -102,7 +102,7 @@ export class RunMovement extends Movement<t.RunActor, t.RunSettings> {
       this.#braking = null;
 
       if (keepSprintSpeed) {
-        this.#sprintWarmupElapsed = this.settings.sprint.warmupSeconds;
+        this.#sprintReady = true;
       }
 
       return null;
@@ -173,7 +173,7 @@ export class RunMovement extends Movement<t.RunActor, t.RunSettings> {
 
   // Сброс состояния при смене режима движения
   resetSprintWarmup() {
-    this.#sprintWarmupElapsed = 0;
+    this.#sprintReady = false;
   }
 
   resetSprint() {

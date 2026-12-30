@@ -27,9 +27,6 @@ export interface JetpackFlightSettings {
   // Расход топлива за шаг активной тяги
   readonly fuelPerStep: number;
 
-  // Сколько длится подготовка к взлёту с места
-  readonly warmupSeconds: number;
-
   // Сколько миллисекунд держится поза полёта после отпускания кнопки
   readonly flightPoseHoldDuration: number;
 

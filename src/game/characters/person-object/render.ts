@@ -1,7 +1,6 @@
 import { GameObjectRender } from "#engine/game-objects";
 
-import type { LoadedAnimation } from "#engine/animation";
-import type { BitmapRenderPayload } from "#engine/game-objects";
+import type { AlignmentX, BitmapRenderPayload } from "#engine/game-objects";
 import type { RenderContext } from "#engine/rendering";
 
 import { createJetpackExhaust } from "#game/characters/person-object/effects/jetpack-exhaust";
@@ -23,27 +22,24 @@ const jetpackExhaust = createJetpackExhaust(jetpackExhaustSettings);
 const jetpackSmoke = createJetpackSmoke(jetpackSmokeSettings);
 
 export class PersonObjectRender extends GameObjectRender<PersonObject> {
+  override readonly alignX: AlignmentX = "center";
+
   readonly #smokeBursts: SmokeBurst[] = [];
 
-  resetMovementSpriteOffsets() {
-    this.visualOffsetX = 0;
-    this.visualOffsetY = 0;
+  isMovementPoseFinished(pose: MovementPose): boolean {
+    const { animation, animations } = this.go;
+    return animation.finished && animation.nowPlaying === animations[animationByPose[pose].animation];
   }
 
   playMovementPose(pose: MovementPose) {
-    const animation = this.go.animations[animationByPose[pose]];
-    this.go.animation.ensurePlaying(animation);
-    return animation;
-  }
+    const { animation: name, once } = animationByPose[pose];
+    const animation = this.go.animations[name];
 
-  alignMovementSprite(animation: LoadedAnimation) {
-    const { go } = this;
-    const { effects: { scale }, animations: { fly, flyForward, takeoff } } = go;
+    if (once) {
+      this.go.animation.ensurePlayingOnce(animation);
 
-    this.visualOffsetX = (go.width - animation.maxWidth * scale) / 2;
-
-    if (animation === fly || animation === flyForward) {
-      this.visualOffsetY = (animation.maxHeight - takeoff.maxHeight) * scale;
+    } else {
+      this.go.animation.ensurePlaying(animation);
     }
   }
 

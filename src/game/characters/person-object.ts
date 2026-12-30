@@ -1,5 +1,6 @@
 import { cache } from "#utils/decorators/cache";
 
+import { LoadedAnimation } from "#engine/animation";
 import { CollisionStatus, PhysicsObject } from "#engine/game-objects";
 
 import type { RenderPayload } from "#engine/game";
@@ -16,6 +17,8 @@ import {
   defaultJetpackFlightSettings,
   JumpMovement,
   defaultJumpSettings,
+  LadderMovement,
+  defaultLadderSettings,
   RunMovement,
   defaultRunSettings,
   SneakMovement,
@@ -25,6 +28,7 @@ import {
 import { MovementController } from "#game/characters/person-object/motion/controller";
 import { PersonObjectRender } from "#game/characters/person-object/render";
 
+import type { Ladder } from "#game/characters/person-object/motion/moves/ladder";
 import type { MovementPose } from "#game/characters/person-object/motion/types";
 import type { ProjectGame } from "#game/settings";
 
@@ -68,6 +72,7 @@ export class PersonObject extends PhysicsObject {
   readonly #fall = new FallMovement(this, defaultFallSettings);
   readonly #flight = new JetpackFlightMovement(this, defaultJetpackFlightSettings);
   readonly #jump = new JumpMovement(this, defaultJumpSettings);
+  readonly #ladder = new LadderMovement(this, defaultLadderSettings);
 
   readonly #movement = new MovementController(
     this,
@@ -76,6 +81,7 @@ export class PersonObject extends PhysicsObject {
       this.#fall,
       this.#flight,
       this.#jump,
+      this.#ladder,
       new RunMovement(this, defaultRunSettings),
       new SneakMovement(this, defaultSneakSettings)
     ]
@@ -109,6 +115,7 @@ export class PersonObject extends PhysicsObject {
   init() {
     this.onDestroy(this.game.camera.bindTo(this));
     this.#movement.reset();
+    this.#fall.onSpawn();
     this.#thrustSoundPlaying = false;
 
     this.initPhysics({
@@ -140,23 +147,38 @@ export class PersonObject extends PhysicsObject {
     return this.input.consumePress("use");
   }
 
+  grabLadder(ladder: Ladder) {
+    this.#ladder.grab(ladder);
+  }
+
+  offerLadder(ladder: Ladder) {
+    this.#ladder.offer(ladder);
+  }
+
   override teleport(x: number, y: number) {
     super.teleport(x, y);
     this.stats.usingJetpack = false;
     this.#movement.reset();
-    this.#fall.resetFallPeak();
     this.#syncJetpackThrustSound();
   }
 
-  applyMovementPose(pose: MovementPose) {
-    const { render } = this;
+  override onAnimationChange() {
+    const { source } = this.animation;
 
-    const animation = render.playMovementPose(pose);
+    // Во время перехода сохраняем габариты персонажа
+    if (this.status.suspended && this.width > 0 && source instanceof LoadedAnimation) {
+      return;
+    }
+
+    super.onAnimationChange();
+  }
+
+  applyMovementPose(pose: MovementPose) {
+    this.render.playMovementPose(pose);
 
     if (this.bbox == null) {
       const collisionAnimation = this.animations[collisionAnimationByPose[pose] ?? "stay"];
       this.width = collisionAnimation.maxWidth * this.effects.scale;
-      render.alignMovementSprite(animation);
     }
   }
 
@@ -199,7 +221,7 @@ export class PersonObject extends PhysicsObject {
 
   #afterMove = (result: PhysicsMoveResult) => {
     if (result.status & CollisionStatus.TopCollision) {
-      this.#flight.interruptAtCeiling(this.actions.has("jetpack"));
+      this.#flight.interruptThrust(this.actions.has("jetpack"));
       this.#jump.clearJumpAirState();
       this.#fall.hitCeiling(result.ceilingImpactSpeed);
       this.#syncJetpackThrustSound();

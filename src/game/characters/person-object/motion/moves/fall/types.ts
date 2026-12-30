@@ -1,7 +1,5 @@
 import type { PhysicsObject } from "#engine/game-objects";
 
-import type { LandingKind } from "#game/characters/person-object/motion/types";
-
 type FallStats = Pick<PhysicsObject["stats"], "vx"> & {
   hp: number;
 
@@ -33,20 +31,11 @@ export interface FallSettings {
   // Мягкая посадка срабатывает, когда скорость удара достигает порога
   readonly softLanding: {
     readonly minSpeed: number;
-    readonly durationSeconds: number;
   };
 
   // Жёсткая посадка учитывает и высоту падения, и скорость удара
   readonly hardLanding: {
     readonly minHeight: number;
     readonly minSpeed: number;
-    readonly durationSeconds: number;
   };
-}
-
-export interface LandingState {
-  kind: LandingKind;
-
-  // Сколько секунд осталось до завершения посадки
-  remainingSeconds: number;
 }

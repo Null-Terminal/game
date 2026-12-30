@@ -60,7 +60,7 @@ export class MotionStepContext implements StepContext {
     this.sprintHeld = actions.has("sprint");
     this.jumpPressed = input.consumePress("jump");
     this.hasSupport = stats.onGround;
-    this.wantsFlight = this.ask.canApplyFlightThrust();
+    this.wantsFlight = !this.ask.isOnLadder() && this.ask.canApplyFlightThrust();
 
     this.brakingStep = null;
   }

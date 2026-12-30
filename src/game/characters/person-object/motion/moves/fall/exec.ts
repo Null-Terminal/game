@@ -1,7 +1,7 @@
 import { command } from "#engine/motion";
 
 import type { FallMovement } from "#game/characters/person-object/motion/moves/fall";
-import type { GroundContactContext, StepContext } from "#game/characters/person-object/motion/context";
+import type { GroundContactContext } from "#game/characters/person-object/motion/context";
 import type { MotionCommandRegistry } from "#game/characters/person-object/motion/types";
 
 declare module "#game/characters/person-object/motion/types" {
@@ -10,7 +10,7 @@ declare module "#game/characters/person-object/motion/types" {
     resetFallPeak: BeforeCommand;
     updateFallTracking: AfterCommand;
 
-    // Последствия удара о землю и оставшееся время посадки
+    // Последствия удара о землю и обновление посадки
     resolveLanding: AfterCommand;
     advanceLanding: BeforeCommand<LandingKind | null>;
 
@@ -28,7 +28,7 @@ export function registerFallCommands(registry: MotionCommandRegistry, fall: Fall
       frame.slide = fall.resolveLanding(frame.impactSpeed, frame.canSlide);
     }),
 
-    advanceLanding: command(({ delta }: Pick<StepContext, "delta">) => fall.advanceLanding(delta)),
+    advanceLanding: command(() => fall.advanceLanding()),
 
     clearLandingState: command(() => fall.clearLandingState())
   });

@@ -32,6 +32,11 @@ export function createFallingPoseStep(
 
   const shouldKeepPose = (context: StepContext) => {
     const pose = context.ask.pose();
+
+    if (pose === MovementPose.Falling) {
+      return machine.current === MovementState.Airborne;
+    }
+
     return pose === MovementPose.FlightEnded || pose === MovementPose.Jumping;
   };
 

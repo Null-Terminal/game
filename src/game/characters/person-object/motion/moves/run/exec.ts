@@ -35,7 +35,7 @@ export function registerRunCommands(registry: MotionCommandRegistry, run: RunMov
   registry.register({
     applyMoveDirection: command(({ direction }: Pick<StepContext, "direction">) => run.applyMoveDirection(direction)),
 
-    warmUpSprint: command(({ delta }: Pick<StepContext, "delta">) => run.warmUpSprint(delta)),
+    warmUpSprint: command(() => run.warmUpSprint()),
     sprint: command(({ delta }: Pick<StepContext, "delta">) => run.sprint(delta)),
     startSprintReleaseDelay: command(({ now }: Pick<StepContext, "now">) => run.startSprintReleaseDelay(now)),
 

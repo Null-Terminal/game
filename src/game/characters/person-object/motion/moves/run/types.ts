@@ -21,9 +21,6 @@ export interface RunSettings {
     readonly speedMultiplier: number;
     readonly fuelPerSecond: number;
 
-    // Сколько длится подготовка к спринту
-    readonly warmupSeconds: number;
-
     // Сколько миллисекунд после отпускания кнопки держится поза спринта
     readonly releaseDelay: number;
   };

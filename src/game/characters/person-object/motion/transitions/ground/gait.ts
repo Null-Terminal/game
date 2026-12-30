@@ -20,7 +20,8 @@ export function createGaitRules(
   );
 
   const canSprint = (context: StepContext) => context.ask.canSprint();
-  const sprintReady = (context: StepContext) => context.ask.sprintReady();
+  const sprintReady = ({ ask }: StepContext) => ask.sprintReady() || ask.poseFinished(MovementPose.SprintWarmup);
+
   const sprint = when(
     all(canSprint, sprintReady),
     to(MovementState.Sprinting),

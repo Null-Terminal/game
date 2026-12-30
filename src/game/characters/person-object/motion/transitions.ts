@@ -1,20 +1,17 @@
-import { createMotionMachine, type MotionStateSteps } from "#engine/motion";
+import { createMotionMachine } from "#engine/motion";
 
-import {
-  MovementState,
-  type MotionExec, type MovementPose, type ThrustMode
-} from "#game/characters/person-object/motion/types";
+import type { MotionStateSteps } from "#engine/motion";
 
+import { MovementPose, MovementState } from "#game/characters/person-object/motion/types";
 import { airStates, groundStates } from "#game/characters/person-object/motion/transitions/states";
-
 import { createPoseSteps } from "#game/characters/person-object/motion/transitions/pose";
 import { createAirTransitions } from "#game/characters/person-object/motion/transitions/air";
 import { createGroundBeforeMoveStep } from "#game/characters/person-object/motion/transitions/ground";
 import { createContactSteps } from "#game/characters/person-object/motion/transitions/contact";
-
 import { createPrepareStep } from "#game/characters/person-object/motion/transitions/prepare";
 import { createFinishStep } from "#game/characters/person-object/motion/transitions/finish";
 
+import type { MotionExec, ThrustMode } from "#game/characters/person-object/motion/types";
 import type { GroundContactContext, StepContext } from "#game/characters/person-object/motion/context";
 import type { MovementController } from "#game/characters/person-object/motion/controller";
 
@@ -42,14 +39,55 @@ export function createMovementMachine(
       afterMove: afterAirMove
     };
 
+    const moveOnLadder = exec.moveOnLadder();
+    const resetFallPeak = exec.resetFallPeak();
+
+    const leaveLadder = machine.to(MovementState.Airborne);
+    const stepOffLadder = machine.to(MovementState.Grounded);
+
+    const climbing: StateSteps = {
+      beforeMove(frame) {
+        const pose = moveOnLadder(frame);
+
+        if (pose == null) {
+          leaveLadder();
+          resetFallPeak(frame);
+
+        } else if (pose === MovementPose.Idle) {
+          stepOffLadder();
+        }
+
+        applyPose(pose ?? MovementPose.Falling);
+      },
+
+      afterMove() {}
+    };
+
     const states = new Map<MovementState, StateSteps>([
       ...groundStates.map((state) => [state, ground] as const),
-      ...airStates.map((state) => [state, air] as const)
+      ...airStates.map((state) => [state, air] as const),
+      [MovementState.Climbing, climbing]
     ]);
+
+    const prepareLadderStep = exec.prepareLadderStep();
+    const enterLadder = machine.to(MovementState.Climbing);
+    const prepare = createPrepareStep(exec, machine);
 
     return {
       states,
-      prepare: createPrepareStep(exec, machine),
+
+      prepare(frame) {
+        // У основания лестницы подъём имеет приоритет перед запуском джетпака
+        prepareLadderStep(frame);
+
+        if (frame.ask.isOnLadder()) {
+          enterLadder();
+          return;
+        }
+
+        prepare(frame);
+      },
+
       finish: createFinishStep(machine, events, finishStep)
     };
   });

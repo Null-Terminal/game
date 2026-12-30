@@ -16,7 +16,8 @@ export enum MovementState {
   Jumping,
   TakingOff,
   Flying,
-  AirborneIdle
+  AirborneIdle,
+  Climbing
 }
 
 export enum MovementPose {
@@ -36,7 +37,11 @@ export enum MovementPose {
   Falling,
   FallingAfterFlight,
   SoftLanding,
-  HardLanding
+  HardLanding,
+  TurningToLadder,
+  TurningFromLadder,
+  LadderIdle,
+  Climbing
 }
 
 export enum LandingKind {
@@ -72,6 +77,7 @@ export interface MotionExec {
 export interface MotionQuestions {
   speed(): number;
   pose(): MovementPose;
+  poseFinished(pose: MovementPose): boolean;
 }
 
 export type MotionCommandRegistry = MotionRegistry<MotionExec>;

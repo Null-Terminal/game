@@ -1,5 +1,3 @@
-import { takeoff } from "#game/sprites/character/fly";
-
 import type { JetpackFlightSettings } from "#game/characters/person-object/motion/moves/jetpack-flight/types";
 
 export const defaultJetpackFlightSettings: JetpackFlightSettings = {
@@ -7,7 +5,6 @@ export const defaultJetpackFlightSettings: JetpackFlightSettings = {
   verticalAcceleration: 3400,
   fuelPerStep: 0.1,
 
-  warmupSeconds: takeoff.animation.totalFrameDurationSeconds,
   flightPoseHoldDuration: 120,
 
 

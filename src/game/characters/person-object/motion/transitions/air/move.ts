@@ -39,7 +39,6 @@ export function createAirMoveStep(
   const updateAirPose = when(notFlying, airPose);
 
   return seq(
-    exec.resetFlightWarmup(),
     match(boost),
 
     match(finishSprintWarmup, saveSprintAirSpeed),

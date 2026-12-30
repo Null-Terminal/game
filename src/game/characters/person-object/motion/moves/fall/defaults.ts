@@ -1,5 +1,3 @@
-import { down, land } from "#game/sprites/character/jump";
-
 import type { FallSettings } from "#game/characters/person-object/motion/moves/fall/types";
 
 export const defaultFallSettings: FallSettings = {
@@ -11,13 +9,11 @@ export const defaultFallSettings: FallSettings = {
   },
 
   softLanding: {
-    minSpeed: 110,
-    durationSeconds: down.animation.totalFrameDurationSeconds
+    minSpeed: 110
   },
 
   hardLanding: {
     minHeight: 240,
-    minSpeed: 800,
-    durationSeconds: land.animation.totalFrameDurationSeconds
+    minSpeed: 800
   }
 };

@@ -73,7 +73,10 @@ export class MovementController extends ServantObject<PersonObject> {
       (state, thrustMode) => this.#stepContext.finish(state, thrustMode)
     );
 
-    ask.register({ pose: () => this.#pose });
+    ask.register({
+      pose: () => this.#pose,
+      poseFinished: (pose) => this.#pose === pose && go.render.isMovementPoseFinished(pose)
+    });
   }
 
   reset() {
@@ -89,8 +92,6 @@ export class MovementController extends ServantObject<PersonObject> {
 
   beforeMove(payload: RenderPayload) {
     const prevSpeed = this.go.stats.vx;
-
-    this.go.render.resetMovementSpriteOffsets();
 
     this.#stepContext.prepare(payload, prevSpeed);
     this.#stateMachine.beforeMove(this.#stepContext);

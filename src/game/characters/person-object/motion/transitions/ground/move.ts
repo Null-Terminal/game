@@ -33,11 +33,5 @@ export function createGroundMoveStep(
     )
   );
 
-  return seq(
-    exec.resetFlightWarmup(),
-    match(
-      continueLandingRule(exec, to, poses),
-      fallback(move)
-    )
-  );
+  return match(continueLandingRule(exec, to, poses), fallback(move));
 }
