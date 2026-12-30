@@ -8,8 +8,8 @@
       "duration": 100,
       "spriteId": "",
       "anchors": {
-        "doorTopLeft": { "x": 10, "y": 2 },
-        "doorBottomRight": { "x": 134, "y": 47 },
+        "door": { "x": 10, "y": 2, "width": 124, "height": 28 },
+        "edge": { "x": 72, "y": 39 },
         "floor": { "x": 0, "y": 14 }
       }
     }

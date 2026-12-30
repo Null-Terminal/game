@@ -20,10 +20,8 @@
       "duration": 100,
       "spriteId": "",
       "anchors": {
-        "doorTopLeft": { "x": 291, "y": 176 },
-        "doorBottomRight": { "x": 373, "y": 351 },
-        "roomTopLeft": { "x": 18, "y": 24 },
-        "roomBottomRight": { "x": 846, "y": 385 },
+        "door": { "x": 291, "y": 176, "width": 82, "height": 209 },
+        "room": { "x": 18, "y": 24, "width": 828, "height": 361 },
         "basementHatch": { "x": 420, "y": 369 },
         "fuelByCrate": { "x": 228, "y": 355 },
         "medkitByShelf": { "x": 388, "y": 355 },

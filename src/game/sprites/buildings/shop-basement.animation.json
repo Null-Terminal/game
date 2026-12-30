@@ -20,12 +20,9 @@
       "duration": 100,
       "spriteId": "",
       "anchors": {
-        "doorTopLeft": { "x": 73, "y": 160 },
-        "doorBottomRight": { "x": 161, "y": 351 },
-        "streetDoorTopLeft": { "x": 701, "y": 158 },
-        "streetDoorBottomRight": { "x": 802, "y": 351 },
-        "roomTopLeft": { "x": 19, "y": 49 },
-        "roomBottomRight": { "x": 846, "y": 383 }
+        "door": { "x": 73, "y": 160, "width": 88, "height": 223 },
+        "streetDoor": { "x": 701, "y": 158, "width": 101, "height": 225 },
+        "room": { "x": 19, "y": 49, "width": 827, "height": 334 }
       }
     }
   ]

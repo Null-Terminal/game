@@ -11,8 +11,7 @@
       "duration": 100,
       "spriteId": "",
       "anchors": {
-        "doorTopLeft": { "x": 462, "y": 94 },
-        "doorBottomRight": { "x": 553, "y": 267 },
+        "door": { "x": 462, "y": 94, "width": 91, "height": 173 },
         "basementExit": { "x": -65, "y": 267 }
       }
     }

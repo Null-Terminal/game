@@ -3,7 +3,7 @@ import { CollisionMode } from "#engine/game-objects";
 
 import type { ArenaRef } from "#engine/game";
 
-import { createDoor, worldAnchor } from "#game/components/door";
+import { createDoor } from "#game/components";
 import { PlatformObject } from "#game/platforms/platform-object";
 
 export async function loadShopFacade(right: number) {
@@ -20,7 +20,13 @@ export async function loadShopFacade(right: number) {
 
 export function createShopEntrance(destination: ArenaRef, { show, x, y }: Awaited<ReturnType<typeof loadShopFacade>>) {
   const origin = { x, y };
-  const entrance = createDoor(show, origin, { destination, name: "Дверь магазина", label: "Войти в магазин" });
+
+  const entrance = createDoor(show.anchor("door").boundsFrom(origin), {
+    destination,
+    name: "Дверь магазина",
+    label: "Войти в магазин"
+  });
+
   const roof = World.of([[PlatformObject, {
     name: "Крыша магазина",
     collision: CollisionMode.OneWayTop,
@@ -30,6 +36,6 @@ export function createShopEntrance(destination: ArenaRef, { show, x, y }: Awaite
   return {
     ...entrance,
     objects: [...entrance.objects, ...roof],
-    basementSpawn: worldAnchor(show, "basementExit", origin)
+    basementSpawn: show.anchor("basementExit").positionFrom(origin)
   };
 }

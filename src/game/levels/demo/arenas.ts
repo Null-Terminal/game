@@ -19,7 +19,7 @@ export function createDemoArenas() {
         objects: [...street.objects, ...entrance.objects],
         music: streetConfig.music,
         arrivals: {
-          default: { spawn: entrance.spawn },
+          default: entrance.arrival,
           fromBasement: { spawn: entrance.basementSpawn }
         }
       };

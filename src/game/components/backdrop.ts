@@ -1,38 +1,48 @@
+import type { FrameAnchor } from "#lib/animation-definition";
+
 import { World } from "#engine/game";
 import { BackgroundObject } from "#engine/game-objects";
 
-import type { LoadedAnimation } from "#engine/animation";
-import type { AnimationFactory } from "#engine/animation";
+import type { AnimationFactory, LoadedAnimation } from "#engine/animation";
+import type { WorldObjects } from "#engine/game";
 
-import { PlatformObject } from "#game/platforms/platform-object";
-import { worldAnchor } from "#game/components/door";
+interface BackdropOptions {
+  // Левый нижний угол спрайта в мире
+  origin?: FrameAnchor;
 
-const backdrop: AnimationFactory = (go) => ({
+  // Имя фона для отладки и инспектора
+  name?: string;
+
+  // Цвет заливки экрана под спрайтом, по умолчанию без заливки
+  backgroundColor?: string;
+}
+
+const fill = (color: string): AnimationFactory => (go) => ({
   draw({ ctx }) {
     const { fillStyle } = ctx;
-    ctx.fillStyle = "#090A0B";
+    ctx.fillStyle = color;
     ctx.fillRect(0, 0, go.canvas.width, go.canvas.height);
     ctx.fillStyle = fillStyle;
   }
 });
 
-export function createRoom(animation: LoadedAnimation, name: string, floorName: string) {
-  const origin = { x: 0, y: 0 };
-  const { maxWidth: width, maxHeight: height } = animation;
+export function createBackdrop(animation: LoadedAnimation, opts: BackdropOptions = {}) {
+  const { origin = { x: 0, y: 0 }, name, backgroundColor } = opts;
+  const { x, y } = origin;
 
-  const topLeft = worldAnchor(animation, "roomTopLeft", origin);
-  const bottomRight = worldAnchor(animation, "roomBottomRight", origin);
+  const objects: WorldObjects = [];
 
-  const floorY = bottomRight.y;
+  if (backgroundColor !== undefined) {
+    objects.push(...World.of([[BackgroundObject, { show: fill(backgroundColor) }]]));
+  }
 
-  const objects = World.of([
-    [BackgroundObject, { show: backdrop }],
-    [BackgroundObject, { name, show: animation, ...origin }],
-    [PlatformObject, { name: floorName, bbox: [0, 0, width, floorY], visitors: animation.visitors }],
-    [PlatformObject, { bbox: [0, floorY, topLeft.x, height] }],
-    [PlatformObject, { bbox: [bottomRight.x, floorY, width, height] }],
-    [PlatformObject, { bbox: [0, topLeft.y, width, height] }]
-  ]);
+  objects.push(...World.of([
+    [BackgroundObject, { ...(name === undefined ? {} : { name }), show: animation, x, y }]
+  ]));
 
-  return { origin, floorY, objects, cameraFocus: { x: width / 2, y: height / 2, lockY: true } };
+  const camera = {
+    bounds: { left: x, bottom: y, right: x + animation.maxWidth, top: y + animation.maxHeight }
+  };
+
+  return { origin, objects, camera };
 }

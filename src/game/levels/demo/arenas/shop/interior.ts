@@ -4,18 +4,10 @@ import { BackgroundObject } from "#engine/game-objects";
 import type { ArenaDefinition, ArenaRef } from "#engine/game";
 
 import { PickupObject } from "#game/interactables/pickup-object";
-import { createDoor, worldAnchor } from "#game/components/door";
+import { createBackdrop, createBox, createDoor, createStairDescent } from "#game/components";
 import { shopInteriorConfig } from "#game/levels/demo/arenas/shop/interior/config";
-import { createRoom } from "#game/components/backdrop";
 
-import type { PickupKind, PickupOptions } from "#game/interactables/pickup-object";
-
-const shopLoot: { kind: PickupKind; anchor: string }[] = [
-  { kind: "fuel", anchor: "fuelByCrate" },
-  { kind: "medkit", anchor: "medkitByShelf" },
-  { kind: "fuel", anchor: "fuelByCounter" },
-  { kind: "medkit", anchor: "medkitByWall" }
-];
+import type { PickupOptions } from "#game/interactables/pickup-object";
 
 export async function createShop(street: ArenaRef, basement: ArenaRef): Promise<ArenaDefinition> {
   const [{ shopInterior }, { basementHatch }] = await Promise.all([
@@ -23,36 +15,53 @@ export async function createShop(street: ArenaRef, basement: ArenaRef): Promise<
     import("#game/sprites/buildings/basement-hatch")
   ]);
 
-  const { origin, floorY, objects, cameraFocus } = createRoom(shopInterior, "Интерьер магазина", "Пол магазина");
-  const exit = createDoor(shopInterior, origin, {
-    destination: street, name: "Выход из магазина", label: "Выйти на улицу", floorY
+  const { backgroundColor, music, loot } = shopInteriorConfig;
+
+  const backdrop = createBackdrop(shopInterior, {
+    name: "Интерьер магазина",
+    backgroundColor
   });
 
-  const hatchAnchor = worldAnchor(shopInterior, "basementHatch", origin);
-  const hatchFloor = worldAnchor(basementHatch, "floor", origin);
-  const hatchPosition = { x: hatchAnchor.x, y: hatchAnchor.y - hatchFloor.y };
-  const hatch = createDoor(basementHatch, hatchPosition, {
-    destination: basement, name: "Лестница в подвал", label: "Спуститься в подвал", floorY
+  const { origin } = backdrop;
+
+  const box = createBox(shopInterior.anchor("room").boundsFrom(origin), {
+    floorName: "Пол магазина",
+    floorVisitors: shopInterior.visitors
   });
 
-  const loot = shopLoot.map(({ kind, anchor }): [typeof PickupObject, PickupOptions] => [
+  const exit = createDoor(shopInterior.anchor("door").boundsFrom(origin), {
+    destination: street,
+    name: "Выход из магазина",
+    label: "Выйти на улицу"
+  });
+
+  const hatchAnchor = shopInterior.anchor("basementHatch").positionFrom(origin);
+  const hatchPosition = basementHatch.anchor("floor").originFrom(hatchAnchor);
+
+  const hatch = World.of([[BackgroundObject, { show: basementHatch, ...hatchPosition }]]);
+  const stairs = createStairDescent(basementHatch.anchor("door").boundsFrom(hatchPosition), {
+    destination: basement,
+    name: "Лестница в подвал",
+    label: "Спуститься в подвал",
+    edgeY: basementHatch.anchor("edge").positionFrom(hatchPosition).y
+  });
+
+  const pickups = loot.map(({ kind, anchor }): [typeof PickupObject, PickupOptions] => [
     PickupObject,
-    { kind, key: anchor, x: worldAnchor(shopInterior, anchor, origin).x, y: floorY }
-  ]);
-
-  const details = World.of([
-    [BackgroundObject, { show: basementHatch, ...hatchPosition }]
+    { kind, key: anchor, x: shopInterior.anchor(anchor).positionFrom(origin).x, y: box.floorY }
   ]);
 
   return {
-    objects: [...objects, ...exit.objects, ...loot, ...details, ...hatch.objects],
-    music: shopInteriorConfig.music,
+    objects: [...backdrop.objects, ...box.objects, ...exit.objects, ...pickups, ...hatch, ...stairs.objects],
+    camera: backdrop.camera,
+    music,
 
     autoUnload: false,
+    keepLoadedOnArrival: [],
 
     arrivals: {
-      default: { spawn: exit.spawn, cameraFocus },
-      fromBasement: { spawn: hatch.spawn, cameraFocus }
+      default: exit.arrival,
+      fromBasement: stairs.arrival
     }
   };
 }
