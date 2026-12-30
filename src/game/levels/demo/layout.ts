@@ -1,7 +1,7 @@
 import type { WorldObjects } from "#engine/game";
 
 import { createBackground } from "#game/levels/demo/arenas/background";
-import { createStreet } from "#game/levels/demo/arenas/street";
+import { createStreet } from "#game/levels/demo/arenas/street/layout";
 import { createUpper } from "#game/levels/demo/arenas/upper";
 
 export async function createDemoLayout() {

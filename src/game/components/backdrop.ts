@@ -5,7 +5,7 @@ import type { LoadedAnimation } from "#engine/animation";
 import type { AnimationSource } from "#engine/game-objects";
 
 import { PlatformObject } from "#game/platforms/platform-object";
-import { worldAnchor } from "#game/levels/demo/arenas/shop/door";
+import { worldAnchor } from "#game/components/door";
 
 const backdrop: AnimationSource = (go) => ({
   draw({ ctx }) {

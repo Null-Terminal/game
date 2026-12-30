@@ -4,9 +4,9 @@ import { BackgroundObject } from "#engine/game-objects";
 import type { ArenaDefinition, ArenaRef } from "#engine/game";
 
 import { PickupObject } from "#game/interactables/pickup-object";
-import { createDoor, worldAnchor } from "#game/levels/demo/arenas/shop/door";
+import { createDoor, worldAnchor } from "#game/components/door";
 import { shopInteriorConfig } from "#game/levels/demo/arenas/shop/interior/config";
-import { createRoom } from "#game/levels/demo/arenas/shop/room";
+import { createRoom } from "#game/components/backdrop";
 
 import type { PickupKind, PickupOptions } from "#game/interactables/pickup-object";
 

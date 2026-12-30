@@ -1,8 +1,8 @@
 import type { ArenaDefinition, ArenaRef } from "#engine/game";
 
 import { shopBasementConfig } from "#game/levels/demo/arenas/shop/basement/config";
-import { createDoor } from "#game/levels/demo/arenas/shop/door";
-import { createRoom } from "#game/levels/demo/arenas/shop/room";
+import { createDoor } from "#game/components/door";
+import { createRoom } from "#game/components/backdrop";
 
 export async function createShopBasement(shop: ArenaRef, street: ArenaRef): Promise<ArenaDefinition> {
   const { shopBasement } = await import("#game/sprites/buildings/shop-basement");

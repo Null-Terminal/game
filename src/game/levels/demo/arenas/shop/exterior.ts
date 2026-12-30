@@ -3,7 +3,7 @@ import { CollisionMode } from "#engine/game-objects";
 
 import type { ArenaRef } from "#engine/game";
 
-import { createDoor, worldAnchor } from "#game/levels/demo/arenas/shop/door";
+import { createDoor, worldAnchor } from "#game/components/door";
 import { PlatformObject } from "#game/platforms/platform-object";
 
 export async function loadShopFacade(right: number) {
