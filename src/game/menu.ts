@@ -16,7 +16,9 @@ import type { GameSettingsPanel } from "#game/menu/settings";
 import type { ProjectSettings } from "#game/settings";
 
 export class GameMenu extends HTMLElement {
-  game: Game<ProjectSettings> | null = null;
+  get game(): Game<ProjectSettings> | null {
+    return this.#game;
+  }
 
   @cache
   get menuScreen() {
@@ -68,6 +70,7 @@ export class GameMenu extends HTMLElement {
     return this.shadowRoot!.querySelector("game-settings-panel") as GameSettingsPanel;
   }
 
+  #game: Game<ProjectSettings> | null = null;
   #loadInitialWorld: (() => Promise<void>) | null = null;
   #startingWithoutMenu = false;
 
@@ -122,7 +125,7 @@ export class GameMenu extends HTMLElement {
     this.#statusSubscription?.dispose();
     this.#input?.destroy();
 
-    this.game = game;
+    this.#game = game;
     this.#loadInitialWorld = loadInitialWorld;
     this.settingsPanel.mount(game);
     this.#input = new MenuInput(this);
