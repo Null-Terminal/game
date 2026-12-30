@@ -28,7 +28,7 @@ export interface RoadSurfaceOptions extends DefaultBackgroundObjectOptions {
   bbox: BBoxTuple;
 }
 
-export interface RoadOptions extends Pick<DefaultGameObjectOptions, "name" | "stateKey"> {
+export interface RoadOptions extends Pick<DefaultGameObjectOptions, "name" | "key"> {
   asphalt: RoadSurfaceOptions;
   sidewalk?: DefaultBackgroundObjectOptions & { bbox: BBoxTuple };
   fog?: FogObjectOptions;

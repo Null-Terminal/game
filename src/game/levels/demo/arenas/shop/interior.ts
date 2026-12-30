@@ -37,7 +37,7 @@ export async function createShop(street: ArenaRef, basement: ArenaRef): Promise<
 
   const loot = shopLoot.map(({ kind, anchor }): [typeof PickupObject, PickupOptions] => [
     PickupObject,
-    { kind, stateKey: anchor, x: worldAnchor(shopInterior, anchor, origin).x, y: floorY }
+    { kind, key: anchor, x: worldAnchor(shopInterior, anchor, origin).x, y: floorY }
   ]);
 
   const details = World.of([

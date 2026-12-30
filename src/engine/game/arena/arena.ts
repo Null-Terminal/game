@@ -83,7 +83,7 @@ export class Arena extends Destroyable {
   }
 
   createObject(go: WorldObject[0], opts?: WorldObject[1]): PoolPointer | null {
-    // У созданного вручную объекта нет позиционного ключа; для снапшота нужен stateKey
+    // У созданного вручную объекта нет позиционного ключа; для снапшота нужен key
     return this.#createObject(go, opts, null);
   }
 
@@ -105,6 +105,10 @@ export class Arena extends Destroyable {
     }
 
     this.#stateKeyByObject.delete(go);
+  }
+
+  getObjectByKey(key: string): GameObject | null {
+    return this.#stateSlots.get(`key:${key}`) ?? null;
   }
 
   transitionTo(destination: ArenaRef, actor: PhysicsObject, arrivalName?: string) {
@@ -182,10 +186,10 @@ export class Arena extends Destroyable {
       throw new Error(`${this.constructor.name}.createObject: arena is not loaded`);
     }
 
-    const key = opts?.stateKey == null ? path : `key:${opts.stateKey}`;
+    const key = opts?.key == null ? path : `key:${opts.key}`;
 
     if (key != null) {
-      if (opts?.stateKey === "" || this.#stateSlots.has(key)) {
+      if (opts?.key === "" || this.#stateSlots.has(key)) {
         throw new Error(`${this.constructor.name}.createObject: invalid or duplicate state key "${key}"`);
       }
 

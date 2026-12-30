@@ -32,7 +32,7 @@ test("the hover platform hum follows movement and fades with distance", async ({
     };
 
     try {
-      const pointer = game.world.createObject(PlatformObject, { show: hoverDisc, x: 100, y: 100 });
+      const pointer = game.world.createPersistentObject(PlatformObject, { show: hoverDisc, x: 100, y: 100 });
       const platform = game.world.objects.get(...pointer)!;
       const baseline = canvas.events.afterRender.size;
       const ctx = canvas.context;

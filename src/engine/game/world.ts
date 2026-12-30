@@ -7,7 +7,7 @@ import { RTree, type RTreeEntry, type RTreePredicate, type RTreePublicNode } fro
 import { GameObjectPool, type PoolPointer } from "#engine/game-object-pool";
 import { Arenas } from "#engine/game/arena";
 
-import type { Game } from "#engine/game";
+import type { Game, RenderCanvas } from "#engine/game";
 import type { GameObject, CreateOptionsOf } from "#engine/game-objects";
 
 import type * as t from "#engine/game/world/types";
@@ -29,7 +29,6 @@ export class World extends Destroyable {
     return entries as T;
   }
 
-  game!: Game;
   readonly options: t.WorldOptions;
 
   readonly statics = new RTree();
@@ -40,6 +39,18 @@ export class World extends Destroyable {
 
   readonly objects = new GameObjectPool(this);
 
+  get game(): Game {
+    if (this.#game == null) {
+      throw new Error(`${this.constructor.name}: not mounted`);
+    }
+
+    return this.#game;
+  }
+
+  get canvas(): RenderCanvas {
+    return this.game.canvas;
+  }
+
   get arenas(): Arenas {
     if (this.#arenas == null) {
       throw new Error(`${this.constructor.name}.arenas: world is not mounted`);
@@ -48,8 +59,9 @@ export class World extends Destroyable {
     return this.#arenas;
   }
 
+  #game?: Game;
   #arenas: Arenas | null = null;
-  #mounted = false;
+  readonly #persistentObjectsByKey = new Map<string, GameObject | null>();
 
   constructor(opts: t.WorldOptions) {
     super();
@@ -57,17 +69,16 @@ export class World extends Destroyable {
   }
 
   async mount(game: Game) {
-    if (this.#mounted) {
+    if (this.#game != null) {
       throw new Error(`${this.constructor.name}.mount: already mounted`);
     }
 
-    this.#mounted = true;
-    this.game = game;
+    this.#game = game;
 
     const declaredArenas = this.options.arenas ?? Arenas.declare({});
     this.#arenas = declaredArenas.create(this);
 
-    const subscription = game.canvas.events.beforeRender.on(({ now }) => {
+    const subscription = this.canvas.events.beforeRender.on(({ now }) => {
       this.dynamics.clear();
       this.dynamicInteracts.clear();
       game.sleep.tick(now);
@@ -78,7 +89,7 @@ export class World extends Destroyable {
     this.onDestroy(subscription);
 
     for (const [go, opts] of this.options.persistentObjects) {
-      this.createObject(go, opts);
+      this.createPersistentObject(go, opts);
     }
 
     await this.#arenas.preload();
@@ -110,6 +121,9 @@ export class World extends Destroyable {
 
     } catch (err) {
       errors.push(err);
+
+    } finally {
+      this.#persistentObjectsByKey.clear();
     }
 
     if (errors.length === 1) {
@@ -121,8 +135,39 @@ export class World extends Destroyable {
     }
   }
 
-  createObject(go: t.WorldObject[0], opts?: t.WorldObject[1]): PoolPointer {
-    return this.objects.add(go, this.game, opts);
+  createPersistentObject(go: t.WorldObject[0], opts?: t.WorldObject[1]): PoolPointer {
+    const key = opts?.key;
+
+    if (key == null) {
+      return this.objects.add(go, this.game, opts);
+    }
+
+    const objects = this.#persistentObjectsByKey;
+
+    if (key === "" || objects.has(key)) {
+      throw new Error(`${this.constructor.name}.createPersistentObject: invalid or duplicate key "${key}"`);
+    }
+
+    // Резервируем ключ до создания дочерних объектов и вызова init
+    objects.set(key, null);
+
+    try {
+      const pointer = this.objects.add(go, this.game, opts);
+      const object = this.objects.get(...pointer)!;
+
+      objects.set(key, object);
+      object.onDestroy(() => objects.delete(key));
+
+      return pointer;
+
+    } catch (err) {
+      objects.delete(key);
+      throw err;
+    }
+  }
+
+  getPersistentObjectByKey(key: string): GameObject | null {
+    return this.#persistentObjectsByKey.get(key) ?? null;
   }
 
   addToWorld(go: GameObject, world: RTree): void;

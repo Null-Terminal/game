@@ -18,8 +18,8 @@ export async function createStaticPlatformScene() {
   const game = Game.camera(new Camera()).create(canvas);
   const world = await game.loadLevel(async () => new World({ persistentObjects: [] }));
 
-  const platformPointer = world.createObject(PlatformObject, { bbox: [5, 0, 10, 1] });
-  const playerPointer = world.createObject(Probe, { x: 4, y: 0 });
+  const platformPointer = world.createPersistentObject(PlatformObject, { bbox: [5, 0, 10, 1] });
+  const playerPointer = world.createPersistentObject(Probe, { x: 4, y: 0 });
 
   const platform = world.objects.get(...platformPointer);
   const player = world.objects.get(...playerPointer);

@@ -50,8 +50,8 @@ export async function createMovingPlatformScene({
     bbox: [100, 230, 100 + platformWidth, 250], show: plank
   };
 
-  const platformPointer = world.createObject(PlatformObject, platformOptions);
-  const playerPointer = world.createObject(PersonObject, { x: 150, y: playerY });
+  const platformPointer = world.createPersistentObject(PlatformObject, platformOptions);
+  const playerPointer = world.createPersistentObject(PersonObject, { x: 150, y: playerY });
 
   const platform = world.objects.get(...platformPointer);
   const player = world.objects.get(...playerPointer);

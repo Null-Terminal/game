@@ -125,7 +125,7 @@ export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions
     };
 
     if (arena == null) {
-      world.createObject(PlankFragmentsObject, opts);
+      world.createPersistentObject(PlankFragmentsObject, opts);
 
     } else {
       arena.createObject(PlankFragmentsObject, opts);

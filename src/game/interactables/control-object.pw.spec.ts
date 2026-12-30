@@ -65,7 +65,7 @@ test("a terminal restores its active state with its arena", async ({ page }) => 
   const result = await scene.evaluate(async ({ game, player, ControlObject, destroy }) => {
     const { world } = game;
     const arena = await world.arenas.loadArena(() => ({
-      objects: [[ControlObject, { kind: "aiTerminal", stateKey: "test-terminal", x: 400, y: 100 }]]
+      objects: [[ControlObject, { kind: "aiTerminal", key: "test-terminal", x: 400, y: 100 }]]
     }));
 
     const first = world.objects.get(ControlObject.kind, 0);

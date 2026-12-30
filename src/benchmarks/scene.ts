@@ -110,7 +110,7 @@ export async function createBenchmarkScene(
   const world = await game.loadLevel(async () => new World({ persistentObjects: objects }));
   await Promise.resolve();
 
-  const pointer = world.createObject(PersonObject, { x: 0, y: 0 });
+  const pointer = world.createPersistentObject(PersonObject, { x: 0, y: 0 });
   const created = world.objects.get(...pointer);
 
   if (!(created instanceof PersonObject)) {

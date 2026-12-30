@@ -20,7 +20,7 @@ export async function createFallingPlatformScene(fallAfterSeconds = 0) {
 
   const world = await game.loadLevel(async () => new World({ persistentObjects: [] }));
 
-  const leftPointer = world.createObject(PlatformObject, { show: scaffoldPlank.intact, x: 0, y: 200 });
+  const leftPointer = world.createPersistentObject(PlatformObject, { show: scaffoldPlank.intact, x: 0, y: 200 });
   const fallingOptions = {
     show: scaffoldPlank.intact,
     showBroken: scaffoldPlank.split,
@@ -30,10 +30,10 @@ export async function createFallingPlatformScene(fallAfterSeconds = 0) {
     y: 200
   };
 
-  const middlePointer = world.createObject(FallingPlatformObject, fallingOptions);
-  const rightPointer = world.createObject(PlatformObject, { show: scaffoldPlank.intact, x: 500, y: 200 });
-  world.createObject(PlatformObject, { show: scaffoldPlank.intact, bbox: [0, 0, 750, 20] });
-  const playerPointer = world.createObject(PersonObject, { x: 250, y: 240 });
+  const middlePointer = world.createPersistentObject(FallingPlatformObject, fallingOptions);
+  const rightPointer = world.createPersistentObject(PlatformObject, { show: scaffoldPlank.intact, x: 500, y: 200 });
+  world.createPersistentObject(PlatformObject, { show: scaffoldPlank.intact, bbox: [0, 0, 750, 20] });
+  const playerPointer = world.createPersistentObject(PersonObject, { x: 250, y: 240 });
 
   const left = world.objects.get(...leftPointer);
   const middle = world.objects.get(...middlePointer);

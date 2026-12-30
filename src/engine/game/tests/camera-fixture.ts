@@ -21,7 +21,7 @@ export async function createCameraScene() {
 
   canvas.stop();
 
-  const target = world.objects.get(...world.createObject(CameraTarget, { x: 175, y: 85 }));
+  const target = world.objects.get(...world.createPersistentObject(CameraTarget, { x: 175, y: 85 }));
 
   if (!(target instanceof CameraTarget)) {
     throw new Error("Camera target was not created");

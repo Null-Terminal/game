@@ -33,7 +33,7 @@ export interface DefaultGameObjectOptions {
   name?: string;
 
   // Стабильный ID, если порядок создания объекта может меняться
-  stateKey?: string;
+  key?: string;
 
   // Начальная анимация или её имя
   show?: string | PlayableAnimation;

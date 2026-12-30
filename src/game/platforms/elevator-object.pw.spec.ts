@@ -179,7 +179,7 @@ test("a pooled elevator registers its state only once", async ({ page }) => {
     const { options } = elevator;
     elevator.destroy();
 
-    const pointer = world.createObject(ElevatorObject, options);
+    const pointer = world.createPersistentObject(ElevatorObject, options);
     const reused = world.objects.get(...pointer);
 
     if (reused == null) {

@@ -61,7 +61,7 @@ export async function compareColliderApis(movingCount: number, reverse = false):
 
     let start = performance.now();
     const baseline = boxes.map((bbox) => {
-      const pointer = baselineWorld.createObject(DynamicBaseline, { bbox });
+      const pointer = baselineWorld.createPersistentObject(DynamicBaseline, { bbox });
       const go = baselineWorld.objects.get(...pointer);
 
       if (!(go instanceof DynamicBaseline)) {
@@ -75,7 +75,7 @@ export async function compareColliderApis(movingCount: number, reverse = false):
 
     start = performance.now();
     const switching = boxes.map((bbox) => {
-      const pointer = switchingWorld.createObject(SwitchingCollider, { bbox });
+      const pointer = switchingWorld.createPersistentObject(SwitchingCollider, { bbox });
       const go = switchingWorld.objects.get(...pointer);
 
       if (!(go instanceof SwitchingCollider)) {

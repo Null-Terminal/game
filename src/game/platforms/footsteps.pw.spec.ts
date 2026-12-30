@@ -85,7 +85,7 @@ test("footstep audio is rebuilt when a pooled visitor returns", async ({ page })
     step(1 / 60, 1000 / 60);
     player.destroy();
 
-    const pointer = player.world.createObject(PersonObject, { x: 150, y: 250 });
+    const pointer = player.world.createPersistentObject(PersonObject, { x: 150, y: 250 });
     const reused = player.world.objects.get(...pointer);
     step(1 / 60, 2000 / 60);
 

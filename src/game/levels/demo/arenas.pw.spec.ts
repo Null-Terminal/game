@@ -271,11 +271,11 @@ test("the shop door swaps arenas and preserves the player's health on the way ba
   const loot = await scene.evaluate(({ arenas, game, player }) => {
     const shop = arenas.getByRef(arenas.refs["shop"]!);
     const objects = Object.values(game.world.objects.objects).flatMap(({ buffer, length }) => buffer.slice(0, length));
-    const loot = objects.filter((object) => object.arena === shop && object.options.stateKey != null);
-    const fuel = loot.find((object) => object.options.stateKey === "fuelByCrate")!;
+    const loot = objects.filter((object) => object.arena === shop && object.options.key != null);
+    const fuel = loot.find((object) => object.options.key === "fuelByCrate")!;
     player.updateStats(({ fuelMax }) => ({ fuel: fuelMax - 30 }));
     player.teleport(fuel.x, fuel.y);
-    return loot.map((object) => object.options.stateKey);
+    return loot.map((object) => object.options.key);
   });
 
   expect(loot.sort()).toEqual(["fuelByCounter", "fuelByCrate", "medkitByShelf", "medkitByWall"]);
@@ -341,8 +341,8 @@ test("the shop door swaps arenas and preserves the player's health on the way ba
     }
 
     return Object.values(game.world.objects.objects).flatMap(({ buffer, length }) =>
-      buffer.slice(0, length).filter((object) => object.arena === shop && object.options.stateKey != null)
-        .map((object) => object.options.stateKey)
+      buffer.slice(0, length).filter((object) => object.arena === shop && object.options.key != null)
+        .map((object) => object.options.key)
     ).sort();
   })).toEqual(["fuelByCounter", "medkitByShelf", "medkitByWall"]);
 });

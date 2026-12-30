@@ -403,8 +403,8 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
   } {
     const opts = { ...this.options, x: 0, y: 0, ...childOpts, acceptor: this };
 
-    if (childOpts?.stateKey == null) {
-      delete opts.stateKey;
+    if (childOpts?.key == null) {
+      delete opts.key;
     }
 
     return opts;
@@ -560,7 +560,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
   #createRef(name: string, go: WorldObject[0], opts: WorldObject[1], group: "with" | "accept") {
     const pointer = this.arena != null ?
       this.arena.createChildObject(`${group}:${name}`, go, opts) :
-      this.world.createObject(go, opts);
+      this.world.createPersistentObject(go, opts);
 
     if (pointer == null) {
       this.refs[name] = null;

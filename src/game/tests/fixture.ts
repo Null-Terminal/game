@@ -96,7 +96,7 @@ export async function createInteractionScene(): Promise<InteractionScene> {
     Class: { kind: number; new(): T },
     opts: Parameters<T["create"]>[2]
   ): T {
-    const pointer = world.createObject(Class, opts);
+    const pointer = world.createPersistentObject(Class, opts);
     const object = world.objects.get(...pointer);
 
     if (!(object instanceof Class)) {

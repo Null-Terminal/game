@@ -44,7 +44,7 @@ export async function createBackgroundScene(opts: BackgroundSceneOptions): Promi
     sprites: [{ x: 0, y: 0, width: 10, height: 10, duration: 100, spriteId: "" }]
   }));
 
-  world.createObject(BackgroundObject, { ...opts, show: animation });
+  world.createPersistentObject(BackgroundObject, { ...opts, show: animation });
 
   const ctx = element.getContext("2d")!;
 

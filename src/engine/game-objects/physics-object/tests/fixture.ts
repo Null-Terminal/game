@@ -96,7 +96,7 @@ export async function createMovementScene(bounds: readonly BBoxTuple[]) {
   const game = Game.camera(new Camera()).create(canvas);
   const world = await game.loadLevel(async () => new World({ persistentObjects: World.of([]) }));
   const obstacles = bounds.map((bbox) => {
-    const pointer = world.createObject(Obstacle, { bbox });
+    const pointer = world.createPersistentObject(Obstacle, { bbox });
     const object = world.objects.get(...pointer);
 
     if (!(object instanceof Obstacle)) {
@@ -109,7 +109,7 @@ export async function createMovementScene(bounds: readonly BBoxTuple[]) {
   return {
     obstacles,
     createControlledProbe() {
-      const pointer = world.createObject(ControlledProbe, { x: 1, y: 1 });
+      const pointer = world.createPersistentObject(ControlledProbe, { x: 1, y: 1 });
       const object = world.objects.get(...pointer);
       if (!(object instanceof ControlledProbe)) {
         throw new Error("Expected a controlled probe in the object pool");
@@ -124,7 +124,7 @@ export async function createMovementScene(bounds: readonly BBoxTuple[]) {
 
 
     createProbe(opts: Parameters<Probe["create"]>[2] = {}) {
-      const pointer = world.createObject(Probe, opts);
+      const pointer = world.createPersistentObject(Probe, opts);
       const object = world.objects.get(...pointer);
 
       if (!(object instanceof Probe)) {
@@ -135,7 +135,7 @@ export async function createMovementScene(bounds: readonly BBoxTuple[]) {
     },
 
     createFractionalProbe() {
-      const pointer = world.createObject(FractionalProbe, {});
+      const pointer = world.createPersistentObject(FractionalProbe, {});
       const object = world.objects.get(...pointer);
 
       if (!(object instanceof FractionalProbe)) {
@@ -146,7 +146,7 @@ export async function createMovementScene(bounds: readonly BBoxTuple[]) {
     },
 
     createTallProbe(opts: Parameters<TallProbe["create"]>[2] = {}) {
-      const pointer = world.createObject(TallProbe, opts);
+      const pointer = world.createPersistentObject(TallProbe, opts);
       const object = world.objects.get(...pointer);
 
       if (!(object instanceof TallProbe)) {
