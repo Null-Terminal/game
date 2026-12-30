@@ -6,6 +6,54 @@ import type * as webgl from "#engine/rendering/webgl/context";
 const moduleUrl = "/src/engine/rendering/webgl/context.ts";
 const frameUrl = "/src/engine/rendering/frame.ts";
 
+test("nested rotations and rectangular clips match Canvas2D away from edges", async ({ page }) => {
+  await page.goto("/tests/fixture.html");
+  const result = await page.evaluate(async (url) => {
+    const { WebGLCanvasContext } = await import(url) as typeof webgl;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 32;
+    const ctx = new WebGLCanvasContext(canvas);
+    const reference = new OffscreenCanvas(32, 32).getContext("2d")!;
+    const points = [[16, 16], [6, 6], [12, 16], [21, 21], [31, 31]] as const;
+    for (const target of [ctx, reference]) {
+      target.fillStyle = "#000000";
+      target.fillRect(0, 0, 32, 32);
+      target.save();
+      target.translate(16, 16);
+      target.rotate(Math.PI / 4);
+      target.beginPath();
+      target.rect(-6, -6, 12, 12);
+      target.clip();
+      target.transform(1, 0, 0, 1, 2, 0);
+      target.fillStyle = "#ff0000";
+      target.fillRect(-20, -20, 40, 40);
+      target.save();
+      target.beginPath();
+      target.rect(-2, -2, 8, 8);
+      target.clip();
+      target.fillStyle = "#00ff00";
+      target.fillRect(-20, -20, 40, 40);
+      target.restore();
+      target.restore();
+      target.fillStyle = "#0000ff";
+      target.fillRect(31, 31, 1, 1);
+    }
+
+    const gl = canvas.getContext("webgl2")!;
+    const pixels = new Uint8Array(4);
+    const actual = points.map(([x, y]) => {
+      gl.readPixels(x, 31 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return [...pixels];
+    });
+
+    const expected = points.map(([x, y]) => [...reference.getImageData(x, y, 1, 1).data]);
+    ctx.destroy();
+    return { actual, expected };
+  }, moduleUrl);
+
+  expect(result.actual).toEqual(result.expected);
+});
+
 test("drawFrame, alpha and rectangular clipping use the expected pixels", async ({ page }) => {
   await page.goto("/tests/fixture.html");
 
