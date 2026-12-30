@@ -116,6 +116,12 @@ export class Input<Action extends string> extends Destroyable {
     return true;
   }
 
+  // Источник остаётся зарегистрированным до отпускания, поэтому удержание не создаст новое нажатие
+  consumeHeld(action: Action) {
+    this.#held.delete(action);
+    this.#pendingPresses.delete(action);
+  }
+
   clearPresses() {
     this.#pendingPresses.clear();
   }
