@@ -12,8 +12,8 @@ type DrawHint = (ctx: RenderContext, owner: GameObject) => void;
 
 const markHintByActor = new WeakMap<GameObject, (owner: GameObject, draw: DrawHint) => void>();
 
-export function showHint(text: string, options: Partial<HintSettings> = {}): GameObjectVisitor {
-  const settings = { ...defaultHintSettings, ...options };
+export function showHint(text: string, opts: Partial<HintSettings> = {}): GameObjectVisitor {
+  const settings = { ...defaultHintSettings, ...opts };
   const draw: DrawHint = (ctx, owner) => drawHint(ctx, owner, text, settings);
 
   return (owner, actor) => {

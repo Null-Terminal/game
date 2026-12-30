@@ -5,6 +5,7 @@ import type {
   GameObjectVisitor,
   GameObjectVisitorFactory,
   GameObjectVisitors,
+  VisitorCondition,
   VisitorAnimation
 } from "#engine/game-objects/visitors/types";
 
@@ -46,6 +47,14 @@ export function resolveVisitors(animation: VisitorAnimation): GameObjectVisitors
   }
 
   return visitors;
+}
+
+export function when(condition: VisitorCondition, ...visitors: GameObjectVisitors): GameObjectVisitor {
+  return (owner, actor, status, impactSpeed) => {
+    if (condition(owner, actor, status, impactSpeed)) {
+      runVisitors(visitors, owner, actor, status, impactSpeed);
+    }
+  };
 }
 
 export function runVisitors(

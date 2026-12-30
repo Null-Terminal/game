@@ -12,6 +12,8 @@ export type GameObjectVisitor = (
 
 export type GameObjectVisitors = readonly GameObjectVisitor[];
 
+export type VisitorCondition = (...args: Parameters<GameObjectVisitor>) => boolean;
+
 export type VisitorAnimation = Omit<LoadedAnimation, "visitors" | "hooks">;
 
 export type GameObjectVisitorFactory = (animation: VisitorAnimation) => GameObjectVisitor | null;
