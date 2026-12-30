@@ -34,6 +34,26 @@ export function createMovementMachine(
       afterMove: afterGroundMove
     };
 
+    const idle: StateSteps = {
+      beforeMove(frame) {
+        const { ask, prevSpeed, wantsFlight } = frame;
+        const moving = prevSpeed !== 0 || ask.speed() !== 0;
+
+        if (moving || wantsFlight || ask.canJump()) {
+          return ground.beforeMove(frame);
+        }
+
+        if (ask.isLandingActive() || ask.isFlightThrustActive()) {
+          return ground.beforeMove(frame);
+        }
+
+        // После взаимодействия может понадобиться восстановить анимацию покоя
+        applyPose(MovementPose.Idle);
+      },
+
+      afterMove: afterGroundMove
+    };
+
     const air: StateSteps = {
       beforeMove: airTransitions.beforeMove,
       afterMove: afterAirMove
@@ -64,7 +84,7 @@ export function createMovementMachine(
     };
 
     const states = new Map<MovementState, StateSteps>([
-      ...groundStates.map((state) => [state, ground] as const),
+      ...groundStates.map((state) => [state, state === MovementState.Idle ? idle : ground] as const),
       ...airStates.map((state) => [state, air] as const),
       [MovementState.Climbing, climbing]
     ]);

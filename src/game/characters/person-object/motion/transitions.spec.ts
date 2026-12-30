@@ -121,6 +121,36 @@ function createMachine(stepContext?: StepContext) {
   return { machine, exec, jump, showPose, events };
 }
 
+it("keeps the idle pose without checking gaits and starts moving on the first input", () => {
+  const canSneak = vi.fn(() => false);
+  const canSprint = vi.fn(() => false);
+  let speed = 0;
+  const frame = createFrame({ speed: () => speed, canSneak, canSprint });
+  const { machine, showPose } = createMachine(frame);
+
+  machine.beforeMove(frame);
+  expect(machine.current).toBe(MovementState.Idle);
+  expect(showPose).toHaveBeenLastCalledWith(MovementPose.Idle);
+  expect(canSneak).not.toHaveBeenCalled();
+  expect(canSprint).not.toHaveBeenCalled();
+
+  speed = 300;
+  frame.direction = 1;
+  machine.beforeMove(frame);
+  expect(machine.current).toBe(MovementState.Running);
+  expect(showPose).toHaveBeenLastCalledWith(MovementPose.Running);
+});
+
+it("honors a buffered jump from idle without a new key press", () => {
+  const { machine, jump, showPose } = createMachine();
+  const pose = () => showPose.mock.lastCall?.[0] ?? MovementPose.Idle;
+  const frame = createFrame({ speed: () => 0, canJump: () => true, pose });
+
+  machine.beforeMove(frame);
+  expect(machine.current).toBe(MovementState.Jumping);
+  expect(jump).toHaveBeenCalledWith(false);
+});
+
 it("runs the first applicable transition and continues the resulting movement", () => {
   const { machine, exec, jump, showPose } = createMachine();
 
