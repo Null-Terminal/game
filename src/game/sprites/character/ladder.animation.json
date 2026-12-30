@@ -1,0 +1,114 @@
+{
+  "params": {
+    "maxHeight": 130,
+    "sounds": {
+      "default": {
+        "url": "/sounds/ladder-climb.mp3",
+        "loop": true,
+        "volume": 0.85,
+        "effects": {
+          "fadeIn": { "durationMs": 15 },
+          "fadeOut": { "durationMs": 60 }
+        }
+      }
+    }
+  },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 132,
+      "y": 0,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 264,
+      "y": 0,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 264,
+      "y": 304,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 132,
+      "y": 304,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 0,
+      "y": 304,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 396,
+      "y": 0,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 132,
+      "y": 304,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 264,
+      "y": 304,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 264,
+      "y": 0,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 132,
+      "y": 0,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    },
+    {
+      "x": 396,
+      "y": 304,
+      "width": 132,
+      "height": 304,
+      "duration": 45,
+      "spriteId": ""
+    }
+  ]
+}
