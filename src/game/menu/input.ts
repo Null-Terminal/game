@@ -61,7 +61,7 @@ export class MenuInput extends Destroyable {
     this.#selectedControl = this.#getSelectedControl();
 
     this.#ready = false;
-    this.#activationTimeoutId = setTimeout(() => {
+    this.#activationTimeoutId = window.setTimeout(() => {
       this.#activationTimeoutId = 0;
       this.#ready = !this.#menu.hidden;
     }, 0);
@@ -73,7 +73,7 @@ export class MenuInput extends Destroyable {
     cancelAnimationFrame(this.#pollFrameId);
     this.#pollFrameId = 0;
 
-    clearTimeout(this.#activationTimeoutId);
+    window.clearTimeout(this.#activationTimeoutId);
     this.#activationTimeoutId = 0;
 
     this.#ready = false;
