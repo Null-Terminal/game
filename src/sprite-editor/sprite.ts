@@ -120,9 +120,9 @@ export class Sprite extends HTMLElement {
       return anchors;
     }
 
-    // Точки перемещаются вместе с изображением внутри кадра
+    // При обрезке смещаем якоря вместе с изображением, сохраняя их размеры
     return Object.fromEntries(Object.entries(anchors).map(([name, anchor]) =>
-      [name, { x: anchor.x + dx, y: anchor.y + dy }]
+      [name, { ...anchor, x: anchor.x + dx, y: anchor.y + dy }]
     ));
   }
 

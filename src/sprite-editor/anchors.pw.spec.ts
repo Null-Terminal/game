@@ -9,7 +9,13 @@ test("re-export keeps anchors with their frame and accounts for crop offsets", a
 
   const animation = {
     sprites: [
-      { x: 2, y: 3, width: 12, height: 12, duration: 80, spriteId: "attached", anchors: { hand: { x: 5, y: 6 } } },
+      {
+        x: 2, y: 3, width: 12, height: 12, duration: 80, spriteId: "attached",
+        anchors: {
+          hand: { x: 5, y: 6 },
+          door: { x: 3, y: 1, width: 6, height: 8 }
+        }
+      },
       { x: 0, y: 0, width: 8, height: 8, duration: 80, spriteId: "plain" }
     ]
   };
@@ -55,7 +61,13 @@ test("re-export keeps anchors with their frame and accounts for crop offsets", a
 
   expect(sprites).toMatchObject([
     { spriteId: "plain" },
-    { spriteId: "attached", anchors: { hand: { x: 3, y: 6 } } }
+    {
+      spriteId: "attached",
+      anchors: {
+        hand: { x: 3, y: 6 },
+        door: { x: 1, y: 1, width: 6, height: 8 }
+      }
+    }
   ]);
   expect(sprites[0]).not.toHaveProperty("anchors");
 });
