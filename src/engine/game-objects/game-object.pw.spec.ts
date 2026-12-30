@@ -477,6 +477,44 @@ test("the same procedural factory can finish a single pass or keep looping", asy
   expect(result).toEqual({ looping: true, loopAdvances: 2, advances: 3, completed: true });
 });
 
+test("replacing a decorated animation releases scattered sprites while the owner stays alive", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(({ canvas, createProbe, createColorAnimation, decorators, destroy }) => {
+    const calls: string[] = [];
+    const clip = createColorAnimation();
+
+    try {
+      const { object } = createProbe({ bbox: [0, 0, 40, 20] });
+      const sprite = decorators.decorate(clip, (_, draw, onDestroy) => {
+        calls.push("start");
+        onDestroy(() => calls.push("stop"));
+        return draw;
+      });
+
+      const layer = decorators.scatter(() => ({ draw() {} }), sprite, {
+        spacing: 20,
+        pauseMs: { min: 0, max: 0 }
+      });
+
+      const animation = decorators.decorate(layer, (_, draw, onDestroy) => {
+        onDestroy(() => calls.push("outer"));
+        return draw;
+      });
+
+      object.animation.play(animation);
+      canvas.events.main.emit({ ctx: canvas.context, now: 1, delta: 0 });
+      object.animation.play(() => ({ draw() {} }));
+
+      return { calls: [...calls], alive: !object.destroyed };
+    } finally {
+      destroy();
+      clip.image.close();
+    }
+  });
+
+  expect(result).toEqual({ calls: ["start", "start", "outer", "stop", "stop"], alive: true });
+});
+
 test("procedural decorators compose once, restore the context and preserve finish", async ({ page }) => {
   const scene = await createScene(page);
   const result = await scene.evaluate(async ({ canvas, createProbe, destroy, decorators }) => {
