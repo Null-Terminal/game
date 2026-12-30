@@ -1,13 +1,13 @@
 import type { WorldObjects } from "#engine/game";
 
 import { createBackground } from "#game/levels/demo/arenas/background";
-import { createStreet } from "#game/levels/demo/arenas/street/layout";
+import { createStreetLayout } from "#game/levels/demo/arenas/street/layout";
 import { createUpper } from "#game/levels/demo/arenas/upper";
 
 export async function createDemoLayout() {
   const [background, street, upper] = await Promise.all([
     createBackground(),
-    createStreet(),
+    createStreetLayout(),
     createUpper()
   ]);
 
