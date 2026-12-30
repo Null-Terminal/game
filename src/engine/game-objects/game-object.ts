@@ -13,10 +13,10 @@ import { GameObjectStatus } from "#engine/game-objects/game-object/status";
 
 import { GameObjectDebug } from "#engine/game-objects/game-object/debug";
 import { GameObjectSound } from "#engine/game-objects/game-object/sound";
-import { GameObjectRender, type BitmapRenderPayload } from "#engine/game-objects/game-object/render";
+import { GameObjectRender, type BitmapRenderPayload } from "#engine/game-objects/game-object/render/servant";
 import { Movement } from "#engine/game-objects/game-object/movement";
 import { runVisitors } from "#engine/game-objects/visitors";
-import { attachAnimationHooks } from "#engine/animation/hooks";
+import { attachAnimationHooks } from "#engine/animation/hooks/registry";
 
 import { registerPositionState } from "#engine/game-objects/game-object/state/position";
 
@@ -30,7 +30,7 @@ import type * as go from "#engine/game-objects/game-object/types";
 export type * from "#engine/game-objects/game-object/types";
 
 export { GameObjectDebug } from "#engine/game-objects/game-object/debug";
-export { GameObjectRender } from "#engine/game-objects/game-object/render";
+export { GameObjectRender } from "#engine/game-objects/game-object/render/servant";
 export { GameObjectSound } from "#engine/game-objects/game-object/sound";
 
 export type { DebugBounds, DebugPart } from "#engine/game-objects/game-object/debug";

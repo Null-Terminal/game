@@ -5,7 +5,7 @@ import type { AnimationHooks } from "#lib/animation-definition/types";
 import { getAudioContext, loadSoundBuffer, loadSound, createLoadedSound, type LoadedSound } from "#engine/audio";
 
 import { LoadedAnimation } from "#engine/animation";
-import { registerAnimationHook } from "#engine/animation/hooks";
+import { registerAnimationHook } from "#engine/animation/hooks/registry";
 
 import { Camera, Game, RenderCanvas, World } from "#engine/game";
 import { GameObject } from "#engine/game-objects";

@@ -10,12 +10,12 @@ import type { CollisionMode } from "#engine/game-objects/collision-mode";
 
 import type { GameObjectDebugOptions } from "#engine/game-objects/game-object/debug";
 import type { MovementOptions } from "#engine/game-objects/game-object/movement";
-import type { ObjectRenderPayload } from "#engine/game-objects/game-object/render";
+import type { ObjectRenderPayload } from "#engine/game-objects/game-object/render/servant";
 import type { GameObjectVisitors } from "#engine/game-objects/visitors/types";
 
 export type { GameObjectDebugOptions } from "#engine/game-objects/game-object/debug";
 export type * from "#engine/game-objects/game-object/movement";
-export type * from "#engine/game-objects/game-object/render";
+export type * from "#engine/game-objects/game-object/render/servant";
 
 export interface GameObjectQuestions {
   collisionMode(actor: GameObject): CollisionMode;

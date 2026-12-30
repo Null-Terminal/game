@@ -3,7 +3,7 @@ import { ServantObject } from "#engine/game-objects/servant-object";
 
 import type { GameObject } from "#engine/game-objects/game-object";
 import type { DebugBounds, DebugPart } from "#engine/game-objects/game-object/debug/types";
-import type { ObjectRenderPayload } from "#engine/game-objects/game-object/render";
+import type { ObjectRenderPayload } from "#engine/game-objects/game-object/render/servant";
 import type { RenderContext } from "#engine/rendering";
 
 export type * from "#engine/game-objects/game-object/debug/types";

@@ -3,7 +3,7 @@ import { cache } from "#utils/decorators/cache";
 import type { AnimationDefinition } from "#lib/animation-definition";
 
 import { resolveVisitors } from "#engine/game-objects/visitors";
-import { resolveAnimationHooks } from "#engine/animation/hooks";
+import { resolveAnimationHooks } from "#engine/animation/hooks/registry";
 
 import { PatternFrame, SpriteFrame } from "#engine/animation/frame";
 

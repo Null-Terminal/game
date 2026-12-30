@@ -1,4 +1,4 @@
-import { AnimationPlayback } from "#engine/animation/animation-playback";
+import { AnimationPlayback } from "#engine/animation/animation-sequence";
 
 import type { LoadedAnimation } from "#engine/animation/loaded-animation";
 import type { FrameEffects, SpriteAnchorX, SpriteAnchorY } from "#engine/animation/types";
