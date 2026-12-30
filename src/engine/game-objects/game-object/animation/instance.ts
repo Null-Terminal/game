@@ -112,6 +112,7 @@ export class AnimationInstance extends ServantObject {
       this.#draw = this.decorator(go, driver.draw.bind(driver), (cleanup) => {
         if (this.destroyed) {
           cleanup();
+
         } else {
           this.onDestroy(cleanup);
         }
