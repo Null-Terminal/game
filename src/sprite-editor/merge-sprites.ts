@@ -94,5 +94,5 @@ export function mergeSprites(sprites: Sprite[], params?: RawAnimationParameters)
     currentY += row.height;
   }
 
-  return { canvas: resultCanvas, animation: new AnimationDefinition({ sprites: spriteDescriptors, params }) };
+  return { canvas: resultCanvas, animation: AnimationDefinition.fromRaw({ sprites: spriteDescriptors, params }) };
 }

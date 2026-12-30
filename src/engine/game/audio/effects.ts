@@ -10,7 +10,7 @@ export class GameEffects {
     this.#output = output;
   }
 
-  createPlayback(sound: LoadedSound, options: SoundPlaybackOptions): SoundPlayback {
-    return new SoundPlayback(sound, this.#output, options);
+  createPlayback(sound: LoadedSound, opts: SoundPlaybackOptions): SoundPlayback {
+    return new SoundPlayback(sound, this.#output, opts);
   }
 }

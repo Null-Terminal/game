@@ -69,12 +69,12 @@ export class ControlObject<T extends ControlOptions = ControlOptions> extends In
     let interaction: LoadedAnimation | undefined;
 
     if (this.#active && showDeactivate != null) {
-      this.play(showDeactivate);
+      this.animation.play(showDeactivate);
       this.#active = false;
       interaction = showDeactivate;
 
     } else if (showActivate != null) {
-      this.play(showActivate);
+      this.animation.play(showActivate);
       this.#active = showDeactivate != null;
       interaction = showActivate;
     }
@@ -93,7 +93,7 @@ export class ControlObject<T extends ControlOptions = ControlOptions> extends In
     this.#active = active;
 
     if (active && this.options.showActivate != null) {
-      this.play(this.options.showActivate);
+      this.animation.play(this.options.showActivate);
     }
   };
 }

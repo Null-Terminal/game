@@ -30,8 +30,10 @@ export class GameObjectSound extends ServantObject {
   }
 
   readonly #playing = new Map<LoadedSound, SoundPlayback | null>();
+  readonly #playbackIds = new Map<LoadedSound, number>();
   readonly #releasing = new Set<SoundPlayback>();
 
+  #playbackId = 0;
   #volume = 1;
   #cleanup: (() => void) | null = null;
   #volumeUpdates: Subscription | null = null;
@@ -41,7 +43,7 @@ export class GameObjectSound extends ServantObject {
   }
 
   @ifAlive
-  play(sound: LoadedSound) {
+  play(sound: LoadedSound): number {
     if (!isInRange(sound.volume, 0, 1)) {
       throw new RangeError(`${this.constructor.name}.play: volume must be between 0 and 1`);
     }
@@ -49,8 +51,13 @@ export class GameObjectSound extends ServantObject {
     this.#ensureSubscribed();
     this.stop(sound);
 
+    const id = ++this.#playbackId;
+
+    this.#playbackIds.set(sound, id);
     this.#playing.set(sound, null);
     this.#syncPlayback();
+
+    return id;
   }
 
   @ifAlive
@@ -60,9 +67,13 @@ export class GameObjectSound extends ServantObject {
     }
   }
 
-  stop(sound: LoadedSound) {
+  stop(sound: LoadedSound, id?: number) {
+    if (id !== undefined && this.#playbackIds.get(sound) !== id) {
+      return;
+    }
+
     const playing = this.#playing.get(sound);
-    this.#playing.delete(sound);
+    this.#forget(sound);
 
     if (playing != null) {
       this.#releasing.add(playing);
@@ -75,6 +86,11 @@ export class GameObjectSound extends ServantObject {
   reset() {
     this.#cleanup?.();
     this.#volume = 1;
+  }
+
+  #forget(sound: LoadedSound) {
+    this.#playing.delete(sound);
+    this.#playbackIds.delete(sound);
   }
 
   #ensureSubscribed() {
@@ -98,6 +114,8 @@ export class GameObjectSound extends ServantObject {
       }
 
       this.#playing.clear();
+      this.#playbackIds.clear();
+
       this.#stopReleasing();
       this.#stopVolumeUpdatesIfIdle();
     };
@@ -121,7 +139,7 @@ export class GameObjectSound extends ServantObject {
         }
 
         if (!sound.loop) {
-          this.#playing.delete(sound);
+          this.#forget(sound);
         }
 
       } else if (playing == null) {
@@ -144,7 +162,7 @@ export class GameObjectSound extends ServantObject {
       this.#releasing.delete(playing);
 
       if (this.#playing.get(sound) === playing) {
-        this.#playing.delete(sound);
+        this.#forget(sound);
         this.#stopVolumeUpdatesIfIdle();
       }
     });

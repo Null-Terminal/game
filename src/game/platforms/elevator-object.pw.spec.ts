@@ -296,7 +296,7 @@ async function getSnapshot(scene: JSHandle<fixture.ElevatorScene>) {
         x: elevator.x,
         y: elevator.y,
         targetStop: elevator.targetStop,
-        showingFloor: elevator.nowPlaying === elevator.options.show,
+        showingFloor: elevator.animation.nowPlaying === elevator.options.show,
         floorTop: elevator.y + elevator.height,
         roofTop: elevator.render.ceilingBounds?.[3] ?? null
       },
@@ -304,7 +304,7 @@ async function getSnapshot(scene: JSHandle<fixture.ElevatorScene>) {
       panel: {
         x: panel.x,
         y: panel.y,
-        active: panel.nowPlaying === panel.options.showActive
+        active: panel.animation.nowPlaying === panel.options.showActive
       },
 
       player: { x: player.x, y: player.y }

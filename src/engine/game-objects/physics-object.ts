@@ -87,6 +87,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
 
   override teleport(x: number, y: number) {
     super.teleport(x, y);
+
     this.#riding = null;
     this.#lastMoveHadSupport = false;
     this.updateStats(() => ({ vx: 0, vy: 0, onGround: false }));
@@ -141,7 +142,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       }
 
       this.#move(stats.vx * payload.delta, stats.vy * payload.delta, payload.delta, finishStep);
-    });
+    }, { pauseOnSuspend: true });
   }
 
   protected hasCollision(x = this.x, y = this.y, width = this.width, height = this.height, accept?: CollisionPredicate): boolean {
@@ -236,7 +237,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     // При движении вверх отрываемся от платформы, чтобы она не притягивала объект обратно
     if (dy > 0) {
       this.#riding = null;
-      this.render.setVisualOffsetY(0);
+      this.render.visualOffsetY = 0;
       return undefined;
     }
 
@@ -255,7 +256,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       restPermission = lastRiding.ask.restOn?.(this, bounds) ?? null;
 
       if (restPermission === true) {
-        this.render.setVisualOffsetY(0);
+        this.render.visualOffsetY = 0;
         lastRiding.visit(this, CollisionStatus.BottomCollision);
 
         if (lastRiding.destroyed) {
@@ -362,7 +363,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
       // Из‑за потери точности при работе с дробными числами иногда возникает
       // эффект "парения в воздухе" при движении на быстрой платформе.
       // Это значение используется для визуальной фиксации спрайта, но не вызывает коллизий.
-      this.render.setVisualOffsetY(shiftY);
+      this.render.visualOffsetY = -shiftY;
 
       const impactSpeed = !this.stats.onGround && this.stats.vy < 0 ?
         this.#impactSpeed(riding, deltaSeconds) :
@@ -379,7 +380,7 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     }
 
     this.#riding = null;
-    this.render.setVisualOffsetY(0);
+    this.render.visualOffsetY = 0;
 
     return undefined;
   }

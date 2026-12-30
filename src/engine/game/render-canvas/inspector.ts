@@ -1,6 +1,6 @@
 import { LoadedAnimation } from "#engine/animation";
 
-import type { PlayableAnimation } from "#engine/game-objects";
+import type { Animation } from "#engine/animation";
 import type { RenderCanvas } from "#engine/game/render-canvas";
 import type { GameObject } from "#engine/game-objects/game-object";
 
@@ -11,7 +11,7 @@ export interface InspectionEntry {
   right: number;
   bottom: number;
   frame: number | null;
-  animation: PlayableAnimation | null;
+  animation: Animation | null;
   part: string | null;
 }
 

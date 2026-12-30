@@ -1,13 +1,14 @@
 import { cache } from "#utils/decorators/cache";
 
-import { AnimationPlayback, type LoadedAnimation } from "#engine/animation";
+import { AnimationSequence } from "#engine/animation";
 
-import { ifAlive } from "#engine/game-objects/decorators";
+import { BackgroundFlowAnimation } from "#engine/game-objects/background-flow-object/animation";
 import { BackgroundObject } from "#engine/game-objects/background-object";
 import { FlowLayout } from "#engine/game-objects/background-flow-object/layout";
 import { BackgroundFlowObjectDebug } from "#engine/game-objects/background-flow-object/debug";
 import { BackgroundFlowObjectRender } from "#engine/game-objects/background-flow-object/render";
 
+import type { AnimationDriver } from "#engine/animation";
 import type * as go from "#engine/game-objects/game-object";
 import type { BackgroundFlowRenderState, DefaultBackgroundFlowObjectOptions } from "#engine/game-objects/background-flow-object/types";
 
@@ -20,11 +21,16 @@ export class BackgroundFlowObject extends BackgroundObject<go.GameObjectOptions<
         throw new TypeError("Flow animation requires a BackgroundFlowObject");
       }
 
-      return object.#createCompositionPlayback();
+      return object.#createCompositionDriver();
     }
   };
 
   override readonly animations = BackgroundFlowObject.animations;
+
+  @cache
+  override get animation(): BackgroundFlowAnimation<this> {
+    return this.registerAnimation(new BackgroundFlowAnimation(this));
+  }
 
   @cache
   override get render(): BackgroundFlowObjectRender {
@@ -36,14 +42,13 @@ export class BackgroundFlowObject extends BackgroundObject<go.GameObjectOptions<
     return new BackgroundFlowObjectDebug(this);
   }
 
-  #playingSprites: readonly LoadedAnimation[] | null = null;
   #seed = 0;
 
   override init() {
     this.#seed = this.options.seed ?? Math.floor(Math.random() * 0x100000000);
 
     if (this.options.show == null) {
-      this.play(this.options.sprites);
+      this.animation.play(this.options.sprites);
     }
   }
 
@@ -52,55 +57,23 @@ export class BackgroundFlowObject extends BackgroundObject<go.GameObjectOptions<
       return;
     }
 
-    this.#playingSprites = null;
     this.#seed = 0;
 
     super.destroy();
-  }
-
-  @ifAlive
-  override play(input: go.PlayableAnimation | readonly LoadedAnimation[]) {
-    if (this.#isComposition(input)) {
-      this.#playingSprites = input;
-      super.play(this.animations.flow);
-      return;
-    }
-
-    this.#playingSprites = input === this.animations.flow ? this.options.sprites : null;
-    super.play(input);
-  }
-
-  @ifAlive
-  override ensurePlaying(input: go.PlayableAnimation | readonly LoadedAnimation[]) {
-    if (this.#isComposition(input)) {
-      if (this.#playingSprites !== input) {
-        this.play(input);
-      }
-
-      return;
-    }
-
-    if (this.nowPlaying !== input) {
-      this.play(input);
-    }
   }
 
   protected override shouldAutoStretchInfiniteBounds(): boolean {
     return false;
   }
 
-  #isComposition(input: go.PlayableAnimation | readonly LoadedAnimation[]): input is readonly LoadedAnimation[] {
-    return Array.isArray(input);
-  }
-
-  #createCompositionPlayback(): go.AnimationInstance {
-    const sprites = this.#playingSprites ?? this.options.sprites;
+  #createCompositionDriver(): AnimationDriver {
+    const sprites = this.animation.sprites ?? this.options.sprites;
 
     if (sprites.length === 0) {
       throw new Error("Background flow must contain at least one sprite");
     }
 
-    const playbacks: AnimationPlayback[] = [];
+    const sequences: AnimationSequence[] = [];
 
     const sizes: number[] = [];
     const direction = this.options.direction ?? "horizontal";
@@ -109,7 +82,7 @@ export class BackgroundFlowObject extends BackgroundObject<go.GameObjectOptions<
     let maxHeight = 0;
 
     for (const sprite of sprites) {
-      const playback = new AnimationPlayback(sprite);
+      const sequence = new AnimationSequence(sprite);
 
       const width = sprite.maxWidth * this.effects.scale;
       const height = sprite.maxHeight * this.effects.scale;
@@ -118,7 +91,8 @@ export class BackgroundFlowObject extends BackgroundObject<go.GameObjectOptions<
         throw new RangeError("Background flow sprite dimensions must be positive finite numbers");
       }
 
-      playbacks.push(playback);
+      sequences.push(sequence);
+
       const size = direction === "horizontal" ? width : height;
       sizes.push(size);
 
@@ -134,7 +108,7 @@ export class BackgroundFlowObject extends BackgroundObject<go.GameObjectOptions<
 
     const state: BackgroundFlowRenderState = {
       layout,
-      playbacks,
+      sequences,
       direction,
       maxSize: direction === "horizontal" ? maxWidth : maxHeight
     };
@@ -148,13 +122,13 @@ export class BackgroundFlowObject extends BackgroundObject<go.GameObjectOptions<
       draw: (frame) => this.render.drawComposition(frame, state),
 
       advance: (elapsed) => {
-        for (const playback of state.playbacks) {
-          playback.advance(elapsed);
+        for (const sequence of state.sequences) {
+          sequence.advance(elapsed);
         }
       },
 
       destroy: () => {
-        state.playbacks.length = 0;
+        state.sequences.length = 0;
       }
     };
   }

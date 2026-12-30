@@ -1,6 +1,6 @@
 import type { LoadedAnimation } from "#engine/animation/loaded-animation";
 
-export class AnimationPlayback {
+export class AnimationSequence {
   readonly animation: LoadedAnimation;
 
   get frameIndex(): number {
@@ -13,6 +13,11 @@ export class AnimationPlayback {
 
   get shouldEmitEvent(): boolean {
     return this.#rendered === 0 || this.sprite.spriteId !== "";
+  }
+
+  get passLength(): number {
+    const { length, params } = this.animation.animation;
+    return params.order === "ping-pong" ? length + (length - 1 - params.loopFrom) : length;
   }
 
   #frameIndex: number;
@@ -30,18 +35,22 @@ export class AnimationPlayback {
     }
 
     this.animation = animation;
+
     this.#frameIndex = sprites.params.order === "random" ? sprites.randomIndex() : 0;
     this.#duration = this.#pickDuration();
   }
 
+  isFrameElapsed(elapsed: number): boolean {
+    return elapsed - this.#lastFrameElapsed >= this.#duration / this.animation.animation.params.speed;
+  }
+
   advance(elapsed: number): boolean {
-    const sprites = this.animation.animation;
-
-    const { params } = sprites;
-
-    const advanced = elapsed - this.#lastFrameElapsed >= this.#duration / params.speed;
+    const advanced = this.isFrameElapsed(elapsed);
 
     if (advanced) {
+      const sprites = this.animation.animation;
+      const { params } = sprites;
+
       if (params.order === "random") {
         this.#frameIndex = sprites.randomIndex();
 

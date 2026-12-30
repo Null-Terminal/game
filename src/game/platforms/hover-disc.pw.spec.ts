@@ -79,7 +79,7 @@ test("the hover platform hum follows movement and fades with distance", async ({
       canvas.events.afterRender.emit();
       const restarted = gains.length;
 
-      platform.play(() => ({ draw() {} }));
+      platform.animation.play(() => ({ draw() {} }));
       platform.move(10, 0);
       canvas.events.afterRender.emit();
       const detachedOnPlay = canvas.events.afterRender.size === baseline - 1 && gains.length === restarted;

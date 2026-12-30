@@ -50,7 +50,7 @@ export class PlankFragmentsObject extends GameObject<PlankFragmentsOptions> {
 
     const fadeTime = Math.min(fadeDuration, duration);
 
-    this.play(() => ({
+    this.animation.play(() => ({
       sounds: sprite.sounds,
 
       draw({ ctx, x, y, toCanvasTop, elapsed }) {

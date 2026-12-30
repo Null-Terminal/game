@@ -212,6 +212,60 @@ test("teleport resets velocity and reports support at the destination as new", a
   expect(result).toEqual({ x: 10, y: 1, prevX: 10, prevY: 1, vx: 0, vy: 0, onGround: false, gainedSupport: [true, true] });
 });
 
+test("suspension pauses physics independently of sleep and leaves animation running", async ({ page }) => {
+  const scene = await createScene(page, [[0, 0, 50, 1]]);
+  const result = await scene.evaluate(({ createControlledProbe, step, destroy }) => {
+    try {
+      const probe = createControlledProbe();
+      const { status, motion } = probe;
+      const changes: boolean[] = [];
+      const draws: number[] = [];
+      status.events.suspendChange.on((value) => changes.push(value));
+      probe.animation.play(() => ({ draw: ({ now }) => draws.push(now) }));
+      const steps: number[] = [];
+      const tick = (now: number) => {
+        step(1 / 60, now);
+        steps.push(probe.steps.length);
+      };
+
+      tick(16);
+      status.suspend();
+      status.suspend();
+      probe.jumpRequested = true;
+      tick(32);
+      status.sleep();
+      tick(48);
+      status.wake();
+      tick(64);
+      const held = { x: probe.x, y: probe.y, jump: probe.jumpRequested };
+
+      status.sleep();
+      status.resume();
+      status.resume();
+      tick(80);
+      status.wake();
+      tick(96);
+      const jumped = probe.y > 1 && !probe.jumpRequested;
+
+      status.suspend();
+      motion.toKinematic();
+      status.resume();
+      return { steps, draws, changes, held, jumped, kinematic: motion.kinematic };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    steps: [1, 1, 1, 1, 1, 2],
+    draws: [16, 32, 64, 96],
+    changes: [true, false, true, false],
+    held: { x: 1, y: 1, jump: true },
+    jumped: true,
+    kinematic: true
+  });
+});
+
 const fixtureUrl = "/src/engine/game-objects/physics-object/tests/fixture.ts";
 
 async function createScene(page: Page, bounds: BBoxTuple[]): Promise<JSHandle<fixture.MovementScene>> {

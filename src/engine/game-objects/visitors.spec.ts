@@ -5,7 +5,7 @@ import { EventEmitter, handler } from "#lib/event-emitter";
 
 import { LoadedAnimation } from "#engine/animation";
 import { ColliderObject, CollisionStatus } from "#engine/game-objects";
-import { registerVisitor, runVisitors, showHint } from "#engine/game-objects/visitors";
+import { registerVisitor, runVisitors, showHint, when } from "#engine/game-objects/visitors";
 
 import type { Game, RenderCanvas, RenderPayload } from "#engine/game";
 
@@ -13,8 +13,25 @@ beforeAll(async () => {
   await import("#engine/prelude");
 });
 
+it("checks a visitor group once and forwards the contact to each visitor", () => {
+  const owner = new ColliderObject();
+  const actor = new ColliderObject();
+  const condition = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+  const hint = vi.fn();
+  const use = vi.fn();
+  const visit = when(condition, hint, use);
+  visit(owner, actor, CollisionStatus.NoCollision, undefined);
+  expect(hint).not.toHaveBeenCalled();
+  expect(use).not.toHaveBeenCalled();
+
+  visit(owner, actor, CollisionStatus.BottomCollision, 240);
+  expect(condition).toHaveBeenCalledTimes(2);
+  expect(hint).toHaveBeenCalledExactlyOnceWith(owner, actor, CollisionStatus.BottomCollision, 240);
+  expect(use).toHaveBeenCalledExactlyOnceWith(owner, actor, CollisionStatus.BottomCollision, 240);
+});
+
 it("uses registered visitor factories for matching animations loaded afterward", () => {
-  const definition = new AnimationDefinition({
+  const definition = AnimationDefinition.fromRaw({
     params: { visitors: { testContact: { enabled: true } } },
     sprites: []
   });
@@ -167,7 +184,7 @@ function createContactScene() {
   const visitor = new ColliderObject();
   const { events } = new EventEmitter({ afterRender: handler<void>() });
   vi.spyOn(visitor, "canvas", "get").mockReturnValue({ events } as unknown as RenderCanvas);
-  const play = vi.spyOn(visitor.sound, "play").mockImplementation(() => {});
+  const play = vi.spyOn(visitor.sound, "play").mockReturnValue(1);
   vi.spyOn(visitor.sound, "stop").mockImplementation(() => {});
 
   return {

@@ -240,7 +240,7 @@ test("Shift and jump from a standstill produce a steerable short thrust pulse", 
         turnsHeard++;
       }
 
-      playSound(sound);
+      return playSound(sound);
     };
 
     const delta = 1 / 60;
@@ -251,7 +251,7 @@ test("Shift and jump from a standstill produce a steerable short thrust pulse", 
       return {
         vx: player.stats.vx, vy: player.stats.vy, fuel: player.stats.fuel, facingLeft: !!player.effects.flipX,
         thrust: player.isJetpackThrustActive, flame: player.isJetpackFlameVisible,
-        flying: player.stats.usingJetpack, animation: player.nowPlaying?.name
+        flying: player.stats.usingJetpack, animation: player.animation.nowPlaying?.name
       };
     };
 
@@ -307,14 +307,14 @@ test("turning during a normal jump flashes and plays the turn sound without thru
         turnsHeard++;
       }
 
-      playSound(sound);
+      return playSound(sound);
     };
 
     let frame = 0;
     const tick = () => {
       step(1 / 60, ++frame * 1000 / 60);
       return {
-        speed: player.stats.vx, fuel: player.stats.fuel, animation: player.nowPlaying?.name,
+        speed: player.stats.vx, fuel: player.stats.fuel, animation: player.animation.nowPlaying?.name,
         flame: player.isJetpackFlameVisible, thrust: player.isJetpackThrustActive
       };
     };
@@ -385,7 +385,7 @@ test("the thrust loop continues from a boosted jump into flight and stops on rel
       return {
         events: [...events],
         flying: player.stats.usingJetpack,
-        animation: player.nowPlaying?.name
+        animation: player.animation.nowPlaying?.name
       };
     };
 
@@ -432,7 +432,7 @@ test("Shift pressed one frame after a running jump still triggers the boost", as
     const tick = () => {
       now += delta * 1000;
       step(delta, now);
-      return { vx: player.stats.vx, fuel: player.stats.fuel, animation: player.nowPlaying?.name };
+      return { vx: player.stats.vx, fuel: player.stats.fuel, animation: player.animation.nowPlaying?.name };
     };
 
     try {
@@ -517,7 +517,7 @@ test("jumping out of a sprint carries its speed and reaches a higher apex", asyn
       }
 
       tick();
-      const regularLanding = { animation: player.nowPlaying?.name, speed: player.stats.vx };
+      const regularLanding = { animation: player.animation.nowPlaying?.name, speed: player.stats.vx };
       for (let frame = 0; frame < 24; frame++) {
         tick();
       }
@@ -533,11 +533,11 @@ test("jumping out of a sprint carries its speed and reaches a higher apex", asyn
       let tumbled = false;
       for (let frame = 0; frame < 60 && !player.stats.onGround; frame++) {
         tick();
-        tumbled ||= player.nowPlaying === player.animations.fall;
+        tumbled ||= player.animation.nowPlaying === player.animations.fall;
       }
 
       tick();
-      const { name: landing } = player.nowPlaying ?? {};
+      const { name: landing } = player.animation.nowPlaying ?? {};
       const brakingSpeed = player.stats.vx;
       for (let frame = 0; frame < 32; frame++) {
         tick();
@@ -590,7 +590,7 @@ test("running off a platform at sprint speed keeps horizontal momentum without t
       for (let frame = 0; frame < 6; frame++) {
         tick();
         if (player.stats.vy < 0) {
-          descentAnimations.push(player.nowPlaying?.name);
+          descentAnimations.push(player.animation.nowPlaying?.name);
         }
       }
 
@@ -641,7 +641,7 @@ test("sprint started at the platform edge carries the player forward before drop
       player.input.press("test:right", "right");
       player.input.press("test:sprint", "sprint");
       tick();
-      const starting = player.nowPlaying?.name;
+      const starting = player.animation.nowPlaying?.name;
       for (let frame = 0; frame < 5; frame++) {
         tick();
       }
@@ -665,16 +665,15 @@ test("ground sprint warms up, cancels on release, and stops when the tank runs d
 
   const result = await page.evaluate(async () => {
     const fixtureUrl = "/src/game/platforms/tests/moving-platform.ts";
-    const { createMovingPlatformScene } = await import(fixtureUrl) as typeof platformFixture;
+    const { createMovingPlatformScene, sampleTransition } = await import(fixtureUrl) as typeof platformFixture;
     const { player, step, destroy } = await createMovingPlatformScene({ platformSpeed: 0, playerY: 250, jetpack: false });
     const delta = 1 / 60;
-    const warmupSteps = 11;
     let now = 0;
     const sample = (onGround = true) => {
       player.stats.onGround = onGround;
       now += delta * 1000;
       step(delta, now);
-      return { speed: player.stats.vx, fuel: player.stats.fuel, animation: player.nowPlaying?.name };
+      return { speed: player.stats.vx, fuel: player.stats.fuel, animation: player.animation.nowPlaying?.name };
     };
 
     const key = (type: "keydown" | "keyup", code: string) => {
@@ -693,8 +692,7 @@ test("ground sprint warms up, cancels on release, and stops when the tank runs d
       key("keyup", "ShiftLeft");
       const cancelled = sample();
       key("keydown", "ShiftLeft");
-      const warmup = Array.from({ length: warmupSteps }, () => sample()).at(-1);
-      const sprinting = sample();
+      const [warmup, sprinting] = sampleTransition(sample);
       const sprintWidth = player.width;
       const airborne = sample(false);
       const runWidth = player.width;
@@ -702,8 +700,7 @@ test("ground sprint warms up, cancels on release, and stops when the tank runs d
       const released = sample();
       key("keydown", "ShiftLeft");
       player.updateStats(() => ({ fuel: 0.1 }));
-      const lowFuelWarmup = Array.from({ length: warmupSteps }, () => sample()).at(-1);
-      const lastBoost = sample();
+      const [lowFuelWarmup, lastBoost] = sampleTransition(sample);
       const empty = sample();
       return {
         idle, preparing, cancelled, warmup, sprinting, airborne, released, lowFuelWarmup, lastBoost, empty,
@@ -748,7 +745,7 @@ test("ground movement brakes with the right animation and keeps the sprint pose 
         brakingSoundsPlayed++;
       }
 
-      playSound(sound);
+      return playSound(sound);
     };
 
     const delta = 1 / 60;
@@ -756,7 +753,7 @@ test("ground movement brakes with the right animation and keeps the sprint pose 
     const tick = () => {
       now += delta * 1000;
       step(delta, now);
-      return { animation: player.nowPlaying?.name, speed: player.stats.vx, facingLeft: !!player.effects.flipX };
+      return { animation: player.animation.nowPlaying?.name, speed: player.stats.vx, facingLeft: !!player.effects.flipX };
     };
 
     try {
@@ -805,7 +802,7 @@ test("sprinting from a standstill starts moving during the shared warmup", async
 
   const result = await page.evaluate(async () => {
     const fixtureUrl = "/src/game/platforms/tests/moving-platform.ts";
-    const { createMovingPlatformScene } = await import(fixtureUrl) as typeof platformFixture;
+    const { createMovingPlatformScene, sampleTransition } = await import(fixtureUrl) as typeof platformFixture;
     const { player, step, destroy } = await createMovingPlatformScene({ platformSpeed: 0, playerY: 250, jetpack: false });
     const delta = 1 / 60;
     let now = 0;
@@ -814,14 +811,13 @@ test("sprinting from a standstill starts moving during the shared warmup", async
       player.stats.onGround = true;
       now += delta * 1000;
       step(delta, now);
-      return { animation: player.nowPlaying?.name, speed: player.stats.vx, fuel: player.stats.fuel };
+      return { animation: player.animation.nowPlaying?.name, speed: player.stats.vx, fuel: player.stats.fuel };
     };
 
     try {
       player.input.press("test:sprint", "sprint");
       player.input.press("test:right", "right");
-      const warmup = Array.from({ length: 11 }, sample).at(-1);
-      const launched = sample();
+      const [warmup, launched] = sampleTransition(sample);
       return { warmup, launched };
     } finally {
       destroy();
@@ -847,7 +843,7 @@ test("the player brakes into sneak from a run and stops immediately when leaving
     let frame = 0;
     const tick = () => {
       step(1 / 60, ++frame * 1000 / 60);
-      return { animation: player.nowPlaying?.name, speed: player.stats.vx };
+      return { animation: player.animation.nowPlaying?.name, speed: player.stats.vx };
     };
 
     try {
@@ -908,7 +904,7 @@ test("the player sneaks and plays different animations for soft and hard landing
     const sample = () => {
       now += delta * 1000;
       step(delta, now);
-      return player.nowPlaying?.name;
+      return player.animation.nowPlaying?.name;
     };
 
     try {
@@ -981,7 +977,7 @@ test("the jetpack prepares on the ground and engages immediately in midair", asy
 
   const result = await page.evaluate(async () => {
     const fixtureUrl = "/src/game/platforms/tests/moving-platform.ts";
-    const { createMovingPlatformScene } = await import(fixtureUrl) as typeof platformFixture;
+    const { createMovingPlatformScene, sampleTransition } = await import(fixtureUrl) as typeof platformFixture;
     const { player, step, destroy } = await createMovingPlatformScene({ platformSpeed: 0, playerY: 250, jetpack: false });
     const delta = 1 / 60;
     let now = 0;
@@ -990,7 +986,7 @@ test("the jetpack prepares on the ground and engages immediately in midair", asy
       player.stats.onGround = onGround;
       now += delta * 1000;
       step(delta, now);
-      return { animation: player.nowPlaying?.name, usingJetpack: player.stats.usingJetpack, fuel: player.stats.fuel };
+      return { animation: player.animation.nowPlaying?.name, usingJetpack: player.stats.usingJetpack, fuel: player.stats.fuel };
     };
 
     try {
@@ -999,8 +995,7 @@ test("the jetpack prepares on the ground and engages immediately in midair", asy
       player.input.release("test:takeoff");
       const cancelled = sample(true);
       player.input.press("test:takeoff", "jetpack");
-      const warmup = Array.from({ length: 20 }, () => sample(true)).at(-1);
-      const lifted = sample(true);
+      const [warmup, lifted] = sampleTransition(() => sample(true));
       player.input.release("test:takeoff");
       const cutoff = sample(false);
       const descending = Array.from({ length: 46 }, () => sample(false)).at(-1);
@@ -1036,7 +1031,7 @@ test("brief thrust releases keep the flight pose before a sustained release tran
     const tick = () => {
       now += delta * 1000;
       step(delta, now);
-      return player.nowPlaying?.name;
+      return player.animation.nowPlaying?.name;
     };
 
     try {
@@ -1141,7 +1136,7 @@ test("holding Shift boosts jetpack flight and burns fuel faster", async ({ page 
       sample();
       const empty = sample();
 
-      return { normal, boosted, released, empty, fuel: player.stats.fuel, animation: player.nowPlaying?.name };
+      return { normal, boosted, released, empty, fuel: player.stats.fuel, animation: player.animation.nowPlaying?.name };
     } finally {
       destroy();
     }

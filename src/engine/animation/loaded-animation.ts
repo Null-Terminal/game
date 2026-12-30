@@ -3,8 +3,10 @@ import { cache } from "#utils/decorators/cache";
 import type { AnimationDefinition } from "#lib/animation-definition";
 
 import { resolveVisitors } from "#engine/game-objects/visitors";
-import { resolveAnimationHooks } from "#engine/animation/hooks/registry";
+import { resolveAnimationHooks } from "#engine/animation/hooks";
+import { resolveAnimationDecorators } from "#engine/animation/decorators";
 
+import { AnimationAnchor } from "#engine/animation/animation-anchor";
 import { PatternFrame, SpriteFrame } from "#engine/animation/frame";
 
 import type { LoadedSound } from "#engine/audio";
@@ -23,6 +25,7 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
 
   readonly visitors;
   readonly hooks;
+  readonly decorator;
 
   @cache
   get maxWidth(): number {
@@ -62,6 +65,7 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
 
   readonly #spriteFrames = new Map<string, AnimationFrames<SpriteFrame>>();
   readonly #patternFrames = new Map<string, AnimationFrames<PatternFrame>>();
+  #anchors?: Map<string, AnimationAnchor>[];
 
   @cache
   get #maxWidth(): number {
@@ -91,6 +95,33 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     this.sounds = sounds ?? ({} as S);
     this.visitors = resolveVisitors(this);
     this.hooks = resolveAnimationHooks(this);
+    this.decorator = resolveAnimationDecorators(animation.params.decorators);
+  }
+
+  anchor(name: string, frameIndex = 0): AnimationAnchor {
+    if (!Number.isInteger(frameIndex) || frameIndex < 0 || frameIndex >= this.animation.length) {
+      throw new RangeError(`Invalid frame index ${frameIndex} for anchor "${name}"`);
+    }
+
+    const cached = this.#anchors?.[frameIndex]?.get(name);
+
+    if (cached != null) {
+      return cached;
+    }
+
+    const frame = this.animation.at(frameIndex)!;
+
+    if (frame.anchors == null || !Object.hasOwn(frame.anchors, name)) {
+      throw new Error(`Missing sprite anchor "${name}" in frame ${frameIndex} of "${this.name}"`);
+    }
+
+    const anchor = new AnimationAnchor(frame.anchors[name]!, frame.height, this.scale);
+    const frames = this.#anchors ??= [];
+
+    const anchors = frames[frameIndex] ??= new Map<string, AnimationAnchor>();
+    anchors.set(name, anchor);
+
+    return anchor;
   }
 
   getCollisionBounds(bbox: BBoxTuple, effectScale = 1): BBoxTuple {
@@ -126,8 +157,8 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
 
     const opacity = effects.opacity ?? this.animation.params.opacity;
     const scale = effects.scale ?? 1;
-    const flipX = effects.flipX ?? false;
-    const flipY = effects.flipY ?? false;
+    const flipX = this.#flipX(effects);
+    const flipY = this.#flipY(effects);
 
     const frames: (SpriteFrame | undefined)[] = [];
     const bakedEffects = { opacity, scale: this.scale * scale, flipX, flipY };
@@ -138,8 +169,8 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
       matches: (next) => (
         (next.opacity ?? this.animation.params.opacity) === opacity &&
         (next.scale ?? 1) === scale &&
-        (next.flipX ?? false) === flipX &&
-        (next.flipY ?? false) === flipY
+        this.#flipX(next) === flipX &&
+        this.#flipY(next) === flipY
       )
     };
 
@@ -244,11 +275,16 @@ export class LoadedAnimation<S extends Record<string, LoadedSound> = Record<stri
     return size;
   }
 
+  #flipX(effects: FrameEffects): boolean {
+    return this.animation.params.flipX ?? effects.flipX ?? false;
+  }
+
+  #flipY(effects: FrameEffects): boolean {
+    return this.animation.params.flipY ?? effects.flipY ?? false;
+  }
+
   #getEffectsKey(effects: FrameEffects) {
-    const { opacity, scale, flipX, flipY } = effects;
-
-    const effectiveOpacity = opacity ?? this.animation.params.opacity;
-
-    return `${effectiveOpacity}-${scale ?? 1}-${flipX ?? false}-${flipY ?? false}`;
+    const opacity = effects.opacity ?? this.animation.params.opacity;
+    return `${opacity}-${effects.scale ?? 1}-${this.#flipX(effects)}-${this.#flipY(effects)}`;
   }
 }

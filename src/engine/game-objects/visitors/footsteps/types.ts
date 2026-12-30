@@ -13,7 +13,7 @@ interface FootstepsVisitorDefinition {
 
 declare module "#lib/animation-definition/types" {
   interface AnimationVisitors {
-    footsteps?: FootstepsVisitorDefinition;
+    footsteps: FootstepsVisitorDefinition;
   }
 }
 

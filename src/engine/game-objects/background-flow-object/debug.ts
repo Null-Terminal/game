@@ -7,7 +7,7 @@ export class BackgroundFlowObjectDebug extends BackgroundObjectDebug<BackgroundF
   protected override readonly boundsColor = "#FF4D8D";
 
   override draw(payload: ObjectRenderPayload) {
-    if (this.go.nowPlaying !== this.go.animations.flow) {
+    if (this.go.animation.nowPlaying !== this.go.animations.flow) {
       super.draw(payload);
     }
   }

@@ -327,7 +327,7 @@ export class CollisionBody extends ServantObject<ColliderObject> {
     const { go } = this;
 
     const ptr = go.poolPointer;
-    const animation = go.nowPlaying;
+    const animation = go.animation.source;
 
     let minX = go.left;
     let minY = go.bottom;

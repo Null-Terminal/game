@@ -1,6 +1,8 @@
 import { cache } from "#utils/decorators/cache";
 
-import { GameObject, type AnimationInstance } from "#engine/game-objects";
+import { GameObject } from "#engine/game-objects";
+
+import type { AnimationDriver } from "#engine/animation";
 
 import { roadDebris, stormDebris } from "#game/background/wind-debris-object/presets";
 import { WindDebrisObjectDebug } from "#game/background/wind-debris-object/debug";
@@ -26,9 +28,9 @@ export class WindDebrisObject extends GameObject<WindDebrisOptions> {
   declare game: ProjectGame;
 
   static override readonly animations = {
-    wind: (go: GameObject) => WindDebrisObject.#createPlayback(go),
-    road: (go: GameObject) => WindDebrisObject.#createPlayback(go, roadDebris),
-    storm: (go: GameObject) => WindDebrisObject.#createPlayback(go, stormDebris)
+    wind: (go: GameObject) => WindDebrisObject.#createDriver(go),
+    road: (go: GameObject) => WindDebrisObject.#createDriver(go, roadDebris),
+    storm: (go: GameObject) => WindDebrisObject.#createDriver(go, stormDebris)
   };
 
   override readonly animations = WindDebrisObject.animations;
@@ -53,11 +55,11 @@ export class WindDebrisObject extends GameObject<WindDebrisOptions> {
 
   init() {
     if (this.options.show == null) {
-      this.play(this.animations.wind);
+      this.animation.play(this.animations.wind);
     }
   }
 
-  static #createPlayback(go: GameObject, preset?: WindDebrisSceneOptions): AnimationInstance {
+  static #createDriver(go: GameObject, preset?: WindDebrisSceneOptions): AnimationDriver {
     if (!(go instanceof WindDebrisObject)) {
       throw new TypeError("Wind animation requires a WindDebrisObject");
     }
@@ -67,12 +69,12 @@ export class WindDebrisObject extends GameObject<WindDebrisOptions> {
     const validSeed = seed != null && Number.isFinite(seed);
     const hasScene = validSeed && wind != null && motion != null && particles != null;
 
-    const validParticleCounts = hasScene && Object.values(particles).every((options) => {
-      if (options == null) {
+    const validParticleCounts = hasScene && Object.values(particles).every((opts) => {
+      if (opts == null) {
         return true;
       }
 
-      const { count } = options;
+      const { count } = opts;
       return Number.isInteger(count) && count >= 0 && count <= 100;
     });
 
@@ -80,6 +82,6 @@ export class WindDebrisObject extends GameObject<WindDebrisOptions> {
       throw new RangeError("Wind debris requires a scene with a finite seed and particle counts from 0 to 100");
     }
 
-    return go.render.createPlayback({ seed, wind, motion, particles });
+    return go.render.createDriver({ seed, wind, motion, particles });
   }
 }

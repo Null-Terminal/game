@@ -58,6 +58,7 @@ test("acid contact sound plays while the player stands still and stops on exit",
       if (sound === acid.sounds.contact) {
         events.push("play");
       }
+      return 1;
     };
 
     player.sound.stop = (sound) => {
@@ -133,6 +134,7 @@ test("liquids replace dry footsteps and share one wet loop", async ({ page }) =>
         if (name != null) {
           events.push(`play:${name}`);
         }
+        return 1;
       };
       player.sound.stop = (sound) => {
         const name = sounds.get(sound);
@@ -201,7 +203,7 @@ test("overlapping surfaces choose separate sounds when landing on a silent colli
     try {
       const landing = { ...water.sounds.footstep, loop: false };
       const step = { ...water.sounds.footstep, volume: 0.2 };
-      const lowerArea = new LoadedAnimation(water.image, new AnimationDefinition({
+      const lowerArea = new LoadedAnimation(water.image, AnimationDefinition.fromRaw({
         params: {
           ...water.animation.params,
           visitors: { footsteps: { priority: 10, landing: { sound: "landing" }, step: { sound: "step" } } }
@@ -209,7 +211,7 @@ test("overlapping surfaces choose separate sounds when landing on a silent colli
         sprites: [...water.animation]
       }), { landing, step: water.sounds.footstep });
 
-      const upperArea = new LoadedAnimation(water.image, new AnimationDefinition({
+      const upperArea = new LoadedAnimation(water.image, AnimationDefinition.fromRaw({
         params: {
           ...water.animation.params,
           visitors: { footsteps: { priority: 20, step: { sound: "step" } } }
@@ -239,6 +241,7 @@ test("overlapping surfaces choose separate sounds when landing on a silent colli
         } else if (sound === water.sounds.footstep) {
           sounds.push("step:10");
         }
+        return 1;
       };
 
       player.x = 420;
@@ -291,12 +294,14 @@ test("acid bubbles are audible without contact and fade to silence", async ({ pa
         player.x, player.y, player.x + player.width, player.y + player.height
       ).some(({ object }) => object === acid);
 
-      const nearby = gains[0]!.gain.value;
+      // Базовая громкость и затухание от расстояния применяются последовательно
+      const volume = () => gains.reduce((value, node) => value * node.gain.value, 1);
+      const nearby = volume();
 
       player.x -= 600;
       canvas.events.afterRender.emit();
 
-      return { overlaps, nearby, far: gains[0]!.gain.value };
+      return { overlaps, nearby, far: volume() };
     } finally {
       context.createGain = createGain;
       destroy();

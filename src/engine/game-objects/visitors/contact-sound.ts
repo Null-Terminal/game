@@ -4,7 +4,7 @@ import type { GameObjectVisitor, VisitorAnimation } from "#engine/game-objects/v
 
 declare module "#lib/animation-definition/types" {
   interface AnimationVisitors {
-    contactSound?: string;
+    contactSound: string;
   }
 }
 

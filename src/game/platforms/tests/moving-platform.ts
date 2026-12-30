@@ -12,7 +12,7 @@ import { scaffoldPlank } from "#game/sprites/platforms/scaffold-plank";
 const { image, animation, sounds } = scaffoldPlank.intact;
 const params = { ...animation.params };
 delete params.collisionBounds;
-const plank = new LoadedAnimation(image, new AnimationDefinition({ params, sprites: [...animation] }), sounds);
+const plank = new LoadedAnimation(image, AnimationDefinition.fromRaw({ params, sprites: [...animation] }), sounds);
 
 export interface MovingPlatformScene {
   player: PersonObject;
@@ -20,6 +20,19 @@ export interface MovingPlatformScene {
   plank: LoadedAnimation;
   step(delta: number, now: number): void;
   destroy(): void;
+}
+
+export function sampleTransition<T extends { animation: string | undefined }>(sample: () => T): [T, T] {
+  let previous = sample();
+  for (let step = 0; step < 120; step++) {
+    const current = sample();
+    if (current.animation !== previous.animation) {
+      return [previous, current];
+    }
+    previous = current;
+  }
+
+  throw new Error("Movement animation did not change within 120 steps");
 }
 
 export interface MovingPlatformOptions {

@@ -3,7 +3,7 @@ import { CollisionBody, type CollisionShape } from "#engine/game-objects/collide
 
 import type { Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
-import type { GameObjectOptions, PlayableAnimation, StateValue } from "#engine/game-objects";
+import type { GameObjectOptions, StateValue } from "#engine/game-objects";
 
 export { CollisionBody } from "#engine/game-objects/collider-object/body";
 
@@ -55,8 +55,8 @@ export class ColliderObject<T extends GameObjectOptions = GameObjectOptions> ext
     this.collision.teleported();
   }
 
-  override play(animation: PlayableAnimation) {
-    super.play(animation);
+  override onAnimationChange() {
+    super.onAnimationChange();
     this.collision.geometryChanged();
   }
 

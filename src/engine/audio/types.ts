@@ -9,5 +9,5 @@ export interface LoadedSound {
   readonly effects?: LoadedSoundEffects;
 }
 
-export type LoadSoundOptions = Omit<LoadedSound, "buffer" | "effects"> & { readonly effects?: SoundEffects };
+export type LoadSoundOptions = Omit<LoadedSound, "buffer" | "effects"> & { readonly effects?: Partial<SoundEffects> };
 export type LoadedSoundOptions = LoadSoundOptions & { readonly buffer: AudioBuffer };

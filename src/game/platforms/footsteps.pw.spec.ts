@@ -35,7 +35,7 @@ test("a visited surface controls running footsteps", async ({ page }) => {
       return "unknown";
     };
 
-    player.sound.play = (sound) => { events.push(`play:${soundName(sound)}`); };
+    player.sound.play = (sound) => { events.push(`play:${soundName(sound)}`); return 1; };
     player.sound.stop = (sound) => { events.push(`stop:${soundName(sound)}`); };
 
     let now = 0;
@@ -49,7 +49,7 @@ test("a visited surface controls running footsteps", async ({ page }) => {
     tick();
     tick();
 
-    platform.play(barrel);
+    platform.animation.play(barrel);
     tick();
 
     player.input.release("test:right");
@@ -78,7 +78,7 @@ test("footstep audio is rebuilt when a pooled visitor returns", async ({ page })
 
     let plays = 0;
     let stops = 0;
-    player.sound.play = () => { plays++; };
+    player.sound.play = () => ++plays;
     player.sound.stop = () => { stops++; };
 
     player.input.press("test:right", "right");
@@ -143,7 +143,7 @@ test("landing plays once while the visitor remains on the surface", async ({ pag
     const { landing } = plank.sounds;
 
     let plays = 0;
-    player.sound.play = (sound) => { plays += Number(sound === landing); };
+    player.sound.play = (sound) => { plays += Number(sound === landing); return 1; };
 
     for (let frame = 1; frame <= 30; frame++) {
       step(1 / 60, frame * 1000 / 60);
@@ -215,7 +215,7 @@ for (const rider of ["floor", "roof"] as const) {
 
       let playedMetal = false;
       const surface = rider === "roof" ? elevator.options.cabin.ceiling! : elevator.options.show;
-      player.sound.play = (sound) => { playedMetal ||= sound === surface.sounds["footstep"]; };
+      player.sound.play = (sound) => { playedMetal ||= sound === surface.sounds["footstep"]; return 1; };
       player.input.press("test:right", "right");
 
       const ctx = player.canvas.context;

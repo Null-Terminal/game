@@ -34,7 +34,7 @@ test("composition reuses sprite frames until the effects change", async ({ page 
     };
 
     try {
-      flow.play([first, second]);
+      flow.animation.play([first, second]);
       renderAt(1);
       renderAt(2);
       renderAt(52);
@@ -56,7 +56,7 @@ test("playing one sprite replaces the composition without changing its options",
 
   const result = await scene.evaluate((value) => {
     const original = value.flow.options.sprites;
-    value.flow.play(value.second);
+    value.flow.animation.play(value.second);
     value.renderAt(1);
 
     return {

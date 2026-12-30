@@ -37,6 +37,7 @@ test("the asphalt sprite draws the road and provides its collision and sounds", 
         if (sound === sprite.sounds["footstep"]) {
           sounds.push("footstep");
         }
+        return 1;
       };
 
       player.y = 300;
@@ -70,7 +71,7 @@ test("the asphalt sprite draws the road and provides its collision and sounds", 
       const pixels = ctx.getImageData(0, canvas.height - 1, canvas.width, 1).data;
       const visibleTiles = [10, tile.width + 10, 2 * tile.width + 10].every((x) => pixels[x * 4 + 3] === 255);
 
-      return { contacts, groundY, sounds, visibleTiles, drawOrder, sameSprite: asphalt.nowPlaying === sprite };
+      return { contacts, groundY, sounds, visibleTiles, drawOrder, sameSprite: asphalt.animation.nowPlaying === sprite };
     } finally {
       destroy();
     }

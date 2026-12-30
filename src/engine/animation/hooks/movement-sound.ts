@@ -3,7 +3,7 @@ import type { GameObjectSound } from "#engine/game-objects/game-object/sound";
 
 declare module "#lib/animation-definition/types" {
   interface AnimationPlayHooks {
-    movementSound?: string;
+    movementSound: string;
   }
 }
 

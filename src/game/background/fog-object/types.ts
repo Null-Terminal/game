@@ -1,4 +1,4 @@
-import type { DefaultGameObjectOptions, ScrollFactor } from "#engine/game-objects";
+import type { DefaultGameObjectOptions, GameObject, ScrollFactor } from "#engine/game-objects";
 import type { BBoxTuple } from "#engine/rtree";
 
 import type { FogTextureOptions } from "#game/background/fog-object/texture";
@@ -17,4 +17,5 @@ export interface FogObjectOptions extends DefaultGameObjectOptions, Partial<FogA
   bbox: BBoxTuple;
   overlay?: boolean;
   scrollFactor?: ScrollFactor;
+  cutout?: (go: GameObject) => BBoxTuple | undefined;
 }

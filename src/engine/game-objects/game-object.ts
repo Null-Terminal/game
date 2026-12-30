@@ -1,8 +1,7 @@
 import { cache } from "#utils/decorators/cache";
 
-import { EventEmitter, handler } from "#lib/event-emitter";
-
-import { AnimationPlayback, LoadedAnimation } from "#engine/animation";
+import { LoadedAnimation } from "#engine/animation";
+import { DecoratedAnimation } from "#engine/animation/decorators";
 import { CollisionStatus } from "#engine/game-objects/collision-status";
 
 import { ifAlive, ifDead, ifSleeping } from "#engine/game-objects/decorators";
@@ -11,12 +10,12 @@ import { KindedObject } from "#engine/game-objects/kinded-object";
 import { GameObjectState, type StateValue } from "#engine/game-objects/game-object/state";
 import { GameObjectStatus } from "#engine/game-objects/game-object/status";
 
+import { GameObjectAnimation } from "#engine/game-objects/game-object/animation";
 import { GameObjectDebug } from "#engine/game-objects/game-object/debug";
 import { GameObjectSound } from "#engine/game-objects/game-object/sound";
-import { GameObjectRender, type BitmapRenderPayload } from "#engine/game-objects/game-object/render/servant";
+import { GameObjectRender } from "#engine/game-objects/game-object/render";
 import { Movement } from "#engine/game-objects/game-object/movement";
 import { runVisitors } from "#engine/game-objects/visitors";
-import { attachAnimationHooks } from "#engine/animation/hooks/registry";
 
 import { registerPositionState } from "#engine/game-objects/game-object/state/position";
 
@@ -29,8 +28,9 @@ import type * as go from "#engine/game-objects/game-object/types";
 
 export type * from "#engine/game-objects/game-object/types";
 
+export { GameObjectAnimation } from "#engine/game-objects/game-object/animation";
 export { GameObjectDebug } from "#engine/game-objects/game-object/debug";
-export { GameObjectRender } from "#engine/game-objects/game-object/render/servant";
+export { GameObjectRender } from "#engine/game-objects/game-object/render";
 export { GameObjectSound } from "#engine/game-objects/game-object/sound";
 
 export type { DebugBounds, DebugPart } from "#engine/game-objects/game-object/debug";
@@ -44,7 +44,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     const entries = Object.entries(this.animations);
 
     entries.forEach(([name, value]) => {
-      if (value instanceof LoadedAnimation) {
+      if (value instanceof DecoratedAnimation || value instanceof LoadedAnimation) {
         value.name = name;
       }
     });
@@ -60,12 +60,6 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
 
   acceptor: GameObject | null = null;
   readonly animations = GameObject.animations;
-  readonly animation: EventEmitter<go.AnimationEvents<this["animations"]>> = new EventEmitter({
-    ...(this.constructor as typeof GameObject).animationEntries.reduce((map, [name]) => {
-      map[name] = handler<string>();
-      return map;
-    }, {} as any /* WTF TS? */)
-  });
 
   game!: Game;
   poolPointer!: PoolPointer;
@@ -86,6 +80,11 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
 
   readonly state: GameObjectState = new GameObjectState(this);
   readonly status = new GameObjectStatus(this);
+
+  @cache
+  get animation(): GameObjectAnimation<this> {
+    return this.registerAnimation(new GameObjectAnimation(this));
+  }
 
   @cache
   get render(): GameObjectRender {
@@ -137,10 +136,6 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     return bounds.every(Number.isFinite) ? bounds : null;
   }
 
-  get nowPlaying(): go.PlayableAnimation | null {
-    return this.render.nowPlaying;
-  }
-
   get width() {
     return this.#width;
   }
@@ -177,8 +172,10 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
   #width = 0;
   #height = 0;
 
+  #animation: GameObjectAnimation<this> | null = null;
   #sound: GameObjectSound | null = null;
   #movement: Movement | null = null;
+
   readonly #ask: Partial<go.GameObjectQuestions> = {};
 
   // Конструктор не инициализирует экземпляр объекта, для этого нужно вызвать create
@@ -195,14 +192,18 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     }
 
     try {
-      super.destroy();
+      try {
+        super.destroy();
+
+      } finally {
+        this.#animation?.reset();
+      }
 
     } finally {
       try {
         this.#sound?.reset();
         this.#movement?.reset();
         this.render.clear();
-        this.animation.off();
         this.status.reset();
 
       } finally {
@@ -242,7 +243,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
         resolvedOptions.show;
 
       if (animation != null) {
-        this.play(animation);
+        this.animation.play(animation);
       }
 
       if (resolvedOptions.movement != null) {
@@ -266,7 +267,13 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
 
   @ifAlive
   visit(actor: GameObject, status?: CollisionStatus, impactSpeed?: number) {
-    const visitors = this.options.visitors ?? this.getVisitAnimation(actor)?.visitors;
+    const { visitors } = this.options;
+
+    const animationVisitors = this.getVisitAnimation(actor)?.visitors;
+
+    if (animationVisitors != null) {
+      runVisitors(animationVisitors, this, actor, status, impactSpeed);
+    }
 
     if (visitors != null) {
       runVisitors(visitors, this, actor, status, impactSpeed);
@@ -281,72 +288,6 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     const status = this.kinematicMove(dx, dy);
     this.onMove(status);
     return status;
-  }
-
-  @ifAlive
-  ensurePlaying(animation: go.PlayableAnimation) {
-    if (this.nowPlaying !== animation) {
-      this.play(animation);
-    }
-  }
-
-  @ifAlive
-  play(animation: go.PlayableAnimation) {
-    this.render.stopRedraw();
-
-    let playback: go.AnimationInstance;
-    let onBitmapCulled: ((elapsed: number) => void) | undefined;
-
-    let detachHooks: Destructor | undefined;
-    let stopHooks: LoadedAnimation["hooks"]["stop"] | undefined;
-
-    if (typeof animation === "function") {
-      playback = animation(this);
-
-    } else {
-      const bitmapPlayback = this.#createBitmapPlayback(animation);
-      playback = bitmapPlayback;
-      onBitmapCulled = bitmapPlayback.onCulled;
-      detachHooks = attachAnimationHooks(animation.hooks.play, this);
-      stopHooks = animation.hooks.stop;
-    }
-
-    const defaultSound = playback.sounds?.default;
-
-    if (defaultSound != null) {
-      this.sound.play(defaultSound);
-    }
-
-    this.render.onRedraw((frame) => {
-      playback.draw(frame);
-
-      if (this.debug.enabled) {
-        this.debug.draw(frame);
-      }
-
-      playback.advance?.(frame.elapsed);
-    }, animation, {
-      onBitmapCulled,
-
-      onStop: () => {
-        try {
-          detachHooks?.();
-
-        } finally {
-          if (defaultSound != null) {
-            this.#sound?.stop(defaultSound);
-          }
-
-          playback.destroy?.();
-        }
-
-        if (stopHooks != null) {
-          for (const hook of stopHooks) {
-            hook(this);
-          }
-        }
-      }
-    });
   }
 
   teleport(x: number, y: number) {
@@ -367,10 +308,24 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     const { camera, canvas } = this.game;
     const { width, height } = canvas;
 
-    const gapX = Math.max(camera.x - (this.x + this.width), this.x - (camera.x + width), 0);
-    const gapY = Math.max(camera.y - (this.y + this.height), this.y - (camera.y + height), 0);
+    const gapX = Math.max(camera.x - this.right, this.left - (camera.x + width), 0);
+    const gapY = Math.max(camera.y - this.top, this.bottom - (camera.y + height), 0);
 
     return gapX > distanceScreens * width || gapY > distanceScreens * height;
+  }
+
+  onAnimationChange() {
+    const animation = this.animation.source;
+
+    if (this.bbox == null && animation instanceof LoadedAnimation) {
+      this.width = animation.maxWidth * this.effects.scale;
+      this.height = animation.maxHeight * this.effects.scale;
+    }
+  }
+
+  protected registerAnimation<A extends GameObjectAnimation<this>>(animation: A): A {
+    this.#animation = animation;
+    return animation;
   }
 
   protected bindFlush() {}
@@ -414,7 +369,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
   protected onVisit(_actor: GameObject, _status?: CollisionStatus, _impactSpeed?: number) {}
 
   protected getVisitAnimation(_actor: GameObject): LoadedAnimation | null {
-    const animation = this.nowPlaying;
+    const animation = this.animation.source;
     return animation instanceof LoadedAnimation ? animation : null;
   }
 
@@ -468,66 +423,6 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
     this.prevY = this.y;
     this.effects = { scale: 1, speed: 1, ...opts.effects };
     this.acceptor = opts.acceptor ?? null;
-  }
-
-  #createBitmapPlayback(animation: LoadedAnimation): go.AnimationInstance & { onCulled(elapsed: number): void } {
-    const playback = new AnimationPlayback(animation);
-    const { bbox, effects } = this;
-
-    const frameHooks = animation.hooks.frames;
-
-    let enteredFrame = true;
-
-    // Для объекта без bbox фиксируем ширину и высоту по самому широкому спрайту
-    if (bbox == null) {
-      this.width = animation.maxWidth * effects.scale;
-      this.height = animation.maxHeight * effects.scale;
-    }
-
-    const emitFrame = () => {
-      if (playback.shouldEmitEvent) {
-        this.animation.events[animation.name]?.emit(playback.sprite.spriteId);
-      }
-
-      const shouldRunFrameHooks = enteredFrame && frameHooks != null;
-
-      if (shouldRunFrameHooks && this.nowPlaying === animation) {
-        enteredFrame = false;
-
-        const hooks = frameHooks.get(playback.sprite.spriteId);
-
-        if (hooks != null) {
-          for (const hook of hooks) {
-            hook(this);
-          }
-        }
-      }
-    };
-
-    const advance = (elapsed: number) => {
-      enteredFrame = playback.advance(elapsed);
-    };
-
-    return {
-      sounds: animation.sounds,
-
-      draw: (frame) => {
-        const bitmapFrame = frame as BitmapRenderPayload;
-
-        bitmapFrame.frameIndex = playback.frameIndex;
-        bitmapFrame.animation = animation;
-
-        this.render.drawBitmap(bitmapFrame);
-        emitFrame();
-      },
-
-      advance,
-
-      onCulled: (elapsed) => {
-        emitFrame();
-        advance(elapsed);
-      }
-    };
   }
 
   #createRefs() {

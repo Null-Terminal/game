@@ -1,14 +1,16 @@
 import { AnimationDefinition } from "#lib/animation-definition";
 
-import type { AnimationHooks } from "#lib/animation-definition/types";
+import type { RawAnimationHooks, RawAnimationDecorator } from "#lib/animation-definition/types";
 
 import { getAudioContext, loadSoundBuffer, loadSound, createLoadedSound, type LoadedSound } from "#engine/audio";
 
 import { LoadedAnimation } from "#engine/animation";
-import { registerAnimationHook } from "#engine/animation/hooks/registry";
+import * as decorators from "#engine/animation/decorators";
+import { registerAnimationHook } from "#engine/animation/hooks";
 
 import { Camera, Game, RenderCanvas, World } from "#engine/game";
 import { GameObject } from "#engine/game-objects";
+import { playInteraction } from "#engine/game-objects/actions";
 
 import type { PoolPointer } from "#engine/game-object-pool";
 
@@ -114,16 +116,18 @@ export async function createLifecycleScene() {
     },
 
     registerAnimationHook,
+    decorators,
+    playInteraction,
 
-    createColorAnimation(hooks?: AnimationHooks) {
+    createColorAnimation(hooks?: RawAnimationHooks, decorators: RawAnimationDecorator[] = []) {
       const canvas = new OffscreenCanvas(2, 1);
       const ctx = canvas.getContext("2d")!;
       ctx.fillStyle = "red";
       ctx.fillRect(0, 0, 1, 1);
       ctx.fillStyle = "blue";
       ctx.fillRect(1, 0, 1, 1);
-      return new LoadedAnimation(canvas.transferToImageBitmap(), new AnimationDefinition({
-        params: hooks == null ? {} : { hooks },
+      return new LoadedAnimation(canvas.transferToImageBitmap(), AnimationDefinition.fromRaw({
+        params: hooks == null ? { decorators } : { hooks, decorators },
         sprites: [
           { x: 0, y: 0, width: 1, height: 1, duration: 100, spriteId: "red" },
           { x: 1, y: 0, width: 1, height: 1, duration: 100, spriteId: "blue" }

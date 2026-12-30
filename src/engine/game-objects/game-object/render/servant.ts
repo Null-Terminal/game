@@ -1,67 +1,39 @@
 import type { FrameAnchor } from "#lib/animation-definition";
 import type { EventChannel } from "#lib/event-emitter";
 
-import { AnimationLayer, LoadedAnimation } from "#engine/animation";
+import { alignmentOffset } from "#engine/game-objects/game-object/render/alignment";
+import { AnimatedSprite } from "#engine/game-objects/game-object/render/sprite";
 import { ifAlive } from "#engine/game-objects/decorators";
 import { ServantObject } from "#engine/game-objects/servant-object";
 
-import type { AnimationFrames, PatternAxis, SpriteAnchorX, SpriteAnchorY } from "#engine/animation";
+import type { AnimationFrames, LoadedAnimation, PatternAxis } from "#engine/animation";
+import type { PatternFrame, SpriteFrame } from "#engine/animation/frame";
 import type { RenderPayload } from "#engine/game";
-import type { RenderContext } from "#engine/rendering";
-import type { GameObject, PlayableAnimation } from "#engine/game-objects/game-object";
+import type { AnimationTarget } from "#engine/game-objects/game-object/animation";
+import type { GameObject } from "#engine/game-objects/game-object";
 
 import type * as t from "#engine/game-objects/game-object/render/types";
 
-export type * from "#engine/game-objects/game-object/render/types";
+export class GameObjectRender<T extends GameObject = GameObject> extends ServantObject<T> implements AnimationTarget {
+  readonly alignX: t.AlignmentX = "left";
+  readonly alignY: t.AlignmentY = "bottom";
 
-export class GameObjectRender<T extends GameObject = GameObject> extends ServantObject<T> {
-  get nowPlaying(): PlayableAnimation | null {
-    return this.#playing;
-  }
+  visualOffsetX = 0;
+  visualOffsetY = 0;
 
-  readonly #payload: t.ObjectRenderPayload;
   readonly #listeners = new Set<Destructor>();
+  readonly #payload = this.#createPayload();
+  #spritePayload?: t.ReusableRenderPayload;
 
-  #originX = 0;
-  #originY = 0;
-  #cameraX = 0;
-  #cameraY = 0;
-  #visualOffsetX = 0;
-  #visualOffsetY = 0;
-
-  #redraw: ((payload: t.ObjectRenderPayload) => void) | null = null;
+  #drawHook: ((payload: t.ObjectRenderPayload) => void) | null = null;
   #redrawSubscription: Destructor | null = null;
-  #redrawElapsedStart: number | null = null;
+  #drawHookStart: number | null = null;
 
-  #playing: PlayableAnimation | null = null;
-  #onRedrawStop: Destructor | null = null;
-  #onBitmapCulled: ((elapsed: number) => void) | null = null;
-
-  #spriteFrames: { animation: LoadedAnimation; frames: AnimationFrames } | null = null;
+  #spriteFrames: { animation: LoadedAnimation; frames: AnimationFrames<SpriteFrame> } | null = null;
   #patternFrames: Partial<Record<PatternAxis | "full", t.PatternFrameVariant>> | null = null;
 
   constructor(go: T) {
     super(go);
-
-    // Переиспользуем объект между кадрами, чтобы снизить нагрузку на сборщик мусора
-    this.#payload = {
-      ctx: null as RenderContext | null,
-      now: 0,
-
-      delta: 0,
-      elapsed: 0,
-
-      x: 0,
-      y: 0,
-
-      getScrollOffsetX: (factor = 1) => factor === 1 ? Math.round(this.#cameraX) : this.#cameraX * factor,
-      getScrollOffsetY: (factor = 1) => factor === 1 ? Math.round(this.#cameraY) : this.#cameraY * factor,
-
-      getScreenX: (factor = 1) => this.#originX - this.#payload.getScrollOffsetX(factor),
-      getScreenY: (factor = 1) => this.#originY - this.#payload.getScrollOffsetY(factor),
-
-      toCanvasTop: (y: number) => go.canvas.canvas.height - y - go.height
-    } as t.ObjectRenderPayload;
   }
 
   isVisibleInViewport(left: number, top: number, right: number, bottom: number): boolean {
@@ -75,8 +47,14 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
 
     const top = toCanvasTop(y);
 
-    if (this.#isBitmapCulled(x, top, width, height)) {
-      return;
+    // Декоратор может переместить в кадр спрайт за пределами видимой области
+    if (!payload.decorated) {
+      const drawWidth = bbox == null ? payload.animation.maxWidth * payload.scale : width;
+      const drawHeight = bbox == null ? payload.animation.maxHeight * payload.scale : height;
+
+      if (this.#isBitmapCulled(x, top + height - drawHeight, drawWidth, drawHeight)) {
+        return;
+      }
     }
 
     if (bbox != null) {
@@ -89,22 +67,25 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
     }
   }
 
-  sprite(animation: LoadedAnimation, anchorX: SpriteAnchorX = "left", anchorY: SpriteAnchorY = "bottom") {
-    return new AnimationLayer(animation, this.go.game.camera, this.go.effects, anchorX, anchorY);
-  }
+  @ifAlive
+  sprite(animation: t.SpriteSource, opts?: t.AnimatedSpriteOptions): AnimatedSprite {
+    const payload = this.#spritePayload ??= this.#createPayload();
+    const sprite = new AnimatedSprite(this.go, animation, payload, opts);
 
-  setVisualOffsetX(offset: number) {
-    this.#visualOffsetX = offset;
-  }
+    if (!sprite.destroyed) {
+      const stop = () => sprite.destroy();
+      this.#listeners.add(stop);
+      sprite.onDestroy(() => this.#listeners.delete(stop));
+    }
 
-  setVisualOffsetY(offset: number) {
-    this.#visualOffsetY = offset;
+    return sprite;
   }
 
   @ifAlive
   on(
     event: EventChannel<RenderPayload>,
-    listener: (payload: RenderPayload, elapsed: number) => void
+    listener: (payload: RenderPayload, elapsed: number) => void,
+    { pauseOnSuspend = false }: t.RenderListenerOptions = {}
   ): Destructor {
     const { go } = this;
 
@@ -122,8 +103,9 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
 
     const subscription = event.on(handle);
 
-    const syncSubscription = (sleeping: boolean) => {
-      if (sleeping) {
+    const { status } = go;
+    const syncSubscription = () => {
+      if (status.sleeping || (pauseOnSuspend && status.suspended)) {
         subscription.sleep();
 
       } else {
@@ -132,12 +114,14 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
       }
     };
 
-    const statusSubscription = go.status.events.sleepChange.on(syncSubscription);
-    syncSubscription(go.status.sleeping);
+    const sleep = status.events.sleepChange.on(syncSubscription);
+    const suspend = pauseOnSuspend ? status.events.suspendChange.on(syncSubscription) : null;
+    syncSubscription();
 
     const stop = () => {
       if (this.#listeners.delete(stop)) {
-        statusSubscription.dispose();
+        sleep.dispose();
+        suspend?.dispose();
         subscription.dispose();
       }
     };
@@ -147,101 +131,61 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   }
 
   @ifAlive
-  onRedraw(
-    draw: (payload: t.ObjectRenderPayload) => void,
-    animation: PlayableAnimation | null = null,
-    callbacks?: t.RedrawCallbacks
-  ) {
+  setDrawHook(draw: (payload: t.ObjectRenderPayload) => void): Destructor {
     const { go } = this;
 
-    this.stopRedraw();
-    this.#playing = animation;
-
-    this.#redraw = draw;
-    this.#redrawElapsedStart = null;
-    this.#onRedrawStop = callbacks?.onStop ?? null;
-    this.#onBitmapCulled = callbacks?.onBitmapCulled ?? null;
+    this.#drawHook = draw;
+    this.#drawHookStart = null;
 
     const payload = this.#payload;
 
     this.#redrawSubscription ??= this.on(go.redrawEvent, (frame, elapsed) => {
-      if (this.#redraw == null) {
+      if (this.#drawHook == null) {
         return;
       }
 
-      this.#redrawElapsedStart ??= elapsed;
-      const playbackElapsed = elapsed - this.#redrawElapsedStart;
+      this.#drawHookStart ??= elapsed;
+      const playbackElapsed = elapsed - this.#drawHookStart;
 
-      const { camera } = go.game;
+      const { width, height } = go;
+      const { scale } = go.effects;
+      let { x, y } = go;
 
-      const originX = go.x + this.#visualOffsetX;
-      const originY = go.y - this.#visualOffsetY;
+      if ((this.alignX !== "left" || this.alignY !== "bottom") && go.bbox == null) {
+        const { source } = go.animation;
 
-      const cameraX = camera.x;
-      const cameraY = camera.y;
-
-      const screenX = originX - Math.round(cameraX);
-      const screenY = originY - Math.round(cameraY);
-
-      const bitmap = this.#playing instanceof LoadedAnimation;
-      const x = bitmap ? Math.round(screenX) : screenX;
-      const y = bitmap ? Math.round(screenY) : screenY;
-
-      const onBitmapCulled = this.#onBitmapCulled;
-
-      // Переопределённый drawBitmap может проверять видимость в своих координатах
-      const canCullBitmap = onBitmapCulled != null && this.drawBitmap === GameObjectRender.prototype.drawBitmap;
-
-      if (canCullBitmap && !go.debug.enabled) {
-        const top = go.canvas.canvas.height - y - go.height;
-
-        if (this.#isBitmapCulled(x, top, go.width, go.height)) {
-          onBitmapCulled(playbackElapsed);
-          return;
+        if (source != null && typeof source !== "function") {
+          x += alignmentOffset(this.alignX, width - source.maxWidth * scale);
+          y += alignmentOffset(this.alignY, height - source.maxHeight * scale);
         }
       }
 
-      this.#originX = originX;
-      this.#originY = originY;
-      this.#cameraX = cameraX;
-      this.#cameraY = cameraY;
+      payload.update(frame, playbackElapsed, x + this.visualOffsetX, y + this.visualOffsetY);
+      payload.width = width;
+      payload.height = height;
+      payload.scale = scale;
 
-      payload.ctx = frame.ctx;
-      payload.now = frame.now;
-      payload.delta = frame.delta;
-      payload.elapsed = playbackElapsed;
-      payload.x = x;
-      payload.y = y;
-
-      this.#redraw(payload);
+      this.#drawHook(payload);
     });
-  }
 
-  stopRedraw() {
-    const onStop = this.#onRedrawStop;
-    this.#onRedrawStop = null;
-    this.#onBitmapCulled = null;
-    this.#spriteFrames = null;
-    this.#patternFrames = null;
-    this.#redraw = null;
-    this.#redrawElapsedStart = null;
-    this.#playing = null;
-    onStop?.();
+    return this.#clearDrawHook;
   }
 
   clear() {
-    this.stopRedraw();
+    this.#clearDrawHook();
+
     this.#redrawSubscription?.();
     this.#redrawSubscription = null;
-    this.#visualOffsetX = 0;
-    this.#visualOffsetY = 0;
+
+    this.visualOffsetX = 0;
+    this.visualOffsetY = 0;
 
     for (const stop of this.#listeners) {
       stop();
     }
   }
 
-  protected getPatternFrame(payload: t.BitmapRenderPayload, width: number, height: number, axis?: PatternAxis) {
+  protected getPatternFrame(payload: t.BitmapRenderPayload, width: number, height: number, axis?: PatternAxis): PatternFrame {
     const { effects } = this.go;
     const { animation, frameIndex } = payload;
 
@@ -265,23 +209,27 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
   }
 
   // Координаты точки одиночного кадра на холсте
-  protected getFrameAnchorPosition(payload: t.BitmapRenderPayload, anchor: FrameAnchor) {
-    const { effects, height } = this.go;
+  protected getFrameAnchorPosition(payload: t.BitmapRenderPayload, anchor: FrameAnchor): t.CanvasPosition {
+    const { height } = this.go;
+
     const sprite = this.getSpriteFrame(payload);
-    const scale = payload.animation.scale * effects.scale;
+
+    const { scale, flipX, flipY } = sprite.effects;
+
     const offsetX = anchor.x * scale;
     const offsetY = anchor.y * scale;
 
     return {
-      x: payload.x + (effects.flipX ? sprite.width - offsetX : offsetX),
+      x: payload.x + (flipX ? sprite.width - offsetX : offsetX),
       y: payload.toCanvasTop(payload.y) + height - sprite.height +
-        (effects.flipY ? sprite.height - offsetY : offsetY)
+        (flipY ? sprite.height - offsetY : offsetY)
     };
   }
 
-  protected getSpriteFrame(payload: t.BitmapRenderPayload) {
+  protected getSpriteFrame(payload: t.BitmapRenderPayload): SpriteFrame {
     const { effects } = this.go;
     const { animation, frameIndex } = payload;
+
     let variant = this.#spriteFrames;
 
     if (variant?.animation !== animation || !variant.frames.matches(effects)) {
@@ -291,6 +239,66 @@ export class GameObjectRender<T extends GameObject = GameObject> extends Servant
 
     return variant.frames.get(frameIndex);
   }
+
+  #createPayload(): t.ReusableRenderPayload {
+    const { go } = this;
+
+    let nested: t.ReusableRenderPayload | undefined;
+
+    let originX = 0;
+    let originY = 0;
+    let cameraX = 0;
+    let cameraY = 0;
+
+    const payload: t.ReusableRenderPayload = {
+      ctx: undefined!,
+      locked: false,
+
+      now: 0,
+      delta: 0,
+      elapsed: 0,
+
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      scale: 1,
+
+      getNested: () => nested ??= this.#createPayload(),
+
+      update(frame, elapsed, x, y) {
+        const { camera } = go.game;
+
+        originX = x;
+        originY = y;
+
+        cameraX = camera.x;
+        cameraY = camera.y;
+
+        payload.ctx = frame.ctx;
+        payload.now = frame.now;
+        payload.delta = frame.delta;
+        payload.elapsed = elapsed;
+        payload.x = payload.getScreenX();
+        payload.y = payload.getScreenY();
+      },
+
+      getScrollOffsetX: (factor = 1) => factor === 1 ? Math.round(cameraX) : cameraX * factor,
+      getScrollOffsetY: (factor = 1) => factor === 1 ? Math.round(cameraY) : cameraY * factor,
+      getScreenX: (factor = 1) => originX - payload.getScrollOffsetX(factor),
+      getScreenY: (factor = 1) => originY - payload.getScrollOffsetY(factor),
+      toCanvasTop: (y) => payload.ctx.canvas.height - y - payload.height
+    };
+
+    return payload;
+  }
+
+  readonly #clearDrawHook = () => {
+    this.#drawHook = null;
+    this.#drawHookStart = null;
+    this.#spriteFrames = null;
+    this.#patternFrames = null;
+  };
 
   #isBitmapCulled(x: number, top: number, width: number, height: number): boolean {
     const finiteBounds =

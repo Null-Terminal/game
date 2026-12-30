@@ -1,6 +1,703 @@
 import { expect, test, type JSHandle, type Page } from "@playwright/test";
 
+import type { AnimationFactory } from "#engine/animation";
 import type * as fixture from "#engine/game-objects/game-object/tests/fixture";
+
+test("a sprite plays independently and releases its hooks on pool return", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(({
+    canvas, createAnimatedProbe, createColorAnimation, registerAnimationHook, pool, destroy
+  }) => {
+    const calls: string[] = [];
+    registerAnimationHook("spriteProbe", {
+      play: () => () => { calls.push("start"); },
+      frame: () => () => { calls.push("blue"); },
+      stop: () => () => { calls.push("stop"); }
+    });
+    const clip = createColorAnimation({
+      play: { spriteProbe: true },
+      frames: { blue: { spriteProbe: true } },
+      stop: { spriteProbe: true }
+    }, [{ name: "translate", options: { x: 5 } }]);
+
+    try {
+      const { object, pointer } = createAnimatedProbe();
+      let draws = 0;
+      object.animation.play(() => ({ draw() { draws++; } }));
+      const { width, height } = object;
+      const sprite = object.render.sprite(clip, { once: true, effects: { scale: 3 } });
+      const frame = { ctx: canvas.context, now: 1, delta: 0 };
+      canvas.events.main.emit(frame);
+
+      for (const time of [0, 100, 101, 200]) {
+        sprite.advance(time);
+      }
+      sprite.draw(frame, 10, 10);
+      const ctx = canvas.canvas.getContext("2d")!;
+      const pixel = [...ctx.getImageData(26, 88, 1, 1).data];
+      frame.ctx.drawFrame(clip.getSpriteFrame(1, { scale: 3 }), 0, 0);
+      const expectedPixel = [...ctx.getImageData(1, 1, 1, 1).data];
+      const sameSize = object.width === width && object.height === height;
+      pool.delete(...pointer);
+      sprite.destroy();
+
+      return { draws, calls, pixel, expectedPixel, sameSize, finished: sprite.finished, disposed: sprite.destroyed };
+    } finally {
+      destroy();
+      clip.image.close();
+    }
+  });
+
+  expect(result.pixel).toEqual(result.expectedPixel);
+  expect(result.pixel[3]).toBe(255);
+  expect(result).toMatchObject({
+    draws: 1, calls: ["start", "blue", "stop"],
+    sameSize: true, finished: true, disposed: true
+  });
+});
+
+test("finishing an older sprite leaves the latest shared loop playing across sleep", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(({ createProbe, createSoundAnimation, getAudioContext, destroy }) => {
+    const context = getAudioContext();
+    const create = context.createBufferSource.bind(context);
+    let starts = 0;
+    context.createBufferSource = () => {
+      starts++;
+      return create();
+    };
+
+    try {
+      const { object } = createProbe();
+      const clip = createSoundAnimation(context.createBuffer(1, 4096, context.sampleRate));
+      const first = object.render.sprite(clip, { once: true });
+      const second = object.render.sprite(clip);
+      object.status.sleep();
+      object.status.wake();
+      const afterWake = starts;
+      first.advance(100);
+      object.status.sleep();
+      object.status.wake();
+      const afterFinish = starts;
+      second.destroy();
+      object.status.sleep();
+      object.status.wake();
+      return { afterWake, afterFinish, stopped: starts };
+    } finally {
+      context.createBufferSource = create;
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ afterWake: 3, afterFinish: 4, stopped: 4 });
+});
+
+test("hidden actors keep advancing without drawing during an interaction", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({ canvas, createProbe, createColorAnimation, playInteraction, destroy }) => {
+    const clip = createColorAnimation();
+    try {
+      const { object: owner } = createProbe();
+      const { object: actor } = createProbe();
+      let drawn = 0;
+      let advanced = 0;
+      actor.animation.play(() => ({
+        draw() { drawn++; },
+        advance() { advanced++; }
+      }));
+      const done = playInteraction(owner, actor, clip);
+      for (const now of [1, 101, 201]) {
+        canvas.events.main.emit({ ctx: canvas.context, now, delta: 0.1 });
+      }
+
+      const completed = await done;
+      const hiddenDraws = drawn;
+      canvas.events.main.emit({ ctx: canvas.context, now: 301, delta: 0.1 });
+      return { completed, hiddenDraws, drawn, advanced, stopped: owner.animation.nowPlaying == null };
+    } finally {
+      destroy();
+      clip.image.close();
+    }
+  });
+
+  expect(result).toEqual({ completed: true, hiddenDraws: 0, drawn: 1, advanced: 4, stopped: true });
+});
+
+test("interaction cleanup respects replacement animations and pooled actors", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({ createProbe, createSilentAnimation, playInteraction, pool, destroy }) => {
+    try {
+      const { object: owner } = createProbe();
+      const { object: actor, pointer } = createProbe();
+      const clip = createSilentAnimation();
+      const replacement = createSilentAnimation();
+      actor.status.hidden = true;
+      const first = playInteraction(owner, actor, clip);
+      owner.animation.play(replacement);
+      const interrupted = await first;
+      const preserved = actor.status.hidden && owner.animation.nowPlaying === replacement;
+
+      actor.status.hidden = false;
+      const second = playInteraction(owner, actor, clip);
+      pool.delete(...pointer);
+      const next = createProbe().object;
+      const reset = !next.status.hidden;
+      next.status.hidden = true;
+      const completed = await second;
+      return {
+        interrupted, preserved, completed, reset, reused: next === actor, hidden: next.status.hidden,
+        restored: owner.animation.nowPlaying === replacement
+      };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    interrupted: false, preserved: true, completed: false, reset: true, reused: true, hidden: true, restored: true
+  });
+});
+
+test("stopping an animation cancels it once and detaches drawing", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(async ({ canvas, createProbe, destroy }) => {
+    try {
+      const { object } = createProbe({});
+      let draws = 0;
+      let stops = 0;
+      const done = object.animation.playOnce(() => ({
+        draw() { draws++; },
+        destroy() { stops++; }
+      }));
+
+      canvas.events.main.emit({ ctx: canvas.context, now: 1, delta: 0.01 });
+      object.animation.stop();
+      object.animation.stop();
+      canvas.events.main.emit({ ctx: canvas.context, now: 101, delta: 0.01 });
+
+      return { draws, stops, completed: await done, playing: object.animation.nowPlaying };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ draws: 1, stops: 1, completed: false, playing: null });
+});
+
+test("stop keeps subscribers and pool reuse resets the same animation controller", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(async ({ createAnimatedProbe, pool, destroy }) => {
+    try {
+      const { object, pointer } = createAnimatedProbe();
+      const { animation } = object;
+      const event = animation.events.test;
+      const calls: string[] = [];
+      event.on((id) => calls.push(id));
+      animation.play(() => ({ draw() {}, destroy() { calls.push("first"); } }));
+      animation.stop();
+      event.emit("still subscribed");
+
+      const done = animation.playOnce(() => ({ draw() {}, destroy() { calls.push("second"); } }));
+      pool.delete(...pointer);
+      const next = createAnimatedProbe().object;
+      next.animation.play(next.animations.test);
+
+      return {
+        calls,
+        completed: await done,
+        reused: next.animation === animation,
+        destroyed: animation.destroyed,
+        listeners: event.size,
+        playing: next.animation.nowPlaying === next.animations.test
+      };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    calls: ["first", "still subscribed", "second"],
+    completed: false,
+    reused: true,
+    destroyed: false,
+    listeners: 0,
+    playing: true
+  });
+});
+
+test("a failed playback destructor cannot leak state into the next pool user", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(async ({ canvas, createAnimatedProbe, pool, destroy }) => {
+    try {
+      const { object, pointer } = createAnimatedProbe();
+      const { animation } = object;
+      const calls: string[] = [];
+      let finishOld!: () => void;
+      animation.events.test.on(() => calls.push("stale listener"));
+      const previous = animation.playOnce((_go, finish) => {
+        finishOld = finish;
+        return {
+          draw() { calls.push("stale frame"); },
+          destroy() { throw new Error("cleanup failed"); }
+        };
+      });
+
+      try {
+        pool.delete(...pointer);
+      } catch (error) {
+        calls.push((error as Error).message);
+      }
+
+      const next = createAnimatedProbe().object;
+      const current = next.animation.playOnce(() => ({
+        draw() { calls.push("new frame"); },
+        destroy() { calls.push("new cleanup"); }
+      }));
+
+      finishOld();
+      next.animation.events.test.emit("test");
+      canvas.events.main.emit({ ctx: canvas.context, now: 1, delta: 0.01 });
+      next.animation.stop();
+      return { reused: next === object, calls, results: await Promise.all([previous, current]) };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    reused: true,
+    calls: ["cleanup failed", "new frame", "new cleanup"],
+    results: [false, false]
+  });
+});
+
+test("replacing playback respects a newer animation started by its destructor", async ({ page }) => {
+  const scene = await createScene(page);
+  const calls = await scene.evaluate(async ({ createProbe, destroy }) => {
+    try {
+      const { animation } = createProbe().object;
+      const calls: string[] = [];
+      animation.play(() => ({
+        draw() {},
+        destroy() {
+          animation.play(() => ({ draw() {}, destroy() { calls.push("new cleanup"); } }));
+        }
+      }));
+
+      const interrupted = animation.playOnce(() => {
+        calls.push("superseded start");
+        return { draw() {} };
+      });
+
+      animation.stop();
+
+      if (!(await interrupted)) {
+        calls.push("interrupted");
+      }
+      return calls;
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(calls).toEqual(["new cleanup", "interrupted"]);
+});
+
+test("destroying an unused object does not create its animation controller", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const reads = await scene.evaluate(({ createProbe, pool, destroy }) => {
+    const { object, pointer } = createProbe();
+    let count = 0;
+    Object.defineProperty(object, "animation", {
+      get() {
+        count++;
+        return undefined;
+      }
+    });
+
+    try {
+      pool.delete(...pointer);
+      return count;
+    } finally {
+      Reflect.deleteProperty(object, "animation");
+      destroy();
+    }
+  });
+
+  expect(reads).toBe(0);
+});
+
+test("a failing stop hook does not skip the remaining destructors", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(async ({ createProbe, createColorAnimation, registerAnimationHook, destroy }) => {
+    const { object } = createProbe();
+    const calls: string[] = [];
+    registerAnimationHook("failStop", {
+      stop: () => () => {
+        calls.push("failed");
+        throw new Error("stop failed");
+      }
+    });
+    registerAnimationHook("recordStop", {
+      stop: () => () => { calls.push("last"); }
+    });
+    const bitmap = createColorAnimation({ stop: { failStop: true, recordStop: true } });
+
+    try {
+      const done = object.animation.playOnce(bitmap);
+      try {
+        object.animation.stop();
+      } catch (error) {
+        calls.push((error as Error).message);
+      }
+      object.animation.stop();
+      return { calls, completed: await done };
+    } finally {
+      destroy();
+      bitmap.image.close();
+    }
+  });
+
+  expect(result).toEqual({ calls: ["failed", "last", "stop failed"], completed: false });
+});
+
+test("a failed start releases the instance and leaves the controller usable", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(async ({ createProbe, destroy }) => {
+    const { object } = createProbe();
+    const { render } = object;
+    const { setDrawHook } = render;
+    let stops = 0;
+    let message = "";
+
+    try {
+      render.setDrawHook = () => { throw new Error("render failed"); };
+      try {
+        await object.animation.playOnce(() => ({ draw() {}, destroy() { stops++; } }));
+      } catch (error) {
+        message = (error as Error).message;
+      } finally {
+        render.setDrawHook = setDrawHook;
+      }
+
+      const stopped = object.animation.nowPlaying == null;
+      object.animation.play(() => ({ draw() {} }));
+      return { message, stops, stopped, restarted: object.animation.nowPlaying != null };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ message: "render failed", stops: 1, stopped: true, restarted: true });
+});
+
+test("decorated bitmaps preserve their source, hooks and final frame", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({
+    canvas, createAnimatedProbe, createColorAnimation, destroy, decorators, registerAnimationHook
+  }) => {
+    const calls: string[] = [];
+    registerAnimationHook("probe", {
+      frame: () => () => { calls.push("blue"); }
+    });
+    const bitmap = createColorAnimation({ frames: { blue: { probe: true } } }, [
+      { name: "translateTo", options: { x: 10, duration: 200 } }
+    ]);
+
+    bitmap.name = "test";
+    try {
+      const { object } = createAnimatedProbe();
+      object.x = -10;
+      object.y = 10;
+      const { animation } = object;
+      animation.events.test.on((id) => calls.push(id));
+      const shifted = decorators.translate(bitmap, { x: 20 });
+      const entry = decorators.clip(shifted, { bottom: 10 });
+      const done = animation.playOnce(entry);
+
+      for (const now of [1, 101, 201, 301]) {
+        animation.ensurePlayingOnce(entry);
+        canvas.events.main.emit({ ctx: canvas.context, now, delta: 0.1 });
+      }
+
+      const pixel = [...canvas.canvas.getContext("2d")!.getImageData(20, 89, 1, 1).data];
+      return {
+        calls, pixel, same: animation.nowPlaying === entry && animation.source === bitmap,
+        geometry: [object.x, object.y, object.width, object.height], completed: await done
+      };
+    } finally {
+      destroy();
+      bitmap.image.close();
+    }
+  });
+
+  expect(result).toEqual({
+    calls: ["red", "red", "blue", "blue"], pixel: [0, 0, 255, 255],
+    same: true, geometry: [-10, 10, 1, 1], completed: true
+  });
+});
+
+test("the same procedural factory can finish a single pass or keep looping", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({ canvas, createProbe, destroy }) => {
+    const { object } = createProbe();
+    const { animation } = object;
+    let advances = 0;
+    const source: AnimationFactory = (_, finish) => ({
+      draw() {},
+      advance() {
+        advances++;
+        finish();
+      }
+    });
+
+    try {
+      const tick = (now: number) => canvas.events.main.emit({ ctx: canvas.context, now, delta: 0.1 });
+      animation.play(source);
+      tick(1);
+      tick(101);
+      const looping = animation.looping === source && !animation.finished;
+      const loopAdvances = advances;
+
+      const done = animation.playOnce(source);
+      tick(201);
+      tick(301);
+      return { looping, loopAdvances, advances, completed: await done };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ looping: true, loopAdvances: 2, advances: 3, completed: true });
+});
+
+test("procedural decorators compose once, restore the context and preserve finish", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({ canvas, createProbe, destroy, decorators }) => {
+    const { object } = createProbe();
+    const calls: string[] = [];
+    const source = (_go: unknown, finish: () => void) => ({
+      draw() {
+        const transform = canvas.canvas.getContext("2d")!.getTransform();
+        calls.push(transform.b === 1 && transform.c === -1 ? "rotated" : "unrotated");
+      },
+      advance() { finish(); },
+      destroy() { calls.push("destroy"); }
+    });
+
+    try {
+      const inner = decorators.decorate(source, (_, draw) => {
+        calls.push("setup");
+        return (frame) => {
+          calls.push("inner");
+          draw(frame);
+        };
+      });
+
+      const rotated = decorators.rotate(inner, { angle: Math.PI / 2 });
+      const outer = decorators.decorate(rotated, (_, draw) => (frame) => {
+        calls.push("outer");
+        draw(frame);
+      });
+
+      const done = object.animation.playOnce(outer);
+      for (const now of [1, 2]) {
+        canvas.events.main.emit({ ctx: canvas.context, now, delta: 0.01 });
+      }
+      object.animation.stop();
+      return { calls, completed: await done, restored: canvas.canvas.getContext("2d")!.getTransform().isIdentity };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    calls: ["setup", "outer", "inner", "rotated", "outer", "inner", "rotated", "destroy"],
+    completed: true, restored: true
+  });
+});
+
+test("ensurePlaying preserves a pending animation and its final frame", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(async ({ canvas, createProbe, createColorAnimation, destroy }) => {
+    try {
+      const { object } = createProbe({});
+      const animation = createColorAnimation();
+      const done = object.animation.playOnce(animation);
+
+      for (const now of [1, 101, 201, 301]) {
+        object.animation.ensurePlaying(animation);
+        canvas.events.main.emit({ ctx: canvas.context, now, delta: 0.01 });
+      }
+
+      object.animation.play(() => ({ draw() {} }));
+      return await done;
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toBe(true);
+});
+
+test("ensurePlayingOnce holds the last frame and resets on replacement and pool reuse", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(({ canvas, pool, createProbe, createColorAnimation, destroy }) => {
+    try {
+      const { object, pointer } = createProbe({});
+      const bitmap = createColorAnimation();
+      const { animation } = object;
+      animation.play(bitmap);
+      const states = [];
+      for (const now of [1, 501, 1001, 1501]) {
+        animation.ensurePlayingOnce(bitmap);
+        canvas.events.main.emit({ ctx: canvas.context, now, delta: 0.5 });
+        states.push(animation.finished);
+      }
+
+      animation.play(bitmap);
+      states.push(animation.finished);
+      animation.ensurePlayingOnce(bitmap);
+      for (const now of [2001, 2501, 3001]) {
+        canvas.events.main.emit({ ctx: canvas.context, now, delta: 0.5 });
+      }
+      states.push(animation.finished);
+      pool.delete(...pointer);
+      const next = createProbe({}).object;
+      states.push(next.animation.finished);
+      return { states, reused: next === object };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ states: [false, false, true, true, false, true, false], reused: true });
+});
+
+test("playOnce holds the final bitmap and settles interrupted playbacks", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(async ({ canvas, pool, createProbe, createColorAnimation, destroy }) => {
+    try {
+      const { object, pointer } = createProbe({ x: 10, y: 10 });
+      const animation = createColorAnimation();
+      const tick = (now: number) => canvas.events.main.emit({ ctx: canvas.context, now, delta: 0.01 });
+      const bitmap = object.animation.playOnce(animation);
+      tick(1);
+      tick(101);
+      tick(201);
+      tick(301);
+      const pixel = [...canvas.canvas.getContext("2d")!.getImageData(10, 89, 1, 1).data];
+
+      const interrupted = object.animation.playOnce(animation);
+      const times: number[] = [];
+      const procedural = object.animation.playOnce((_go, finish) => ({
+        draw({ elapsed }) {
+          times.push(elapsed);
+          if (elapsed >= 100) {
+            finish();
+          }
+        }
+      }));
+
+      tick(401);
+      tick(501);
+      tick(601);
+      const replaced = object.animation.playOnce(() => ({ draw() {} }));
+      object.animation.play(animation);
+      const discarded = object.animation.playOnce(animation);
+      pool.delete(...pointer);
+
+      return { pixel, times, results: await Promise.all([bitmap, interrupted, procedural, replaced, discarded]) };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    pixel: [0, 0, 255, 255],
+    times: [0, 100, 100],
+    results: [true, false, true, false, false]
+  });
+});
+
+test("playOnce accepts synchronous completion and ignores duplicate finish calls", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(async ({ canvas, createProbe, destroy }) => {
+    try {
+      const { animation } = createProbe().object;
+      const times: number[] = [];
+      const done = animation.playOnce((_go, finish) => {
+        finish();
+        return {
+          draw({ elapsed }) {
+            times.push(elapsed);
+            finish();
+          },
+          advance() { times.push(-1); }
+        };
+      });
+
+      for (const now of [1, 101]) {
+        canvas.events.main.emit({ ctx: canvas.context, now, delta: 0.01 });
+      }
+
+      animation.stop();
+      return { times, completed: await done };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ times: [0, 0], completed: true });
+});
+
+test("playOnce stops looping audio when a culled bitmap finishes", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(async ({ canvas, createProbe, createSoundAnimation, getAudioContext, destroy }) => {
+    try {
+      const { object } = createProbe({ x: 1000, y: 10 });
+      const context = getAudioContext();
+      const animation = createSoundAnimation(context.createBuffer(1, 4096, context.sampleRate));
+      const stop = object.sound.stop.bind(object.sound);
+      let stops = 0;
+      object.sound.stop = (sound) => {
+        stops++;
+        stop(sound);
+      };
+
+      const done = object.animation.playOnce(animation);
+      const before = stops;
+      for (const now of [1, 101, 201]) {
+        canvas.events.main.emit({ ctx: canvas.context, now, delta: 0.01 });
+      }
+
+      const held = object.animation.nowPlaying === animation;
+      object.animation.stop();
+      const completedStops = stops - before;
+
+      const interrupted = object.animation.playOnce(animation);
+      const beforeStop = stops;
+      object.animation.stop();
+
+      return { finished: await done, held, completedStops, interrupted: await interrupted, cancelledStops: stops - beforeStop };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ finished: true, held: true, completedStops: 1, interrupted: false, cancelledStops: 1 });
+});
 
 test("reusing an object resets its position and size", async ({ page }) => {
   const scene = await createScene(page);
@@ -177,7 +874,7 @@ test("inspection shows the top object or every overlapping object in draw order"
 
     for (const object of [first, second]) {
       object.resize(20, 20);
-      object.play(function still() {
+      object.animation.play(function still() {
         return { draw() {} };
       });
     }
@@ -228,14 +925,14 @@ test("inspection keeps the animation shown in the last rendered frame", async ({
     const { object } = createProbe({ x: 10, y: 10, debug: { inspect: true } });
     object.resize(20, 20);
 
-    object.play(function first() {
+    object.animation.play(function first() {
       return { draw() {} };
     });
 
     const ctx = canvas.context;
     canvas.events.main.emit({ ctx, now: 1, delta: 0 });
 
-    object.play(function second() {
+    object.animation.play(function second() {
       return { draw() {} };
     });
 
@@ -272,7 +969,7 @@ test("an offscreen bitmap keeps advancing and emitting frame events", async ({ p
     object.y = 10;
     const events: string[] = [];
     object.animation.events.test.on((id) => events.push(id));
-    object.play(animation);
+    object.animation.play(animation);
 
     try {
       const ctx = canvas.context;
@@ -299,8 +996,8 @@ test("animation hooks follow play, sprite IDs and stop while offscreen", async (
     const { object } = createAnimatedProbe();
     const events: unknown[] = [];
     registerAnimationHook("record", {
-      play: (_animation, value) => () => {
-        events.push(value);
+      play: (_animation, value) => (owner) => {
+        events.push(value, owner.width, owner.height);
         return () => { events.push("cleanup"); };
       },
 
@@ -315,7 +1012,7 @@ test("animation hooks follow play, sprite IDs and stop while offscreen", async (
     });
 
     object.x = 1000;
-    object.play(animation);
+    object.animation.play(animation);
 
     try {
       const ctx = canvas.context;
@@ -323,7 +1020,7 @@ test("animation hooks follow play, sprite IDs and stop while offscreen", async (
         canvas.events.main.emit({ ctx, now, delta: 0 });
       }
 
-      object.play(() => ({ draw() {} }));
+      object.animation.play(() => ({ draw() {} }));
       canvas.events.main.emit({ ctx, now: 203, delta: 0 });
       return events;
     } finally {
@@ -332,7 +1029,7 @@ test("animation hooks follow play, sprite IDs and stop while offscreen", async (
     }
   });
 
-  expect(result).toEqual(["play", "red", "blue", "red", "cleanup", "stop"]);
+  expect(result).toEqual(["play", 1, 1, "red", "blue", "red", "cleanup", "stop"]);
 });
 
 test("animation listeners do not survive pool reuse", async ({ page }) => {
@@ -397,8 +1094,8 @@ test("play preserves auxiliary render listeners until destroy", async ({ page })
       ticks++;
     });
 
-    object.play(() => ({ draw() {} }));
-    object.play(() => ({ draw() {} }));
+    object.animation.play(() => ({ draw() {} }));
+    object.animation.play(() => ({ draw() {} }));
 
     const subscribed = canvas.events.main.size;
 
@@ -411,7 +1108,7 @@ test("play preserves auxiliary render listeners until destroy", async ({ page })
       subscribed,
       ticks,
       remaining: canvas.events.main.size,
-      playing: object.nowPlaying
+      playing: object.animation.nowPlaying
     };
 
     destroy();
@@ -431,7 +1128,7 @@ test("switching playback keeps its render position and restarts elapsed time", a
     const elapsed: number[] = [];
     const ctx = canvas.context;
 
-    object.play(() => ({
+    object.animation.play(() => ({
       draw: (frame) => {
         calls.push("first");
         elapsed.push(frame.elapsed);
@@ -447,7 +1144,7 @@ test("switching playback keeps its render position and restarts elapsed time", a
     emit(1);
     emit(2);
 
-    object.play(() => ({
+    object.animation.play(() => ({
       draw: (frame) => {
         calls.push("second");
         elapsed.push(frame.elapsed);
@@ -466,6 +1163,38 @@ test("switching playback keeps its render position and restarts elapsed time", a
     calls: ["first", "later", "first", "later", "second", "later", "second", "later"],
     elapsed: [0, 1, 0, 1]
   });
+});
+
+test("suspension respects a paused route and resets on pool reuse", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(({ createProbe, pool, tick, destroy }) => {
+    try {
+      const { object, pointer } = createProbe({ x: 0, y: 0 });
+      const { status, movement } = object;
+      status.suspend();
+      movement.follow({ at: (time) => [time * 10, 0] });
+      tick(1, 1000);
+      const suspendedX = object.x;
+      movement.pause();
+      status.resume();
+      tick(1, 2000);
+      const pausedX = object.x;
+      movement.resume();
+      tick(1, 3000);
+      const resumedX = object.x;
+      status.suspend();
+      pool.delete(...pointer);
+      const next = createProbe().object;
+      return {
+        suspendedX, pausedX, resumedX, reused: next === object,
+        suspended: next.status.suspended, listeners: next.status.events.suspendChange.size
+      };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ suspendedX: 0, pausedX: 0, resumedX: 10, reused: true, suspended: false, listeners: 0 });
 });
 
 test("object sound follows object sleep and game pause, then stops on destroy", async ({ page }) => {
@@ -528,6 +1257,8 @@ test("object sound follows object sleep and game pause, then stops on destroy", 
       originalSound.play(animation.sounds.default);
       const rebound = soundListeners();
 
+      object.status.suspend();
+      object.status.resume();
       object.status.sleep();
       object.status.wake();
       game.status.pause();
@@ -693,17 +1424,17 @@ test("animation default sound follows playback while manual sounds remain indepe
       const silent = createSilentAnimation();
       const counts = () => [starts, stops];
 
-      object.play(animation);
+      object.animation.play(animation);
       const first = counts();
       const baseVolume = Number(gains[0]!.gain.value.toFixed(2));
 
       object.sound.volume = 0.5;
       const adjustedVolume = Number(gains[0]!.gain.value.toFixed(2));
 
-      object.ensurePlaying(animation);
+      object.animation.ensurePlaying(animation);
       const ensured = counts();
 
-      object.play(animation);
+      object.animation.play(animation);
       const restarted = counts();
 
       const manual = { buffer, loop: true, volume: 0.2 };
@@ -711,7 +1442,7 @@ test("animation default sound follows playback while manual sounds remain indepe
       object.sound.ensurePlaying(manual);
       const manualEnsured = counts();
 
-      object.play(silent);
+      object.animation.play(silent);
       const silentAnimation = counts();
 
       const proceduralSounds = {
@@ -719,11 +1450,11 @@ test("animation default sound follows playback while manual sounds remain indepe
         cue: { buffer, loop: false, volume: 0.8 }
       };
 
-      object.play(() => ({ draw() {}, sounds: proceduralSounds }));
+      object.animation.play(() => ({ draw() {}, sounds: proceduralSounds }));
       const proceduralDefault = counts();
 
       object.sound.play(proceduralSounds.cue);
-      object.play(silent);
+      object.animation.play(silent);
       const proceduralStopped = counts();
 
       object.destroy();

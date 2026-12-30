@@ -1,70 +1,140 @@
-import { AnimationPlayback } from "#engine/animation/animation-sequence";
+import { DecoratedAnimation } from "#engine/animation/decorators";
+import { alignmentOffset } from "#engine/game-objects/game-object/render/alignment";
+import { ServantObject } from "#engine/game-objects/servant-object";
+import { AnimationInstance } from "#engine/game-objects/game-object/animation";
 
-import type { LoadedAnimation } from "#engine/animation/loaded-animation";
-import type { FrameEffects, SpriteAnchorX, SpriteAnchorY } from "#engine/animation/types";
-import type { RenderContext } from "#engine/rendering";
+import type { AnimationFrames, LoadedAnimation } from "#engine/animation";
+import type { SpriteFrame } from "#engine/animation/frame";
+import type { RenderPayload } from "#engine/game";
+import type { GameObject } from "#engine/game-objects/game-object";
+import type { AnimationTarget } from "#engine/game-objects/game-object/animation";
 import type { BBoxTuple } from "#engine/rtree";
 
-export class AnimationLayer {
-  readonly #camera: Readonly<{ x: number; y: number }>;
+import type * as t from "#engine/game-objects/game-object/render/types";
 
-  readonly #effects: FrameEffects;
-  readonly #playback: AnimationPlayback;
+export class AnimatedSprite extends ServantObject implements AnimationTarget {
+  readonly source: LoadedAnimation;
+  readonly options: Readonly<Required<t.AnimatedSpriteOptions>>;
 
-  readonly #anchorX: SpriteAnchorX;
-  readonly #anchorY: SpriteAnchorY;
+  get scale(): number {
+    return this.options.effects.scale ?? 1;
+  }
+
+  get width(): number {
+    return this.source.maxWidth * this.scale;
+  }
+
+  get height(): number {
+    return this.source.maxHeight * this.scale;
+  }
+
+  get finished(): boolean {
+    return this.#instance.finished;
+  }
+
+  readonly #instance: AnimationInstance;
+  readonly #payload: t.ReusableRenderPayload;
+
+  #frames: AnimationFrames<SpriteFrame>;
+  #elapsed = 0;
 
   constructor(
-    animation: LoadedAnimation,
-    camera: Readonly<{ x: number; y: number }>,
-    effects: FrameEffects,
-    anchorX: SpriteAnchorX = "left",
-    anchorY: SpriteAnchorY = "bottom"
+    go: GameObject,
+    animation: t.SpriteSource,
+    payload: t.ReusableRenderPayload,
+    opts: t.AnimatedSpriteOptions = {}
   ) {
-    this.#playback = new AnimationPlayback(animation);
-    this.#camera = camera;
-    this.#effects = effects;
-    this.#anchorX = anchorX;
-    this.#anchorY = anchorY;
+    super(go);
+
+    this.source = animation instanceof DecoratedAnimation ? animation.source : animation;
+
+    this.options = {
+      anchorX: opts.anchorX ?? "left",
+      anchorY: opts.anchorY ?? "bottom",
+      effects: opts.effects == null ? go.effects : { ...go.effects, ...opts.effects },
+      once: opts.once ?? false
+    };
+
+    this.#payload = payload;
+    this.#frames = this.source.getSpriteFrames(this.options.effects);
+
+    this.#instance = this.onDestroy(new AnimationInstance(go, animation, {
+      once: this.options.once,
+      target: this
+    }));
+
+    try {
+      this.#instance.init();
+
+      if (go.destroyed) {
+        this.destroy();
+      }
+
+    } catch (err) {
+      this.destroy();
+      throw err;
+    }
   }
 
   advance(elapsed: number) {
-    this.#playback.advance(elapsed);
+    if (!this.finished && !this.destroyed) {
+      this.#elapsed = elapsed;
+      this.#instance.advance(elapsed);
+    }
   }
 
   getCollisionBounds(x: number, y: number): BBoxTuple {
-    const { animation } = this.#playback;
-    const effectScale = this.#effects.scale ?? 1;
+    const { width, height, scale } = this;
+    const left = x - alignmentOffset(this.options.anchorX, width);
+    const bottom = y - alignmentOffset(this.options.anchorY, height);
 
-    const width = animation.maxWidth * effectScale;
-    const height = animation.maxHeight * effectScale;
-
-    const left = x - this.#anchorOffset(this.#anchorX, "right", width);
-    const bottom = y - this.#anchorOffset(this.#anchorY, "top", height);
-
-    return animation.getCollisionBounds([left, bottom, left + width, bottom + height], effectScale);
+    return this.source.getCollisionBounds([left, bottom, left + width, bottom + height], scale);
   }
 
-  draw(ctx: RenderContext, x: number, y: number) {
-    const { animation, frameIndex } = this.#playback;
+  draw(frame: RenderPayload, x: number, y: number) {
+    if (this.destroyed || this.go.status.hidden) {
+      return;
+    }
 
-    const image = animation.getSpriteFrame(frameIndex, this.#effects);
-    const anchorWidth = this.#anchorOffset(this.#anchorX, "right", image.width);
-    const anchorHeight = this.#anchorOffset(this.#anchorY, "bottom", image.height);
+    const { width, height, scale } = this;
 
-    const left = Math.round(x - anchorWidth) - Math.round(this.#camera.x);
-    const top = ctx.canvas.height - Math.round(y) + Math.round(this.#camera.y) - Math.round(anchorHeight);
+    const left = x - alignmentOffset(this.options.anchorX, width);
+    const bottom = y - alignmentOffset(this.options.anchorY, height);
 
-    if (left < ctx.canvas.width && top < ctx.canvas.height && left + image.width > 0 && top + image.height > 0) {
-      ctx.drawFrame(image, left, top);
+    // Декоратор может нарисовать другой спрайт до завершения текущего вызова
+    let payload = this.#payload;
+    while (payload.locked) {
+      payload = payload.getNested();
+    }
+
+    payload.update(frame, this.#elapsed, left, bottom);
+    payload.width = width;
+    payload.height = height;
+    payload.scale = scale;
+    payload.locked = true;
+
+    try {
+      this.#instance.draw(payload);
+
+    } finally {
+      payload.locked = false;
     }
   }
 
-  #anchorOffset(anchor: string, full: string, size: number): number {
-    if (anchor === "center") {
-      return size / 2;
+  drawBitmap({ ctx, frameIndex, x, y, width, height, decorated }: t.BitmapRenderPayload) {
+    const { effects, anchorX, anchorY } = this.options;
+
+    if (!this.#frames.matches(effects)) {
+      this.#frames = this.source.getSpriteFrames(effects);
     }
 
-    return anchor === full ? size : 0;
+    const image = this.#frames.get(frameIndex);
+    const left = x + alignmentOffset(anchorX, width - image.width);
+    const bottom = y + alignmentOffset(anchorY, height - image.height);
+    const top = ctx.canvas.height - bottom - image.height;
+
+    if (decorated || this.go.render.isVisibleInViewport(left, top, left + image.width, top + image.height)) {
+      ctx.drawFrame(image, Math.round(left), Math.round(top));
+    }
   }
 }

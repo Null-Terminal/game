@@ -115,16 +115,16 @@ for (const { launchSpeed, hardImpact } of [
         const stopped = player.stats.vy === 0;
         const damage = hp - player.stats.hp;
         step(1 / 60, 32);
-        const fell = player.nowPlaying === player.animations.fall;
+        const fell = player.animation.nowPlaying === player.animations.fall;
 
         let landedHard = false;
         for (let frame = 3; frame <= 60 && !landedHard; frame++) {
           step(1 / 60, frame * 16);
-          landedHard = player.nowPlaying === player.animations.land;
+          landedHard = player.animation.nowPlaying === player.animations.land;
         }
 
         return {
-          stopped, fell, landedHard, boardIntact: middle.nowPlaying === middle.options.show,
+          stopped, fell, landedHard, boardIntact: middle.animation.nowPlaying === middle.options.show,
           damage, gravity, damagePerSpeedUnit: ceilingImpact.damagePerSpeedUnit
         };
       } finally {
@@ -236,14 +236,14 @@ for (const boosted of [false, true]) {
 
         const tookDamage = player.stats.hp < hpBefore;
         step(1 / 60, ++frame * 1000 / 60);
-        const fell = player.nowPlaying === player.animations.fall && player.stats.vy < 0;
+        const fell = player.animation.nowPlaying === player.animations.fall && player.stats.vy < 0;
 
         for (let remaining = 60; remaining > 0 && !player.stats.onGround; remaining--) {
           step(1 / 60, ++frame * 1000 / 60);
         }
         step(1 / 60, ++frame * 1000 / 60);
 
-        const landedHard = player.nowPlaying === player.animations.land;
+        const landedHard = player.animation.nowPlaying === player.animations.land;
         const thrustStillOff = !player.isJetpackThrustActive;
 
         player.x = 800;
@@ -272,7 +272,7 @@ test("a side contact leaves the plank intact", async ({ page }) => {
     try {
       middle.visit(player, CollisionStatus.LeftCollision);
       middle.visit(player, CollisionStatus.RightCollision);
-      return middle.nowPlaying === middle.options.show;
+      return middle.animation.nowPlaying === middle.options.show;
     } finally {
       destroy();
     }

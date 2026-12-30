@@ -8,7 +8,7 @@ test("fuel pickup refills a partial tank and disappears", async ({ page }) => {
   const result = await scene.evaluate(({ player, createPickup, destroy }) => {
     player.updateStats(() => ({ fuel: 900 }));
     let sounds = 0;
-    player.sound.play = () => { sounds++; };
+    player.sound.play = () => ++sounds;
 
     const fuel = createPickup("fuel");
     fuel.visit(player);
@@ -33,7 +33,7 @@ test("a full tank does not consume fuel pickup", async ({ page }) => {
 
   const result = await scene.evaluate(({ player, createPickup, destroy }) => {
     let sounds = 0;
-    player.sound.play = () => { sounds++; };
+    player.sound.play = () => ++sounds;
 
     const fuel = createPickup("fuel");
     fuel.visit(player);
@@ -61,10 +61,10 @@ test("a pickup without a sound on its current animation is silent", async ({ pag
   const result = await scene.evaluate(({ player, createPickup, destroy }) => {
     player.updateStats(() => ({ fuel: 900 }));
     let sounds = 0;
-    player.sound.play = () => { sounds++; };
+    player.sound.play = () => ++sounds;
 
     const pickup = createPickup("fuel");
-    pickup.play(() => ({ draw() {} }));
+    pickup.animation.play(() => ({ draw() {} }));
     pickup.visit(player);
 
     const result = { fuel: player.stats.fuel, consumed: pickup.destroyed, sounds };
@@ -81,7 +81,7 @@ test("medkit heals up to the maximum health", async ({ page }) => {
   const result = await scene.evaluate(({ player, createPickup, destroy }) => {
     player.updateStats(() => ({ hp: 90 }));
     let sounds = 0;
-    player.sound.play = () => { sounds++; };
+    player.sound.play = () => ++sounds;
 
     const medkit = createPickup("medkit");
     medkit.visit(player);

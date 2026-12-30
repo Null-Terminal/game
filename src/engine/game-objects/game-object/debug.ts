@@ -3,7 +3,7 @@ import { ServantObject } from "#engine/game-objects/servant-object";
 
 import type { GameObject } from "#engine/game-objects/game-object";
 import type { DebugBounds, DebugPart } from "#engine/game-objects/game-object/debug/types";
-import type { ObjectRenderPayload } from "#engine/game-objects/game-object/render/servant";
+import type { ObjectRenderPayload } from "#engine/game-objects/game-object/render";
 import type { RenderContext } from "#engine/rendering";
 
 export type * from "#engine/game-objects/game-object/debug/types";
@@ -78,7 +78,7 @@ export class GameObjectDebug<T extends GameObject = GameObject> extends ServantO
         right,
         bottom,
         frame,
-        animation: part?.animation ?? this.go.nowPlaying,
+        animation: part?.animation ?? this.go.animation.source,
         part: part?.name ?? null
       });
     }
@@ -121,7 +121,7 @@ export class GameObjectDebug<T extends GameObject = GameObject> extends ServantO
       parts.push(part.name);
     }
 
-    const playing = part?.animation ?? go.nowPlaying;
+    const playing = part?.animation ?? go.animation.source;
 
     if (playing instanceof LoadedAnimation) {
       const name = playing.name || "animation";
@@ -150,7 +150,7 @@ export class GameObjectDebug<T extends GameObject = GameObject> extends ServantO
       return part.frame ?? null;
     }
 
-    if (!(this.go.nowPlaying instanceof LoadedAnimation)) {
+    if (!(this.go.animation.source instanceof LoadedAnimation)) {
       return null;
     }
 

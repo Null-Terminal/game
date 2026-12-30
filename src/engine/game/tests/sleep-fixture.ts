@@ -8,11 +8,11 @@ class Probe extends ColliderObject {
 
   override init() {
     this.motion.toKinematic();
-    this.play(() => ({ draw: () => this.renderTicks++ }));
+    this.animation.play(() => ({ draw: () => this.renderTicks++ }));
   }
 }
 
-export async function createSleepScene(options: Pick<GameSleepOptions, "wakeBatchSize"> = {}) {
+export async function createSleepScene(opts: Pick<GameSleepOptions, "wakeBatchSize"> = {}) {
   const element = document.getElementById("game") as HTMLCanvasElement;
   const canvas = new RenderCanvas(element, { width: 100, height: 100, backend: "2d" });
   const settings = new GameSettings({
@@ -20,7 +20,7 @@ export async function createSleepScene(options: Pick<GameSleepOptions, "wakeBatc
   });
 
   const game = Game.camera(new Camera()).settings(settings).create(canvas, {
-    sleep: { wakeDistanceFactor: 0.5, ...options }
+    sleep: { wakeDistanceFactor: 0.5, ...opts }
   });
 
   const world = await game.loadLevel(async () => new World({ persistentObjects: [] }));

@@ -26,13 +26,13 @@ export class PersonObjectRender extends GameObjectRender<PersonObject> {
   readonly #smokeBursts: SmokeBurst[] = [];
 
   resetMovementSpriteOffsets() {
-    this.setVisualOffsetX(0);
-    this.setVisualOffsetY(0);
+    this.visualOffsetX = 0;
+    this.visualOffsetY = 0;
   }
 
   playMovementPose(pose: MovementPose) {
     const animation = this.go.animations[animationByPose[pose]];
-    this.go.ensurePlaying(animation);
+    this.go.animation.ensurePlaying(animation);
     return animation;
   }
 
@@ -40,10 +40,10 @@ export class PersonObjectRender extends GameObjectRender<PersonObject> {
     const { go } = this;
     const { effects: { scale }, animations: { fly, flyForward, takeoff } } = go;
 
-    this.setVisualOffsetX((go.width - animation.maxWidth * scale) / 2);
+    this.visualOffsetX = (go.width - animation.maxWidth * scale) / 2;
 
     if (animation === fly || animation === flyForward) {
-      this.setVisualOffsetY((animation.maxHeight - takeoff.maxHeight) * scale);
+      this.visualOffsetY = (animation.maxHeight - takeoff.maxHeight) * scale;
     }
   }
 

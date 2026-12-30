@@ -45,7 +45,7 @@ export class RoadObject extends GameObject<RoadOptions> {
     support: ({ asphalt }) => [ColliderObject, {
       bbox: asphalt.show.getCollisionBounds(asphalt.bbox, asphalt.effects?.scale),
       visitors: asphalt.show.visitors
-    }],
+    }]
   });
 
   init() {}

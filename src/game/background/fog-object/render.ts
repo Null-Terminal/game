@@ -1,7 +1,7 @@
 import { GameObjectRender } from "#engine/game-objects";
 
-import type { AnimationInstance, DebugBounds, ObjectRenderPayload } from "#engine/game-objects";
-
+import type { AnimationDriver } from "#engine/animation";
+import type { DebugBounds, ObjectRenderPayload } from "#engine/game-objects";
 import type { RenderContext } from "#engine/rendering";
 
 import { FogTexture, type FogStrip } from "#game/background/fog-object/texture";
@@ -19,7 +19,7 @@ export class FogObjectRender extends GameObjectRender<FogObject> {
   #appearance: FogAppearanceOptions | null = null;
   #visibleBounds: DebugBounds | null = null;
 
-  createPlayback(appearance: FogAppearanceOptions): AnimationInstance {
+  createDriver(appearance: FogAppearanceOptions): AnimationDriver {
     this.#builder = new FogTexture(appearance.texture);
     this.#appearance = appearance;
 
@@ -57,7 +57,7 @@ export class FogObjectRender extends GameObjectRender<FogObject> {
 
     const texture = this.#texture;
     const { opacity, speed, sway = 0, flow = false } = this.#appearance!;
-    const { scrollFactor, bbox } = this.go.options;
+    const { scrollFactor, bbox, cutout } = this.go.options;
 
     const factorX = scrollFactor?.[0] ?? 0.1;
     const factorY = scrollFactor?.[1] ?? scrollFactor?.[0] ?? 1;
@@ -96,15 +96,43 @@ export class FogObjectRender extends GameObjectRender<FogObject> {
       ctx.clip();
     }
 
-    if (flow) {
-      const slowerScroll = Math.round(
-        cameraX + elapsed / 1000 * speed * 0.55 + texture.image.width / 3 - originX
-      );
+    const drawBand = () => {
+      if (flow) {
+        const slowerScroll = Math.round(
+          cameraX + elapsed / 1000 * speed * 0.55 + texture.image.width / 3 - originX
+        );
 
-      this.#drawRepeatedStrip(ctx, texture, slowerScroll, screenTop, viewWidth);
+        this.#drawRepeatedStrip(ctx, texture, slowerScroll, screenTop, viewWidth);
+      }
+
+      this.#drawRepeatedStrip(ctx, texture, scroll, screenTop, viewWidth);
+    };
+
+    const hole = cutout?.(this.go);
+    if (hole == null) {
+      drawBand();
+
+    } else {
+      const [minX, minY, maxX, maxY] = hole;
+      const x = frame.getScrollOffsetX();
+      const y = viewHeight + frame.getScrollOffsetY();
+      const top = Math.max(0, textureTop);
+      const bottom = Math.min(viewHeight, textureBottom);
+      const holeLeft = Math.max(left, minX - x);
+      const holeRight = Math.min(right, maxX - x);
+      const holeTop = Math.max(top, y - maxY);
+      const holeBottom = Math.min(bottom, y - minY);
+
+      if (holeLeft >= holeRight || holeTop >= holeBottom) {
+        drawBand();
+
+      } else {
+        this.#drawRegion(ctx, left, top, right, holeTop, drawBand);
+        this.#drawRegion(ctx, left, holeTop, holeLeft, holeBottom, drawBand);
+        this.#drawRegion(ctx, holeRight, holeTop, right, holeBottom, drawBand);
+        this.#drawRegion(ctx, left, holeBottom, right, bottom, drawBand);
+      }
     }
-
-    this.#drawRepeatedStrip(ctx, texture, scroll, screenTop, viewWidth);
     ctx.restore();
 
     if (this.go.options.debug != null && this.go.debug.enabled) {
@@ -116,6 +144,19 @@ export class FogObjectRender extends GameObjectRender<FogObject> {
       }
     }
   };
+
+  #drawRegion(ctx: RenderContext, left: number, top: number, right: number, bottom: number, draw: () => void) {
+    if (left >= right || top >= bottom) {
+      return;
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, top, right - left, bottom - top);
+    ctx.clip();
+    draw();
+    ctx.restore();
+  }
 
   #drawRepeatedStrip(ctx: RenderContext, texture: FogStrip, scroll: number, y: number, width: number) {
     const { image } = texture;
