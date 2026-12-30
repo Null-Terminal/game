@@ -5,7 +5,7 @@ import type { BBoxTuple } from "#engine/rtree";
 import { createArenaPassage } from "#game/components/arena-passage";
 import { stairAscent, stairDescent } from "#game/sprites/character/door";
 
-import type { ArenaPassageOptions } from "#game/components/arena-passage";
+import type { ArenaPassage, ArenaPassageOptions } from "#game/components/arena-passage";
 
 interface StairsOptions extends ArenaPassageOptions {
   // Время смещения к центру прохода в миллисекундах
@@ -17,13 +17,13 @@ interface StairDescentOptions extends StairsOptions {
   edgeY: number;
 }
 
-export function createStairAscent(bbox: BBoxTuple, opts: StairsOptions) {
+export function createStairAscent(bbox: BBoxTuple, opts: StairsOptions): ArenaPassage {
   const duration = opts.alignmentDuration ?? 260;
 
   return createArenaPassage(bbox, opts, (x) => moveTo(stairAscent, { x, duration }));
 }
 
-export function createStairDescent(bbox: BBoxTuple, opts: StairDescentOptions) {
+export function createStairDescent(bbox: BBoxTuple, opts: StairDescentOptions): ArenaPassage {
   const duration = opts.alignmentDuration ?? 420;
 
   return createArenaPassage(bbox, opts, (x) => {

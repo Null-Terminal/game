@@ -9,7 +9,7 @@ import type { GameObject } from "#engine/game-objects";
 
 import { isGrounded } from "#game/visitors/conditions";
 
-import type { ArenaPassageOptions } from "#game/components/arena-passage";
+import type { ArenaPassage, ArenaPassageOptions } from "#game/components/arena-passage";
 
 interface CompositePassageOptions extends ArenaPassageOptions {
   // Ключ прохода в арене для проигрывания выхода при возврате
@@ -26,7 +26,7 @@ interface CompositePassageOptions extends ArenaPassageOptions {
   hintGap?: number;
 }
 
-export function createCompositePassage(spawn: ArenaArrival["spawn"], opts: CompositePassageOptions) {
+export function createCompositePassage(spawn: ArenaArrival["spawn"], opts: CompositePassageOptions): ArenaPassage {
   const { destination, arrivalName, key, name, show, enter, exit } = opts;
   const { label, hintGap = defaultHintSettings.gap } = opts;
 

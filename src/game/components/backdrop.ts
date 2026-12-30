@@ -4,7 +4,7 @@ import { World } from "#engine/game";
 import { BackgroundObject } from "#engine/game-objects";
 
 import type { AnimationFactory, LoadedAnimation } from "#engine/animation";
-import type { WorldObjects } from "#engine/game";
+import type { CameraBounds, WorldObjects } from "#engine/game";
 
 interface BackdropOptions {
   // Левый нижний угол спрайта в мире
@@ -17,6 +17,12 @@ interface BackdropOptions {
   backgroundColor?: string;
 }
 
+export interface Backdrop {
+  origin: FrameAnchor;
+  objects: WorldObjects;
+  camera: { bounds: Required<CameraBounds> };
+}
+
 const fill = (color: string): AnimationFactory => (go) => ({
   draw({ ctx }) {
     const { fillStyle } = ctx;
@@ -26,7 +32,7 @@ const fill = (color: string): AnimationFactory => (go) => ({
   }
 });
 
-export function createBackdrop(animation: LoadedAnimation, opts: BackdropOptions = {}) {
+export function createBackdrop(animation: LoadedAnimation, opts: BackdropOptions = {}): Backdrop {
   const { origin = { x: 0, y: 0 }, name, backgroundColor } = opts;
   const { x, y } = origin;
 

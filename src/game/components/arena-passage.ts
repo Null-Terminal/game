@@ -3,7 +3,7 @@ import { InteractObject } from "#engine/game-objects";
 import { onUse, showHint, when } from "#engine/game-objects/visitors";
 
 import type { Animation } from "#engine/animation";
-import type { ArenaRef } from "#engine/game";
+import type { ArenaArrival, ArenaRef, WorldObjects } from "#engine/game";
 import type { BBoxTuple } from "#engine/rtree";
 
 import { isGrounded } from "#game/visitors/conditions";
@@ -21,7 +21,16 @@ export interface ArenaPassageOptions extends ComponentOptions {
   label?: string;
 }
 
-export function createArenaPassage(bbox: BBoxTuple, opts: ArenaPassageOptions, animate: (centerX: number) => Animation) {
+export interface ArenaPassage {
+  objects: WorldObjects;
+  arrival: ArenaArrival;
+}
+
+export function createArenaPassage(
+  bbox: BBoxTuple,
+  opts: ArenaPassageOptions,
+  animate: (centerX: number) => Animation
+): ArenaPassage {
   const { destination, name, show, label, arrivalName } = opts;
   const [left, bottom, right] = bbox;
 

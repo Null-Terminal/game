@@ -6,5 +6,7 @@ export { createDoor } from "#game/components/door";
 export { createLadder } from "#game/components/ladder";
 export { createStairAscent, createStairDescent } from "#game/components/stairs";
 
-export type { ArenaPassageOptions } from "#game/components/arena-passage";
+export type { ArenaPassage, ArenaPassageOptions } from "#game/components/arena-passage";
+export type { Backdrop } from "#game/components/backdrop";
+export type { Box } from "#game/components/box";
 export type { ComponentOptions } from "#game/components/types";

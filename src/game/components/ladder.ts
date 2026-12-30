@@ -3,6 +3,7 @@ import { BackgroundObject, InteractObject } from "#engine/game-objects";
 import { onUse, showHint, when } from "#engine/game-objects/visitors";
 
 import type { LoadedAnimation } from "#engine/animation";
+import type { WorldObjects } from "#engine/game";
 import type { GameObjectVisitor } from "#engine/game-objects/visitors";
 import type { BBoxTuple } from "#engine/rtree";
 
@@ -23,7 +24,7 @@ interface LadderOptions extends ComponentOptions {
   label?: string;
 }
 
-export function createLadder(ladder: Ladder, opts: LadderOptions) {
+export function createLadder(ladder: Ladder, opts: LadderOptions): WorldObjects {
   const { name, show, bbox: interactionBounds, label = "Взяться за лестницу" } = opts;
   const { bbox, scale } = fitSections(ladder, show);
 

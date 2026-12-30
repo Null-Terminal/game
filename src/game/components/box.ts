@@ -1,5 +1,6 @@
 import { World } from "#engine/game";
 
+import type { WorldObjects } from "#engine/game";
 import type { GameObjectVisitors } from "#engine/game-objects/visitors";
 import type { BBoxTuple } from "#engine/rtree";
 
@@ -13,10 +14,15 @@ interface BoxOptions {
   floorVisitors?: GameObjectVisitors;
 }
 
+export interface Box {
+  objects: WorldObjects;
+  floorY: number;
+}
+
 const thickness = 1;
 
 // Коллайдеры окружают игровую область снаружи
-export function createBox(bounds: BBoxTuple, opts: BoxOptions = {}) {
+export function createBox(bounds: BBoxTuple, opts: BoxOptions = {}): Box {
   const [left, floorY, right, top] = bounds;
   const { floorName, floorVisitors } = opts;
 
