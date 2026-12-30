@@ -1,0 +1,15 @@
+{
+  "params": {
+    "maxWidth": 150
+  },
+  "sprites": [
+    {
+      "x": 46,
+      "y": 92,
+      "width": 440,
+      "height": 240,
+      "duration": 1000,
+      "spriteId": ""
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "params": {
+    "maxHeight": 480
+  },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 2172,
+      "height": 640,
+      "duration": 1000,
+      "spriteId": "",
+      "anchors": {
+        "walkway": {
+          "x": 0,
+          "y": 429
+        },
+        "channelTop": {
+          "x": 0,
+          "y": 530
+        },
+        "channelBottom": {
+          "x": 0,
+          "y": 606
+        }
+      }
+    }
+  ]
+}
