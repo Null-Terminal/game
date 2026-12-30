@@ -133,7 +133,7 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
       return null;
     }
 
-    const bounds: BBoxTuple = [this.x, this.y, this.x + this.width, this.y + this.height];
+    const bounds: BBoxTuple = [this.left, this.bottom, this.right, this.top];
     return bounds.every(Number.isFinite) ? bounds : null;
   }
 
@@ -147,6 +147,23 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
 
   get height() {
     return this.#height;
+  }
+
+  get left(): number {
+    return this.x;
+  }
+
+  get right(): number {
+    // При бесконечном начале оси только bbox сохраняет противоположную границу
+    return this.x === -Infinity ? this.bbox?.[2] ?? Infinity : this.x + this.width;
+  }
+
+  get bottom(): number {
+    return this.y;
+  }
+
+  get top(): number {
+    return this.y === -Infinity ? this.bbox?.[3] ?? Infinity : this.y + this.height;
   }
 
   protected set width(value: number) {
@@ -330,6 +347,11 @@ export abstract class GameObject<T extends go.GameObjectOptions = go.GameObjectO
         }
       }
     });
+  }
+
+  teleport(x: number, y: number) {
+    this.prevX = this.x = x;
+    this.prevY = this.y = y;
   }
 
   isFarFromViewport(distanceScreens: number): boolean {

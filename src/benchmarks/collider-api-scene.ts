@@ -107,7 +107,7 @@ export async function compareColliderApis(movingCount: number, reverse = false):
       }
 
       for (const go of baseline) {
-        baselineWorld.addToWorld(go, baselineWorld.dynamics);
+        baselineWorld.dynamics.insert(go.poolPointer[0], go.poolPointer[1], go.left, go.bottom, go.right, go.top);
       }
 
       updateBaselineMs += performance.now() - start;

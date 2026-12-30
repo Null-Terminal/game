@@ -85,9 +85,8 @@ export abstract class PhysicsObject<T extends GameObjectOptions = GameObjectOpti
     Object.assign(this.stats, patch(this.stats));
   }
 
-  teleport(x: number, y: number) {
-    this.prevX = this.x = x;
-    this.prevY = this.y = y;
+  override teleport(x: number, y: number) {
+    super.teleport(x, y);
     this.#riding = null;
     this.#lastMoveHadSupport = false;
     this.updateStats(() => ({ vx: 0, vy: 0, onGround: false }));

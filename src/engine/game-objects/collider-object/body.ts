@@ -1,5 +1,6 @@
 import type { Subscription } from "#lib/event-emitter";
 
+import { LoadedAnimation } from "#engine/animation";
 import { ifAlive } from "#engine/game-objects/decorators";
 import { ServantObject } from "#engine/game-objects/servant-object";
 
@@ -171,6 +172,13 @@ export class CollisionBody extends ServantObject<ColliderObject> {
     }
   }
 
+  teleported() {
+    const { go } = this;
+    this.#lastX = go.x;
+    this.#lastY = go.y;
+    this.geometryChanged();
+  }
+
   geometryChanged() {
     if (this.#shouldSyncStatic) {
       this.#syncStatic();
@@ -210,16 +218,14 @@ export class CollisionBody extends ServantObject<ColliderObject> {
       return;
     }
 
-    const { go } = this;
-
     const tree = this.#dynamicTree;
-    go.world.addToWorld(go, tree);
+    this.#insertBody(tree);
 
     for (const shape of this.#shapes) {
       const bounds = shape();
 
       if (bounds != null) {
-        tree.insert(...go.poolPointer, ...bounds);
+        tree.insert(...this.go.poolPointer, ...bounds);
       }
     }
   }
@@ -286,7 +292,7 @@ export class CollisionBody extends ServantObject<ColliderObject> {
     const tree = this.#staticTree;
     const entries = this.#entries;
 
-    entries[0] = go.world.addToWorld(go, tree, entries[0] ?? null);
+    this.#insertBody(tree);
 
     for (let index = 0; index < this.#shapes.length; index++) {
       const previous = entries[index + 1];
@@ -314,6 +320,56 @@ export class CollisionBody extends ServantObject<ColliderObject> {
         tree.insert(...go.poolPointer, ...bounds);
         entries[index + 1] = [...go.poolPointer, ...bounds];
       }
+    }
+  }
+
+  #insertBody(tree: RTree) {
+    const { go } = this;
+
+    const ptr = go.poolPointer;
+    const animation = go.nowPlaying;
+
+    let minX = go.left;
+    let minY = go.bottom;
+    let maxX = go.right;
+    let maxY = go.top;
+
+    if (animation instanceof LoadedAnimation && animation.collisionBounds != null) {
+      const bounds = animation.collisionBounds;
+      const scale = animation.scale * go.effects.scale;
+
+      const width = animation.maxWidth * go.effects.scale;
+      const height = animation.maxHeight * go.effects.scale;
+
+      const leftInset = bounds.x * scale;
+      const rightInset = width - (bounds.x + bounds.width) * scale;
+
+      const topInset = bounds.y * scale;
+      const bottomInset = height - (bounds.y + bounds.height) * scale;
+
+      minX += leftInset;
+      maxX -= rightInset;
+      minY += bottomInset;
+      maxY -= topInset;
+    }
+
+    const previous = this.#entries[0];
+
+    if (previous != null) {
+      if (
+        previous[2] === minX && previous[3] === minY &&
+        previous[4] === maxX && previous[5] === maxY
+      ) {
+        return;
+      }
+
+      tree.remove(...previous);
+    }
+
+    tree.insert(ptr[0], ptr[1], minX, minY, maxX, maxY);
+
+    if (this.#mode === Mode.Static) {
+      this.#entries[0] = [ptr[0], ptr[1], minX, minY, maxX, maxY];
     }
   }
 

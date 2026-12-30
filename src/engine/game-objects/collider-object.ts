@@ -50,6 +50,11 @@ export class ColliderObject<T extends GameObjectOptions = GameObjectOptions> ext
     this.collision.reindex(index);
   }
 
+  override teleport(x: number, y: number) {
+    super.teleport(x, y);
+    this.collision.teleported();
+  }
+
   override play(animation: PlayableAnimation) {
     super.play(animation);
     this.collision.geometryChanged();

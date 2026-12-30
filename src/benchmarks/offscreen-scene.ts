@@ -28,7 +28,7 @@ class BenchmarkDynamicObject extends GameObject {
   init() {}
 
   protected override bindFlush() {
-    this.world.addToWorld(this, this.world.dynamics);
+    this.world.dynamics.insert(this.poolPointer[0], this.poolPointer[1], this.left, this.bottom, this.right, this.top);
   }
 }
 
