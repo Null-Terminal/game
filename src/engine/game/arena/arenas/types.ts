@@ -1,5 +1,14 @@
 import type { Arena } from "#engine/game/arena/arena";
-import type { ArenaDefinition, ArenaRef } from "#engine/game/arena/types";
+import type { ArenaArrival, ArenaDefinition, ArenaRef } from "#engine/game/arena/types";
+import type { GameObject } from "#engine/game-objects";
+
+export interface PreparedTransition {
+  source: Arena;
+  actor: GameObject;
+  entry: ArenaEntry;
+  definition: ArenaDefinition;
+  arrival: ArenaArrival;
+}
 
 export type PendingCommit = {
   run(): void;

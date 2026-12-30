@@ -159,11 +159,9 @@ export class Game<T extends object = object, I extends Disposable | undefined = 
 
       const previousX = this.camera.x;
       const previousY = this.camera.y;
-      const previousFixedCenterY = this.camera.fixedCenterY;
 
       this.camera.x = 0;
       this.camera.y = 0;
-      this.camera.fixedCenterY = undefined;
 
       const abort = () => nextWorld.destroy();
       this.abortSignal.addEventListener("abort", abort, { once: true });
@@ -188,7 +186,6 @@ export class Game<T extends object = object, I extends Disposable | undefined = 
         if (!this.destroyed) {
           this.camera.x = previousX;
           this.camera.y = previousY;
-          this.camera.fixedCenterY = previousFixedCenterY;
 
           if (previousTarget != null) {
             this.camera.bindTo(previousTarget);
@@ -212,6 +209,7 @@ export class Game<T extends object = object, I extends Disposable | undefined = 
 
       if (nextWorld.options.music != null) {
         this.audio.music.play(nextWorld.options.music);
+
       } else {
         this.#audio?.music.stop();
       }

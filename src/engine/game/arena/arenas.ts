@@ -6,13 +6,15 @@ import type { Subscription } from "#lib/event-emitter";
 
 import { Arena } from "#engine/game/arena/arena";
 
-import type { World } from "#engine/game/world";
-import type { ArenasSettings } from "#engine/game";
-import type { PhysicsObject } from "#engine/game-objects/physics-object";
-import type { ArenaEntry, ArenaGroup, PendingCommit } from "#engine/game/arena/arenas/types";
+import type { ArenasSettings, World } from "#engine/game";
+import type { GameObject } from "#engine/game-objects";
+
+import type { ArenaEntry, ArenaGroup, PendingCommit, PreparedTransition } from "#engine/game/arena/arenas/types";
 import type * as t from "#engine/game/arena/types";
 
-export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.ArenaSource>> extends Destroyable implements Iterable<Arena> {
+export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.ArenaSource>>
+  extends Destroyable implements Iterable<Arena> {
+
   static declare<const T extends Record<string, t.ArenaSource>>(
     sources: T,
     opts?: t.ArenasOptions
@@ -63,9 +65,6 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     return count;
   }
 
-  readonly #settingsSubscription: Subscription;
-  #settings: ArenasSettings | null;
-
   readonly #refsToPreload: Set<t.ArenaRef>;
   readonly #entriesByRef = new Map<t.ArenaRef, ArenaEntry>();
   readonly #entriesByArena = new Map<Arena, ArenaEntry>();
@@ -73,12 +72,18 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
   readonly #suspendedGroupByArena = new Map<Arena, ArenaGroup>();
   #activeGroup: ArenaGroup = { arenas: new Set() };
 
-  readonly #pendingCommits: PendingCommit[] = [];
+  readonly #transitioning = new WeakSet<AbortSignal>();
+  #cameraOverride: { arena: Arena; handle: Disposable } | null = null;
+
+  readonly #settingsSubscription: Subscription;
+  #settings: ArenasSettings | null;
+
   readonly #readyToUnload = new Set<Arena>();
   readonly #scheduledUnloads = new Set<Arena>();
-
-  #fallbackFrame = 0;
   #lastAutoUnloadCheckAt = performance.now();
+
+  readonly #pendingCommits: PendingCommit[] = [];
+  #fallbackFrame = 0;
 
   protected constructor(
     world: World,
@@ -95,6 +100,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
 
     this.world = world;
     this.#refsToPreload = new Set(refsToPreload);
+
     this.#settings = world.game.settings.get("arenas");
 
     this.#settingsSubscription = world.game.settings.events.change.on((key) => {
@@ -114,18 +120,6 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     }
   }
 
-  flush() {
-    if (this.#pendingCommits.length === 0) {
-      return;
-    }
-
-    const pending = this.#pendingCommits.splice(0);
-
-    for (const commit of pending) {
-      commit.run();
-    }
-  }
-
   getByRef(ref: t.ArenaRef): Arena | undefined {
     return this.#entriesByRef.get(ref)?.arena;
   }
@@ -136,11 +130,15 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     }
   }
 
-  async loadArena(input: t.ArenaRef | t.ArenaSource, snapshot?: t.ArenaSnapshot): Promise<Arena> {
+  async loadArena(
+    input: t.ArenaRef | t.ArenaSource,
+    snapshot?: t.ArenaSnapshot
+  ): Promise<Arena> {
     const group = this.#activeGroup;
-    const ref = typeof input === "function" ? undefined : input;
 
+    const ref = typeof input === "function" ? undefined : input;
     const source = typeof input === "function" ? input : input.source;
+
     const entry = ref == null ? {} : this.#getOrCreateEntry(ref);
 
     if (entry.loadPromise != null) {
@@ -155,73 +153,6 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     } finally {
       delete entry.loadPromise;
       this.#removeEmptyEntry(entry);
-    }
-  }
-
-  async transition(sourceArena: Arena, destinationRef: t.ArenaRef, actor: PhysicsObject, arrivalName = "default"): Promise<void> {
-    const sourceEntry = this.#requireEntryForArena(sourceArena);
-
-    if (!sourceArena.loaded || actor.destroyed || actor.world !== this.world || actor.arena === sourceArena) {
-      return;
-    }
-
-    const actorSignal = actor.abortSignal;
-    const destinationEntry = this.#getOrCreateEntry(destinationRef);
-
-    try {
-      await destinationEntry.loadPromise;
-      const definition = await this.#prepareDefinition(destinationEntry, destinationRef.source);
-
-      const { arrivals, keepLoadedOnArrival } = definition;
-
-      const arrival = arrivals != null && Object.hasOwn(arrivals, arrivalName) ?
-        arrivals[arrivalName] :
-        undefined;
-
-      if (arrival == null) {
-        throw new Error(`Arena "${destinationRef.name ?? "unnamed"}" has no arrival point "${arrivalName}"`);
-      }
-
-      await this.#commitEntry(sourceEntry, () => {
-        if (!sourceArena.loaded || actorSignal.aborted || actor.world !== this.world || actor.arena === sourceArena) {
-          return;
-        }
-
-        const destinationGroup = destinationEntry.arena == null ?
-          undefined :
-          this.#suspendedGroupByArena.get(destinationEntry.arena);
-
-        const destinationArena = this.#restoreArrivalArenas(destinationEntry, definition, destinationGroup);
-
-        this.#unloadOnArrival(sourceArena, destinationArena, actor.arena, keepLoadedOnArrival, destinationGroup);
-
-        const { spawn, cameraFocus } = arrival;
-        actor.teleport(spawn.x - actor.width / 2, spawn.y);
-
-        const { camera, canvas, sleep } = this.world.game;
-
-        if (camera.target === actor) {
-          const x = cameraFocus?.x ?? spawn.x;
-          const y = cameraFocus?.y ?? spawn.y + actor.height;
-          const viewportY = y - canvas.height / 2;
-
-          camera.x = Math.max(camera.options.limit.x ?? -Infinity, x - canvas.width / 2);
-          camera.fixedCenterY = cameraFocus?.lockY ? y : undefined;
-          camera.y = camera.fixedCenterY == null ? Math.max(camera.options.limit.y ?? -Infinity, viewportY) : viewportY;
-
-          if (definition.music === null) {
-            this.world.game.audio.music.stop();
-
-          } else if (definition.music !== undefined) {
-            this.world.game.audio.music.play(definition.music);
-          }
-        }
-
-        sleep.wakeNearby();
-      });
-
-    } finally {
-      this.#removeEmptyEntry(destinationEntry);
     }
   }
 
@@ -241,8 +172,10 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
 
     return this.#commitEntry(entry, () => {
       arena.restore();
+
       this.#activeGroup.arenas.add(arena);
       this.updateAutoUnload(arena);
+
       return arena;
     });
   }
@@ -253,6 +186,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     return this.#commitEntry(entry, () => {
       this.#entriesByArena.delete(arena);
       this.#readyToUnload.delete(arena);
+
       this.#removeArenaFromGroups(arena);
       this.#suspendedGroupByArena.delete(arena);
 
@@ -262,6 +196,117 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
 
       arena.destroy();
     });
+  }
+
+  async transition(
+    sourceArena: Arena,
+    destinationRef: t.ArenaRef,
+    actor: GameObject,
+    opts: string | t.ArenaTransitionOptions = {}
+  ): Promise<boolean> {
+    const sourceEntry = this.#requireEntryForArena(sourceArena);
+
+    const { arrivalName = "default", beforeLeave, signal } = typeof opts === "string" ?
+      { arrivalName: opts } :
+      opts;
+
+    const actorSignal = actor.abortSignal;
+
+    const canLeave = () =>
+      sourceArena.loaded &&
+      !signal?.aborted &&
+      !actorSignal.aborted &&
+      actor.world === this.world &&
+      actor.arena !== sourceArena;
+
+    if (actor.destroyed || !canLeave() || this.#transitioning.has(actorSignal)) {
+      return false;
+    }
+
+    this.#transitioning.add(actorSignal);
+
+    const wasSuspended = actor.status.suspended;
+
+    let destinationEntry: ArenaEntry | undefined;
+
+    try {
+      if (!wasSuspended) {
+        actor.status.suspend();
+
+        if (!canLeave()) {
+          return false;
+        }
+      }
+
+      if (beforeLeave) {
+        const completed = await beforeLeave({ arena: sourceArena, actor });
+
+        if (completed === false || !canLeave()) {
+          return false;
+        }
+      }
+
+      await this.#waitForDestination(destinationRef);
+
+      if (!canLeave()) {
+        return false;
+      }
+
+      destinationEntry = this.#getOrCreateEntry(destinationRef);
+
+      const destination = destinationEntry.arena;
+      const definition = await this.#prepareDefinition(destinationEntry, destinationRef.source);
+
+      if (!canLeave()) {
+        return false;
+      }
+
+      const { arrivals } = definition;
+
+      const arrival = arrivals != null && Object.hasOwn(arrivals, arrivalName) ?
+        arrivals[arrivalName] :
+        undefined;
+
+      if (arrival == null) {
+        throw new Error(`Arena "${destinationRef.name ?? "unnamed"}" has no arrival point "${arrivalName}"`);
+      }
+
+      const transition = {
+        source: sourceArena,
+        actor,
+        entry: destinationEntry,
+        definition,
+        arrival
+      };
+
+      const arrived = await this.#commitEntry(sourceEntry, () => {
+        if (!canLeave() || destination?.destroyed) {
+          return null;
+        }
+
+        return this.#commitTransition(transition);
+      });
+
+      if (!arrived?.loaded || actorSignal.aborted) {
+        return false;
+      }
+
+      await arrival.afterEnter?.({ arena: arrived, actor });
+
+      return true;
+
+    } finally {
+      this.#transitioning.delete(actorSignal);
+
+      if (destinationEntry != null) {
+        this.#removeEmptyEntry(destinationEntry);
+      }
+
+      // Не снимаем чужую паузу, в том числе после повторной выдачи объекта из пула
+      if (!wasSuspended && !actorSignal.aborted) {
+        actor.status.resume();
+      }
+    }
   }
 
   updateAutoUnload(arena: Arena) {
@@ -311,6 +356,18 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     }
   }
 
+  flush() {
+    if (this.#pendingCommits.length === 0) {
+      return;
+    }
+
+    const pending = this.#pendingCommits.splice(0);
+
+    for (const commit of pending) {
+      commit.run();
+    }
+  }
+
   #getOrCreateEntry(ref: t.ArenaRef): ArenaEntry {
     let entry = this.#entriesByRef.get(ref);
 
@@ -335,8 +392,14 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
   #removeEmptyEntry(entry: ArenaEntry) {
     const { ref, arena, loadPromise, definitionPromise, commitPromise } = entry;
 
-    if (ref != null && arena == null && loadPromise == null && definitionPromise == null && commitPromise == null &&
-      this.#entriesByRef.get(ref) === entry) {
+    if (
+      ref != null &&
+      arena == null &&
+      loadPromise == null &&
+      definitionPromise == null &&
+      commitPromise == null &&
+      this.#entriesByRef.get(ref) === entry
+    ) {
       this.#entriesByRef.delete(ref);
     }
   }
@@ -397,7 +460,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
   async #readDefinition(source: t.ArenaSource): Promise<t.ArenaDefinition> {
     const { world } = this;
 
-    if (world.destroyed || world.game == null) {
+    if (world.destroyed) {
       throw new Error(`${this.constructor.name}.loadArena: world is not active`);
     }
 
@@ -428,8 +491,8 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
       try {
         arena.destroy();
 
-      } catch (cleanupError) {
-        throw new AggregateError([err, cleanupError], `${this.constructor.name}.loadArena: rollback failed`, { cause: cleanupError });
+      } catch (cause) {
+        throw new AggregateError([err, cause], `${this.constructor.name}.loadArena: rollback failed`, { cause });
       }
 
       throw err;
@@ -452,7 +515,73 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     group.arenas.add(arena);
   }
 
-  #restoreArrivalArenas(entry: ArenaEntry, definition: t.ArenaDefinition, group?: ArenaGroup): Arena {
+  async #waitForDestination(ref: t.ArenaRef) {
+    let entry = this.#entriesByRef.get(ref);
+
+    while (entry != null) {
+      if (entry.loadPromise != null) {
+        await entry.loadPromise;
+
+      } else if (entry.commitPromise != null) {
+        await Promise.allSettled([entry.commitPromise]);
+
+      } else {
+        return;
+      }
+
+      // Уничтожение арены может удалить запись, поэтому снова ищем её по ссылке
+      entry = this.#entriesByRef.get(ref);
+    }
+  }
+
+  #commitTransition({ source, actor, entry, definition, arrival }: PreparedTransition): Arena {
+    const { camera, sleep } = this.world.game;
+
+    const group = entry.arena == null ?
+      undefined :
+      this.#suspendedGroupByArena.get(entry.arena);
+
+    const destination = this.#restoreArrivalArenas(
+      entry,
+      definition,
+      group,
+      camera.target === actor
+    );
+
+    this.#unloadOnArrival(
+      source,
+      destination,
+      actor.arena,
+      definition.keepLoadedOnArrival,
+      group
+    );
+
+    const { spawn, cameraFocus } = arrival;
+
+    actor.teleport(spawn.x - actor.width / 2, spawn.y);
+
+    if (camera.target === actor) {
+      camera.focus(cameraFocus?.x ?? spawn.x, cameraFocus?.y ?? spawn.y + actor.height);
+
+      if (definition.music === null) {
+        this.world.game.audio.music.stop();
+
+      } else if (definition.music !== undefined) {
+        this.world.game.audio.music.play(definition.music);
+      }
+    }
+
+    sleep.wakeNearby();
+
+    return destination;
+  }
+
+  #restoreArrivalArenas(
+    entry: ArenaEntry,
+    definition: t.ArenaDefinition,
+    group: ArenaGroup | undefined,
+    followsActor: boolean
+  ): Arena {
     let target = entry.arena;
 
     const activated: Arena[] = [];
@@ -470,6 +599,10 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
           activated.push(arena);
           this.updateAutoUnload(arena);
         }
+      }
+
+      if (followsActor) {
+        this.#applyCamera(target);
       }
 
     } catch (err) {
@@ -526,15 +659,59 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
 
     this.#suspendedGroupByArena.set(source, previousGroup);
     this.#suspendedGroupByArena.delete(destination);
+
     this.#activeGroup = nextGroup;
   }
 
   #removeArenaFromGroups(arena: Arena) {
+    if (this.#cameraOverride?.arena === arena) {
+      this.#resetCamera();
+    }
+
     this.#activeGroup.arenas.delete(arena);
 
     for (const group of this.#suspendedGroupByArena.values()) {
       group.arenas.delete(arena);
     }
+  }
+
+  #applyCamera(arena: Arena) {
+    const { camera } = this.world.game;
+
+    const previous = this.#cameraOverride?.arena;
+
+    this.#resetCamera();
+
+    try {
+      if (arena.definition.camera != null) {
+        this.#cameraOverride = { arena, handle: camera.override(arena.definition.camera) };
+      }
+
+    } catch (err) {
+      if (previous?.definition.camera != null) {
+        this.#cameraOverride = { arena: previous, handle: camera.override(previous.definition.camera) };
+      }
+
+      throw err;
+    }
+  }
+
+  #resetCamera() {
+    this.#cameraOverride?.handle[Symbol.dispose]();
+    this.#cameraOverride = null;
+  }
+
+  #autoUnloadEnabled() {
+    return this.#settings?.autoUnload === true && this.world.game.settings.get("sleep") != null;
+  }
+
+  #unloadArena(arena: Arena) {
+    if (!arena.loaded) {
+      return;
+    }
+
+    this.#readyToUnload.delete(arena);
+    arena.unload();
   }
 
   #commitEntry<T>(entry: ArenaEntry, action: () => T): Promise<T> {
@@ -566,7 +743,9 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
       return Promise.reject(new Error(`${this.constructor.name}: world is destroyed`));
     }
 
-    if (world.game.canvas.paused || !world.game.canvas.running) {
+    const { canvas } = world;
+
+    if (canvas.paused || !canvas.running) {
       return Promise.resolve().then(runAction);
     }
 
@@ -588,7 +767,7 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
       this.#fallbackFrame = requestAnimationFrame(() => {
         this.#fallbackFrame = 0;
 
-        if (world.game.canvas.paused || !world.game.canvas.running) {
+        if (canvas.paused || !canvas.running) {
           this.flush();
         }
       });
@@ -597,21 +776,10 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
     return deferred.promise;
   }
 
-  #autoUnloadEnabled() {
-    return this.#settings?.autoUnload === true && this.world.game.settings.get("sleep") != null;
-  }
-
-  #unloadArena(arena: Arena) {
-    if (!arena.loaded) {
-      return;
-    }
-
-    this.#readyToUnload.delete(arena);
-    arena.unload();
-  }
-
   readonly #cleanup = () => {
+    this.#resetCamera();
     this.#settingsSubscription.dispose();
+
     cancelAnimationFrame(this.#fallbackFrame);
 
     const error = new Error(`${this.constructor.name}: world was destroyed`);
@@ -633,8 +801,10 @@ export class Arenas<T extends Record<string, t.ArenaSource> = Record<string, t.A
 
     this.#entriesByRef.clear();
     this.#entriesByArena.clear();
+
     this.#suspendedGroupByArena.clear();
     this.#activeGroup.arenas.clear();
+
     this.#readyToUnload.clear();
     this.#scheduledUnloads.clear();
 

@@ -480,7 +480,7 @@ test("the shop basement has working exits to the shop and directly to the street
     const facade = objects.find((object) => object.options.name === "Магазин у дороги")!;
     return camera.target!.x + camera.target!.width < facade.x;
   })).toBe(true);
-  expect(await menu.evaluate((element: GameMenu) => element.game!.camera.fixedCenterY)).toBeUndefined();
+  expect(await menu.evaluate((element: GameMenu) => element.game!.camera.options.bounds)).toEqual({ bottom: 0 });
 });
 
 test("scaffold transition loads the upper arena after the street unloads", async ({ page }) => {

@@ -2,10 +2,10 @@ import { Destroyable } from "#lib/destroyable";
 
 import type { World, WorldObject } from "#engine/game/world";
 
-import type { GameObject, PhysicsObject } from "#engine/game-objects";
+import type { GameObject } from "#engine/game-objects";
 import type { PoolPointer } from "#engine/game-object-pool";
 
-import type { ArenaDefinition, ArenaRef, ArenaSnapshot, ArenaSource } from "#engine/game/arena/types";
+import type { ArenaDefinition, ArenaRef, ArenaSnapshot, ArenaSource, ArenaTransitionOptions } from "#engine/game/arena/types";
 
 enum State {
   // Объекты арены находятся в мире
@@ -111,8 +111,8 @@ export class Arena extends Destroyable {
     return this.#stateSlots.get(`key:${key}`) ?? null;
   }
 
-  transitionTo(destination: ArenaRef, actor: PhysicsObject, arrivalName?: string) {
-    return this.world.arenas.transition(this, destination, actor, arrivalName);
+  transitionTo(destination: ArenaRef, actor: GameObject, opts?: string | ArenaTransitionOptions) {
+    return this.world.arenas.transition(this, destination, actor, opts);
   }
 
   restore() {
@@ -190,7 +190,7 @@ export class Arena extends Destroyable {
 
     if (key != null) {
       if (opts?.key === "" || this.#stateSlots.has(key)) {
-        throw new Error(`${this.constructor.name}.createObject: invalid or duplicate state key "${key}"`);
+        throw new Error(`${this.constructor.name}.createObject: invalid or duplicate key "${key}"`);
       }
 
       this.#stateSlots.set(key, null);

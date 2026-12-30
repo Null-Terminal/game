@@ -3,6 +3,238 @@ import { expect, test, type JSHandle, type Page } from "@playwright/test";
 import type { ArenaDefinition } from "#engine/game";
 import type * as fixture from "#engine/game/tests/arena-fixture";
 
+test("a mounted world exposes its game and canvas and rejects a second mount", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({ game, World, destroy }) => {
+    try {
+      const world = await game.loadLevel(async () => new World({ persistentObjects: [] }));
+      const { game: owner, canvas } = world;
+      const error = await world.mount(game).catch((err: Error) => err.message);
+      return { sameGame: owner === game, sameCanvas: canvas === game.canvas, error };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ sameGame: true, sameCanvas: true, error: "World.mount: already mounted" });
+});
+
+test("enterArena teleports a plain game object without leaving a movement delta", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({ game, World, Arenas, enterArena, ChildProbe, GlobalProbe, destroy }) => {
+    const arenas = Arenas.declare({
+      outside: () => ({ objects: World.of([[ChildProbe, {}]]) }),
+      room: () => ({ objects: [], arrivals: { default: { spawn: { x: 50, y: 30 } } } })
+    });
+
+    arenas.preload(arenas.refs.outside);
+
+    try {
+      const world = await game.loadLevel(async () => new World({
+        arenas, persistentObjects: World.of([[GlobalProbe, { bbox: [0, 0, 20, 10] }]])
+      }));
+
+      const owner = world.objects.get(ChildProbe.kind, 0)!;
+      const actor = world.objects.get(GlobalProbe.kind, 0)!;
+      await enterArena(arenas.refs.room)(owner, actor);
+      return [actor.x, actor.y, actor.prevX, actor.prevY, actor.status.suspended];
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual([40, 30, 40, 30, false]);
+});
+
+test("arena camera options apply on arrival and are released with the world", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({ game, Arenas, World, CameraProbe, destroy }) => {
+    const arenas = Arenas.declare({
+      outside: () => ({ objects: [] }),
+      room: () => ({
+        objects: [],
+        camera: { bounds: { bottom: 200, top: 400 } },
+        arrivals: { default: { spawn: { x: 50, y: 0 } } }
+      }),
+      invalid: () => ({
+        objects: [],
+        camera: { bounds: { bottom: 1, top: -1 } },
+        arrivals: { default: { spawn: { x: 90, y: 10 } } }
+      })
+    });
+
+    arenas.preload(arenas.refs.outside, arenas.refs.room);
+    try {
+      const world = await game.loadLevel(async () => new World({
+        arenas, persistentObjects: World.of([[CameraProbe, {}]])
+      }));
+
+      const actor = world.objects.get(CameraProbe.kind, 0)! as InstanceType<typeof CameraProbe>;
+      const outside = world.arenas.getByRef(arenas.refs.outside)!;
+      const preloaded = game.camera.options.bounds;
+      await outside.transitionTo(arenas.refs.room, actor, { beforeLeave: () => false });
+      const cancelled = game.camera.options.bounds;
+      await outside.transitionTo(arenas.refs.room, actor);
+      const arrived = [game.camera.options.bounds, game.camera.y];
+      const room = world.arenas.getByRef(arenas.refs.room)!;
+      const rejected = await room.transitionTo(arenas.refs.invalid, actor).catch((err) => err instanceof RangeError);
+      const preserved = room.loaded && actor.x === 50 && game.camera.options.bounds.bottom === 200;
+      await game.loadLevel(async () => new World({ persistentObjects: [] }));
+      return { preloaded, cancelled, arrived, rejected, preserved, released: game.camera.options.bounds };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    preloaded: {}, cancelled: {}, arrived: [{ bottom: 200, top: 400 }, 180],
+    rejected: true, preserved: true, released: {}
+  });
+});
+
+test("a transition can cancel before loading and waits for arrival after teleporting", async ({ page }) => {
+  const scene = await createScene(page);
+
+  const result = await scene.evaluate(async ({ game, Arenas, World, CameraProbe, destroy }) => {
+    const events: string[] = [];
+    const arrived = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const arenas = Arenas.declare({
+      outside: () => ({ objects: [] }),
+      inside: (): ArenaDefinition => {
+        events.push("load");
+        return {
+          objects: [],
+          arrivals: {
+            default: {
+              spawn: { x: 15, y: 30 },
+              async afterEnter({ actor, arena }) {
+                events.push(`arrive:${actor.y}:${arena.loaded}`);
+                arrived.resolve();
+                await release.promise;
+                events.push("ready");
+              }
+            }
+          }
+        };
+      }
+    });
+
+    arenas.preload(arenas.refs.outside);
+    try {
+      const world = await game.loadLevel(async () => new World({
+        arenas,
+        persistentObjects: World.of([[CameraProbe, {}]])
+      }));
+
+      const actor = world.objects.get(CameraProbe.kind, 0)! as InstanceType<typeof CameraProbe>;
+      const outside = world.arenas.getByRef(arenas.refs.outside)!;
+      actor.status.events.suspendChange.on((paused) => events.push(paused ? "suspend" : "resume"));
+      const cancelled = await outside.transitionTo(arenas.refs.inside, actor, { beforeLeave: () => false });
+      const transition = outside.transitionTo(arenas.refs.inside, actor, {
+        async beforeLeave({ arena }) {
+          await Promise.resolve();
+          events.push(`leave:${arena.loaded}`);
+        }
+      }).then((ok) => {
+        events.push("finished");
+        return ok;
+      });
+
+      const duplicate = await outside.transitionTo(arenas.refs.inside, actor);
+      await arrived.promise;
+      release.resolve();
+      return { cancelled, duplicate, completed: await transition, events };
+    } finally {
+      release.resolve();
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({
+    cancelled: false, duplicate: false, completed: true,
+    events: ["suspend", "resume", "suspend", "leave:true", "load", "arrive:30:true", "ready", "resume", "finished"]
+  });
+});
+
+test("transition failures release only the suspension acquired by the transition", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({ game, Arenas, World, CameraProbe, destroy }) => {
+    const arenas = Arenas.declare({
+      outside: () => ({ objects: [] }),
+      broken: () => { throw new Error("load"); },
+      inside: () => ({
+        objects: [],
+        arrivals: {
+          default: {
+            spawn: { x: 10, y: 20 },
+            afterEnter() { throw new Error("arrival"); }
+          }
+        }
+      })
+    });
+
+    arenas.preload(arenas.refs.outside);
+
+    try {
+      const world = await game.loadLevel(async () => new World({
+        arenas,
+        persistentObjects: World.of([[CameraProbe, {}]])
+      }));
+
+      const actor = world.objects.get(CameraProbe.kind, 0)! as InstanceType<typeof CameraProbe>;
+      const outside = world.arenas.getByRef(arenas.refs.outside)!;
+      const { status } = actor;
+      const failures: string[] = [];
+      const record = (error: Error) => failures.push(error.message + ":" + status.suspended);
+
+      status.suspend();
+      await outside.transitionTo(arenas.refs.broken, actor).catch(record);
+      status.resume();
+      await outside.transitionTo(arenas.refs.inside, actor, {
+        beforeLeave() { throw new Error("leave"); }
+      }).catch(record);
+      await outside.transitionTo(arenas.refs.broken, actor).catch(record);
+      await outside.transitionTo(arenas.refs.inside, actor).catch(record);
+      return failures;
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual(["load:true", "leave:false", "load:false", "arrival:false"]);
+});
+
+test("a cancelled transition cannot resume a recycled actor", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({ game, Arenas, World, CameraProbe, destroy }) => {
+    const arenas = Arenas.declare({
+      outside: () => ({ objects: [] }),
+      inside: () => ({ objects: [], arrivals: { default: { spawn: { x: 10, y: 20 } } } })
+    });
+
+    arenas.preload(arenas.refs.outside);
+
+    try {
+      const world = await game.loadLevel(async () => new World({ arenas, persistentObjects: [] }));
+      const outside = world.arenas.getByRef(arenas.refs.outside)!;
+      const pointer = world.createPersistentObject(CameraProbe, {});
+      const actor = world.objects.get(...pointer)! as InstanceType<typeof CameraProbe>;
+      const release = Promise.withResolvers<void>();
+      const transition = outside.transitionTo(arenas.refs.inside, actor, { beforeLeave: () => release.promise });
+      world.objects.delete(...pointer);
+      const next = world.objects.get(...world.createPersistentObject(CameraProbe, {}))!;
+      next.status.suspend();
+      release.resolve();
+      return { completed: await transition, reused: actor === next, suspended: next.status.suspended };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ completed: false, reused: true, suspended: true });
+});
+
 test("a preloaded arena shares the world's collision trees", async ({ page }) => {
   const scene = await createScene(page);
 
@@ -65,7 +297,7 @@ test("arrival retains only the destination and listed loaded arenas", async ({ p
 
       await outside.transitionTo(arenas.refs.inside, actor);
       const inside = world.arenas.getByRef(arenas.refs.inside)!;
-      const onArrival = {
+      const afterEnter = {
         outsideLoaded: outside.loaded,
         insideLoaded: inside.loaded,
         musicLoaded: music.loaded,
@@ -75,7 +307,7 @@ test("arrival retains only the destination and listed loaded arenas", async ({ p
 
       await inside.transitionTo(arenas.refs.outside, actor);
       return {
-        onArrival,
+        afterEnter,
         dynamicRestored: dynamic.loaded,
         insideUnloaded: inside.unloaded,
         musicStillLoaded: music.loaded,
@@ -88,7 +320,7 @@ test("arrival retains only the destination and listed loaded arenas", async ({ p
   });
 
   expect(result).toEqual({
-    onArrival: { outsideLoaded: true, insideLoaded: true, musicLoaded: true, dynamicSuspended: true, unopened: true },
+    afterEnter: { outsideLoaded: true, insideLoaded: true, musicLoaded: true, dynamicSuspended: true, unopened: true },
     dynamicRestored: true,
     insideUnloaded: true,
     musicStillLoaded: true,
@@ -195,6 +427,78 @@ test("a direct exit restores the destination group and skips intermediate interi
   });
 
   expect(result).toEqual({ afterDirectExit: true, afterShopReentry: { shop: true, extension: true, basement: false, street: false } });
+});
+
+test("a transition waits for a queued destroy and uses the replacement arrival", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({ game, Arenas, World, GlobalProbe, destroy }) => {
+    let preparations = 0;
+    const arenas = Arenas.declare({
+      outside: () => ({ objects: [] }),
+      inside: () => ({
+        objects: [],
+        arrivals: { default: { spawn: { x: ++preparations * 100, y: 30 } } }
+      })
+    });
+
+    arenas.preload(arenas.refs.outside, arenas.refs.inside);
+
+    try {
+      const world = await game.loadLevel(async () => new World({
+        arenas, persistentObjects: World.of([[GlobalProbe, {}]])
+      }));
+
+      const actor = world.objects.get(GlobalProbe.kind, 0)!;
+      const outside = world.arenas.getByRef(arenas.refs.outside)!;
+      const inside = world.arenas.getByRef(arenas.refs.inside)!;
+      const destroying = world.arenas.destroyArena(inside);
+      const arrived = await outside.transitionTo(arenas.refs.inside, actor);
+      await destroying;
+
+      const replacement = world.arenas.getByRef(arenas.refs.inside);
+      return { arrived, preparations, x: actor.x, destroyed: inside.destroyed, loaded: replacement?.loaded };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ arrived: true, preparations: 2, x: 200, destroyed: true, loaded: true });
+});
+
+test("destroying the destination during a transition cancels the prepared arrival", async ({ page }) => {
+  const scene = await createScene(page);
+  const result = await scene.evaluate(async ({ game, Arenas, World, GlobalProbe, destroy }) => {
+    const arenas = Arenas.declare({
+      outside: () => ({ objects: [] }),
+      inside: () => ({ objects: [], arrivals: { default: { spawn: { x: 100, y: 30 } } } })
+    });
+
+    arenas.preload(arenas.refs.outside, arenas.refs.inside);
+
+    try {
+      const world = await game.loadLevel(async () => new World({
+        arenas, persistentObjects: World.of([[GlobalProbe, {}]])
+      }));
+
+      const actor = world.objects.get(GlobalProbe.kind, 0)!;
+      const outside = world.arenas.getByRef(arenas.refs.outside)!;
+      const inside = world.arenas.getByRef(arenas.refs.inside)!;
+      const transition = outside.transitionTo(arenas.refs.inside, actor);
+      await world.arenas.destroyArena(inside);
+
+      return {
+        arrived: await transition,
+        outside: outside.loaded,
+        count: world.arenas.size,
+        x: actor.x,
+        suspended: actor.status.suspended
+      };
+    } finally {
+      destroy();
+    }
+  });
+
+  expect(result).toEqual({ arrived: false, outside: true, count: 1, x: 0, suspended: false });
 });
 
 test("a transition and a concurrent load share preparation for the same ref", async ({ page }) => {

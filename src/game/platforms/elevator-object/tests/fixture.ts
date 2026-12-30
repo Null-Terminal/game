@@ -29,7 +29,7 @@ export async function createElevatorScene(opts: ElevatorSceneOptions): Promise<E
     backend: "2d"
   });
 
-  const game = Game.camera(new Camera({ limit: { y: 0 } })).settings(new GameSettings(defaultProjectSettings))
+  const game = Game.camera(new Camera({ bounds: { bottom: 0 } })).settings(new GameSettings(defaultProjectSettings))
     .input((game) => new GameInput(game)).create(canvas);
 
   const world = await game.loadLevel(async () => new World({
