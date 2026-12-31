@@ -12,7 +12,7 @@ test("the asphalt sprite draws the road and provides its collision and sounds", 
 
     try {
       const { world } = player;
-      const pointer = world.createObject(RoadObject, { ...asphaltRoad, name: "Endless road" });
+      const pointer = world.createPersistentObject(RoadObject, { ...asphaltRoad, name: "Endless road" });
       const road = world.objects.get(...pointer);
       if (!(road instanceof RoadObject)) {
         throw new Error("Road was not created");
@@ -37,6 +37,7 @@ test("the asphalt sprite draws the road and provides its collision and sounds", 
         if (sound === sprite.sounds["footstep"]) {
           sounds.push("footstep");
         }
+        return 1;
       };
 
       player.y = 300;
@@ -70,7 +71,7 @@ test("the asphalt sprite draws the road and provides its collision and sounds", 
       const pixels = ctx.getImageData(0, canvas.height - 1, canvas.width, 1).data;
       const visibleTiles = [10, tile.width + 10, 2 * tile.width + 10].every((x) => pixels[x * 4 + 3] === 255);
 
-      return { contacts, groundY, sounds, visibleTiles, drawOrder, sameSprite: asphalt.nowPlaying === sprite };
+      return { contacts, groundY, sounds, visibleTiles, drawOrder, sameSprite: asphalt.animation.nowPlaying === sprite };
     } finally {
       destroy();
     }
@@ -100,7 +101,7 @@ test("a finite road with only a surface stops drawing and colliding at its horiz
         asphalt: { ...asphaltRoad.asphalt, bbox: [100, 0, 1100, 245] }
       };
 
-      const pointer = world.createObject(RoadObject, options);
+      const pointer = world.createPersistentObject(RoadObject, options);
       const road = world.objects.get(...pointer);
       if (!(road instanceof RoadObject)) {
         throw new Error("Road was not created");

@@ -19,16 +19,16 @@ export class ElevatorPanelObject extends InteractObject<ElevatorPanelOptions> {
     this.initPhysics();
 
     this.render.on(this.canvas.events.scene, () => {
-      this.ensurePlaying(this.acceptor?.isMoving ? this.options.showActive : this.options.show);
+      this.animation.ensurePlaying(this.acceptor?.isMoving ? this.options.showActive : this.options.show);
     });
   }
 
-  protected override onVisit(go: GameObject) {
-    if (!(go instanceof PersonObject)) {
+  protected override onVisit(actor: GameObject) {
+    if (!(actor instanceof PersonObject)) {
       return;
     }
 
-    if (!go.consumeUse()) {
+    if (!actor.consumeUse()) {
       return;
     }
 

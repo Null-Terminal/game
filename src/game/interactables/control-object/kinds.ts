@@ -15,18 +15,22 @@ export const controlKinds = {
     showActivate: _.floorLever.activate,
     showDeactivate: _.floorLever.deactivate
   },
+
   wallLever: {
     show: _.wallLever.idle,
     showActivate: _.wallLever.activate,
     showDeactivate: _.wallLever.deactivate
   },
+
   emergencyButton: { show: _.emergencyButton.idle, showActivate: _.emergencyButton.press },
   accessButton: { show: _.accessButton.idle, showActivate: _.accessButton.press },
+
   aiTerminal: {
     show: _.aiTerminal.idle,
     showActivate: _.aiTerminal.activate,
     showDeactivate: _.aiTerminal.deactivate
   },
+
   resistanceTerminal: {
     show: _.resistanceTerminal.idle,
     showActivate: _.resistanceTerminal.activate,

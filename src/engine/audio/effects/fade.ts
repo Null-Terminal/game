@@ -4,8 +4,8 @@ interface SoundFade {
 
 declare module "#lib/animation-definition/types" {
   interface SoundEffects {
-    readonly fadeIn?: SoundFade;
-    readonly fadeOut?: SoundFade;
+    readonly fadeIn: SoundFade;
+    readonly fadeOut: SoundFade;
   }
 }
 

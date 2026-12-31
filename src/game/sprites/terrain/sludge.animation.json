@@ -1,0 +1,29 @@
+{
+  "params": {
+    "maxHeight": 90,
+    "sounds": {
+      "default": {
+        "url": "/sounds/sludge-flow.mp3",
+        "loop": true,
+        "volume": 0.32,
+        "effects": {
+          "falloff": {
+            "near": 140,
+            "far": 520,
+            "fromBounds": true
+          }
+        }
+      }
+    }
+  },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 756,
+      "height": 252,
+      "duration": 1000,
+      "spriteId": ""
+    }
+  ]
+}

@@ -1,230 +1,230 @@
 {
   "params": {
-    "maxHeight": 130,
+    "maxHeight": 151.23333333333332,
     "sounds": {
-      "default": {
-        "url": "/sounds/jetpack.mp3",
+      "thrust": {
+        "url": "/sounds/jetpack-flight.mp3",
         "loop": true,
-        "volume": 0.4
+        "volume": 1,
+        "effects": {
+          "fadeIn": {
+            "durationMs": 25
+          },
+          "fadeOut": {
+            "durationMs": 65
+          }
+        }
       }
     }
   },
   "sprites": [
     {
-      "x": 0,
-      "y": 2123,
-      "width": 346,
-      "height": 675,
-      "duration": 64,
-      "spriteId": ""
+      "x": 2,
+      "y": 2,
+      "width": 213,
+      "height": 349,
+      "duration": 115,
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 60,
+          "y": 120
+        },
+        "jetpackFrontTip": {
+          "x": 53,
+          "y": 224
+        },
+        "jetpackRear": {
+          "x": 90,
+          "y": 177
+        },
+        "jetpackRearTip": {
+          "x": 82,
+          "y": 231
+        }
+      }
     },
     {
-      "x": 693,
-      "y": 1435,
-      "width": 344,
-      "height": 685,
-      "duration": 64,
-      "spriteId": ""
+      "x": 217,
+      "y": 2,
+      "width": 213,
+      "height": 349,
+      "duration": 98,
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 59,
+          "y": 120
+        },
+        "jetpackFrontTip": {
+          "x": 50,
+          "y": 226
+        },
+        "jetpackRear": {
+          "x": 91,
+          "y": 177
+        },
+        "jetpackRearTip": {
+          "x": 83,
+          "y": 232
+        }
+      }
     },
     {
-      "x": 705,
-      "y": 0,
-      "width": 353,
-      "height": 714,
-      "duration": 64,
-      "spriteId": ""
+      "x": 432,
+      "y": 2,
+      "width": 213,
+      "height": 349,
+      "duration": 98,
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 58,
+          "y": 119
+        },
+        "jetpackFrontTip": {
+          "x": 49,
+          "y": 224
+        },
+        "jetpackRear": {
+          "x": 92,
+          "y": 178
+        },
+        "jetpackRearTip": {
+          "x": 84,
+          "y": 232
+        }
+      }
     },
     {
-      "x": 1058,
-      "y": 0,
-      "width": 352,
-      "height": 714,
-      "duration": 64,
-      "spriteId": ""
+      "x": 647,
+      "y": 2,
+      "width": 213,
+      "height": 349,
+      "duration": 108,
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 60,
+          "y": 121
+        },
+        "jetpackFrontTip": {
+          "x": 53,
+          "y": 226
+        },
+        "jetpackRear": {
+          "x": 92,
+          "y": 178
+        },
+        "jetpackRearTip": {
+          "x": 85,
+          "y": 233
+        }
+      }
     },
     {
-      "x": 1410,
-      "y": 0,
-      "width": 351,
-      "height": 712,
-      "duration": 64,
-      "spriteId": ""
+      "x": 862,
+      "y": 2,
+      "width": 213,
+      "height": 349,
+      "duration": 115,
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 59,
+          "y": 122
+        },
+        "jetpackFrontTip": {
+          "x": 52,
+          "y": 225
+        },
+        "jetpackRear": {
+          "x": 92,
+          "y": 179
+        },
+        "jetpackRearTip": {
+          "x": 82,
+          "y": 233
+        }
+      }
     },
     {
-      "x": 1037,
-      "y": 1435,
-      "width": 345,
-      "height": 685,
-      "duration": 64,
-      "spriteId": ""
+      "x": 1077,
+      "y": 2,
+      "width": 213,
+      "height": 349,
+      "duration": 98,
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 59,
+          "y": 123
+        },
+        "jetpackFrontTip": {
+          "x": 51,
+          "y": 228
+        },
+        "jetpackRear": {
+          "x": 93,
+          "y": 179
+        },
+        "jetpackRearTip": {
+          "x": 83,
+          "y": 233
+        }
+      }
     },
     {
-      "x": 1387,
-      "y": 2798,
-      "width": 346,
-      "height": 658,
-      "duration": 64,
-      "spriteId": ""
+      "x": 1292,
+      "y": 2,
+      "width": 213,
+      "height": 349,
+      "duration": 98,
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 57,
+          "y": 123
+        },
+        "jetpackFrontTip": {
+          "x": 51,
+          "y": 226
+        },
+        "jetpackRear": {
+          "x": 93,
+          "y": 179
+        },
+        "jetpackRearTip": {
+          "x": 86,
+          "y": 234
+        }
+      }
     },
     {
-      "x": 1041,
-      "y": 2798,
-      "width": 346,
-      "height": 659,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 964,
-      "y": 3465,
-      "width": 347,
-      "height": 639,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 690,
-      "y": 2798,
-      "width": 351,
-      "height": 663,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 0,
-      "y": 1435,
-      "width": 347,
-      "height": 688,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 1050,
-      "y": 723,
-      "width": 344,
-      "height": 689,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 1394,
-      "y": 723,
-      "width": 344,
-      "height": 689,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 0,
-      "y": 723,
-      "width": 352,
-      "height": 712,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 704,
-      "y": 723,
-      "width": 346,
-      "height": 691,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 0,
-      "y": 2798,
-      "width": 345,
-      "height": 667,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 1587,
-      "y": 3465,
-      "width": 345,
-      "height": 632,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 346,
-      "y": 2123,
-      "width": 347,
-      "height": 674,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 347,
-      "y": 1435,
-      "width": 346,
-      "height": 686,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 352,
-      "y": 0,
-      "width": 353,
-      "height": 722,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 0,
-      "y": 0,
-      "width": 352,
-      "height": 723,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 352,
-      "y": 723,
-      "width": 352,
-      "height": 703,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 943,
-      "y": 2123,
-      "width": 347,
-      "height": 671,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 347,
-      "y": 3465,
-      "width": 346,
-      "height": 652,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 0,
-      "y": 4123,
-      "width": 346,
-      "height": 630,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 345,
-      "y": 2798,
-      "width": 345,
-      "height": 664,
-      "duration": 64,
-      "spriteId": ""
-    },
-    {
-      "x": 0,
-      "y": 3465,
-      "width": 347,
-      "height": 658,
-      "duration": 64,
-      "spriteId": ""
+      "x": 2,
+      "y": 353,
+      "width": 213,
+      "height": 349,
+      "duration": 108,
+      "spriteId": "",
+      "anchors": {
+        "jetpackFront": {
+          "x": 59,
+          "y": 124
+        },
+        "jetpackFrontTip": {
+          "x": 54,
+          "y": 227
+        },
+        "jetpackRear": {
+          "x": 91,
+          "y": 178
+        },
+        "jetpackRearTip": {
+          "x": 82,
+          "y": 238
+        }
+      }
     }
   ]
 }

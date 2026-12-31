@@ -7,16 +7,25 @@ import type { GameObject } from "#engine/game-objects/game-object";
 
 export class GameObjectStatus extends ServantObject {
   readonly emitter = new EventEmitter({
-    sleepChange: handler<boolean>()
+    sleepChange: handler<boolean>(),
+    suspendChange: handler<boolean>()
   });
 
   readonly events = this.emitter.events;
+
+  hidden = false;
 
   get sleeping() {
     return this.#sleeping;
   }
 
+  // Приостановка движения сохраняет воспроизведение анимации и звука
+  get suspended(): boolean {
+    return this.#suspended;
+  }
+
   #sleeping = false;
+  #suspended = false;
 
   constructor(go: GameObject) {
     super(go);
@@ -30,8 +39,18 @@ export class GameObjectStatus extends ServantObject {
     this.#setSleeping(false);
   }
 
+  suspend() {
+    this.#setSuspended(true);
+  }
+
+  resume() {
+    this.#setSuspended(false);
+  }
+
   reset() {
+    this.hidden = false;
     this.#sleeping = false;
+    this.#suspended = false;
   }
 
   @ifAlive
@@ -42,5 +61,15 @@ export class GameObjectStatus extends ServantObject {
 
     this.#sleeping = sleeping;
     this.events.sleepChange.emit(sleeping);
+  }
+
+  @ifAlive
+  #setSuspended(suspended: boolean) {
+    if (this.#suspended === suspended) {
+      return;
+    }
+
+    this.#suspended = suspended;
+    this.events.suspendChange.emit(suspended);
   }
 }

@@ -1,4 +1,4 @@
-import { ColliderObject } from "#engine/game-objects";
+import { ColliderObject, CollisionMode } from "#engine/game-objects";
 
 import type { Game } from "#engine/game";
 import type { PoolPointer } from "#engine/game-object-pool";
@@ -10,9 +10,19 @@ import { ControlObject } from "#game/interactables/control-object";
 
 export type PlatformOptions = GameObjectOptions<DefaultGameObjectOptions & {
   maxStepHeight?: number;
+  collision?: CollisionMode;
 }>;
 
 export class PlatformObject<T extends PlatformOptions = PlatformOptions> extends ColliderObject<T> {
+  constructor() {
+    super();
+
+    this.registerAsk({
+      stepUp: (_actor, height) => height <= this.options.maxStepHeight!,
+      collisionMode: () => this.options.collision ?? CollisionMode.Solid
+    });
+  }
+
   override init() {
     this.motion.toKinematic();
   }
@@ -24,18 +34,8 @@ export class PlatformObject<T extends PlatformOptions = PlatformOptions> extends
     } as T, snapshot);
   }
 
-  override ask(go: GameObject, kind: "stepUp", height: number): boolean;
-  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null;
-  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null {
-    if (kind !== "stepUp") {
-      return super.ask(go, kind, opts);
-    }
-
-    return typeof opts === "number" && opts <= this.options.maxStepHeight!;
-  }
-
-  protected override onVisit(go: GameObject) {
-    if (go instanceof ControlObject) {
+  protected override onVisit(actor: GameObject) {
+    if (actor instanceof ControlObject) {
       this.movement.togglePause();
     }
   }

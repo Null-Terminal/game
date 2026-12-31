@@ -1,7 +1,7 @@
 import { GameObjectRender } from "#engine/game-objects";
 
-import type { AnimationInstance, DebugBounds, ObjectRenderPayload } from "#engine/game-objects";
-
+import type { AnimationDriver } from "#engine/animation";
+import type { DebugBounds, ObjectRenderPayload } from "#engine/game-objects";
 import type { RenderContext, RenderFrame } from "#engine/rendering";
 
 import { Clouds, type CloudStrip } from "#game/background/sky-object/clouds";
@@ -97,7 +97,7 @@ export class SkyObjectRender extends GameObjectRender<SkyObject> {
     return visible;
   }
 
-  createPlayback(scene: SkySceneOptions): AnimationInstance {
+  createDriver(scene: SkySceneOptions): AnimationDriver {
     const duskBuilder = scene.dusk ? new Dusk(scene.dusk) : null;
     const starsBuilder = scene.stars ? new Stars(scene.stars) : null;
     const cloudsBuilder = scene.clouds ? new Clouds(scene.clouds) : null;

@@ -179,7 +179,7 @@ test("a pooled elevator registers its state only once", async ({ page }) => {
     const { options } = elevator;
     elevator.destroy();
 
-    const pointer = world.createObject(ElevatorObject, options);
+    const pointer = world.createPersistentObject(ElevatorObject, options);
     const reused = world.objects.get(...pointer);
 
     if (reused == null) {
@@ -296,7 +296,7 @@ async function getSnapshot(scene: JSHandle<fixture.ElevatorScene>) {
         x: elevator.x,
         y: elevator.y,
         targetStop: elevator.targetStop,
-        showingFloor: elevator.nowPlaying === elevator.options.show,
+        showingFloor: elevator.animation.nowPlaying === elevator.options.show,
         floorTop: elevator.y + elevator.height,
         roofTop: elevator.render.ceilingBounds?.[3] ?? null
       },
@@ -304,7 +304,7 @@ async function getSnapshot(scene: JSHandle<fixture.ElevatorScene>) {
       panel: {
         x: panel.x,
         y: panel.y,
-        active: panel.nowPlaying === panel.options.showActive
+        active: panel.animation.nowPlaying === panel.options.showActive
       },
 
       player: { x: player.x, y: player.y }

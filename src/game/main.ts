@@ -30,7 +30,7 @@ const game = Game
   .camera(new Camera({
     smoothness: 0.3,
     deadZone: { left: 40, right: 40, top: 25, bottom: 25 },
-    limit: { y: 0 }
+    bounds: { bottom: 0 }
   }))
 
   .settings(settings)
@@ -61,6 +61,10 @@ game.onLevelLoad(
     loading.hidden = true;
   }
 );
+
+if (new URLSearchParams(location.search).has("run")) {
+  await menu.playGame({ skipMenu: true });
+}
 
 async function loadInitialWorld() {
   await game.loadLevel(async () => {

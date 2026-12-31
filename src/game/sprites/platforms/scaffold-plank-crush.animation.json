@@ -1,0 +1,96 @@
+{
+  "params": {
+    "sounds": {
+      "default": {
+        "url": "/sounds/scaffold-plank-crush.mp3",
+        "volume": 0.55
+      }
+    }
+  },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 448,
+      "height": 252,
+      "duration": 30,
+      "spriteId": "",
+      "anchors": {
+        "plankLeft": { "x": 67, "y": 126 },
+        "plankRight": { "x": 381, "y": 126 }
+      }
+    },
+    {
+      "x": 448,
+      "y": 0,
+      "width": 448,
+      "height": 252,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 896,
+      "y": 0,
+      "width": 448,
+      "height": 252,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 1344,
+      "y": 0,
+      "width": 448,
+      "height": 252,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 1792,
+      "y": 0,
+      "width": 448,
+      "height": 252,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 0,
+      "y": 252,
+      "width": 448,
+      "height": 252,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 448,
+      "y": 252,
+      "width": 448,
+      "height": 252,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 896,
+      "y": 252,
+      "width": 448,
+      "height": 252,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 1344,
+      "y": 252,
+      "width": 448,
+      "height": 252,
+      "duration": 30,
+      "spriteId": ""
+    },
+    {
+      "x": 1792,
+      "y": 252,
+      "width": 448,
+      "height": 252,
+      "duration": 30,
+      "spriteId": ""
+    }
+  ]
+}

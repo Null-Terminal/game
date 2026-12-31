@@ -6,15 +6,17 @@ import type { FrameEffects } from "#engine/animation/types";
 
 export class SpriteFrame extends AnimationFrame {
   readonly region: Readonly<SpriteRegion>;
+  readonly effects: Readonly<Required<FrameEffects>>;
 
   readonly #atlas: ImageBitmap;
-  readonly #effects: Readonly<Required<FrameEffects>>;
 
   constructor(atlas: ImageBitmap, region: Readonly<SpriteRegion>, effects: Readonly<Required<FrameEffects>>) {
     super(region.width * effects.scale, region.height * effects.scale);
+
     this.region = region;
+    this.effects = effects;
+
     this.#atlas = atlas;
-    this.#effects = effects;
   }
 
   override bake(): OffscreenCanvas {
@@ -22,7 +24,7 @@ export class SpriteFrame extends AnimationFrame {
     const ctx = canvas.getContext("2d")!;
 
     const { x, y, width, height } = this.region;
-    const { opacity, scale, flipX, flipY } = this.#effects;
+    const { opacity, scale, flipX, flipY } = this.effects;
 
     const scaleX = flipX ? -1 : 1;
     const scaleY = flipY ? -1 : 1;

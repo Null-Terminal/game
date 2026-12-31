@@ -4,7 +4,7 @@ import type { SoundEffect } from "#engine/audio/effects/types";
 
 declare module "#lib/animation-definition/types" {
   interface SoundEffects {
-    readonly fadeEdges?: FadeEdgesOptions;
+    readonly fadeEdges: FadeEdgesOptions;
   }
 }
 

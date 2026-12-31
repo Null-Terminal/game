@@ -23,7 +23,9 @@ const actionLabels: Record<GameAction, string> = {
   jump: "Прыжок",
   jetpack: "Джетпак",
   use: "Использовать",
-  pause: "Пауза"
+  pause: "Пауза",
+  sprint: "Ускорение",
+  sneak: "Подкрадывание"
 };
 
 export class BindingActions extends DomActionHandlers<GameSettingsPanel> {

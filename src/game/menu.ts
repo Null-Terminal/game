@@ -16,7 +16,9 @@ import type { GameSettingsPanel } from "#game/menu/settings";
 import type { ProjectSettings } from "#game/settings";
 
 export class GameMenu extends HTMLElement {
-  game: Game<ProjectSettings> | null = null;
+  get game(): Game<ProjectSettings> | null {
+    return this.#game;
+  }
 
   @cache
   get menuScreen() {
@@ -68,7 +70,9 @@ export class GameMenu extends HTMLElement {
     return this.shadowRoot!.querySelector("game-settings-panel") as GameSettingsPanel;
   }
 
+  #game: Game<ProjectSettings> | null = null;
   #loadInitialWorld: (() => Promise<void>) | null = null;
+  #startingWithoutMenu = false;
 
   #input: MenuInput | null = null;
   #actions: MenuActions | null = null;
@@ -121,7 +125,7 @@ export class GameMenu extends HTMLElement {
     this.#statusSubscription?.dispose();
     this.#input?.destroy();
 
-    this.game = game;
+    this.#game = game;
     this.#loadInitialWorld = loadInitialWorld;
     this.settingsPanel.mount(game);
     this.#input = new MenuInput(this);
@@ -135,7 +139,7 @@ export class GameMenu extends HTMLElement {
     }
   }
 
-  async playGame() {
+  async playGame({ skipMenu = false } = {}) {
     const { game } = this;
 
     if (game == null || game.status.loadingLevel) {
@@ -150,6 +154,7 @@ export class GameMenu extends HTMLElement {
     }
 
     try {
+      this.#startingWithoutMenu = skipMenu;
       const loading = this.#loadInitialWorld?.();
       this.#sync();
       await loading;
@@ -160,6 +165,7 @@ export class GameMenu extends HTMLElement {
       console.error(err);
 
     } finally {
+      this.#startingWithoutMenu = false;
       this.#sync();
     }
   }
@@ -221,8 +227,9 @@ export class GameMenu extends HTMLElement {
     }
 
     const { status } = game;
+
     const gameOver = status.finished || (status.restarting && !this.gameOverScreen.hidden);
-    const visible = status.paused || status.restarting || gameOver;
+    const visible = (status.paused && !this.#startingWithoutMenu) || status.restarting || gameOver;
     const wasHidden = this.hidden;
 
     this.hidden = !visible;

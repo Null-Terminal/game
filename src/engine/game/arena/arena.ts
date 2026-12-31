@@ -5,7 +5,7 @@ import type { World, WorldObject } from "#engine/game/world";
 import type { GameObject } from "#engine/game-objects";
 import type { PoolPointer } from "#engine/game-object-pool";
 
-import type { ArenaDefinition, ArenaRef, ArenaSnapshot, ArenaSource } from "#engine/game/arena/types";
+import type { ArenaDefinition, ArenaRef, ArenaSnapshot, ArenaSource, ArenaTransitionOptions } from "#engine/game/arena/types";
 
 enum State {
   // Объекты арены находятся в мире
@@ -83,7 +83,7 @@ export class Arena extends Destroyable {
   }
 
   createObject(go: WorldObject[0], opts?: WorldObject[1]): PoolPointer | null {
-    // У созданного вручную объекта нет позиционного ключа; для снапшота нужен stateKey
+    // У созданного вручную объекта нет позиционного ключа; для снапшота нужен key
     return this.#createObject(go, opts, null);
   }
 
@@ -105,6 +105,14 @@ export class Arena extends Destroyable {
     }
 
     this.#stateKeyByObject.delete(go);
+  }
+
+  getObjectByKey(key: string): GameObject | null {
+    return this.#stateSlots.get(`key:${key}`) ?? null;
+  }
+
+  transitionTo(destination: ArenaRef, actor: GameObject, opts?: string | ArenaTransitionOptions) {
+    return this.world.arenas.transition(this, destination, actor, opts);
   }
 
   restore() {
@@ -178,11 +186,11 @@ export class Arena extends Destroyable {
       throw new Error(`${this.constructor.name}.createObject: arena is not loaded`);
     }
 
-    const key = opts?.stateKey == null ? path : `key:${opts.stateKey}`;
+    const key = opts?.key == null ? path : `key:${opts.key}`;
 
     if (key != null) {
-      if (opts?.stateKey === "" || this.#stateSlots.has(key)) {
-        throw new Error(`${this.constructor.name}.createObject: invalid or duplicate state key "${key}"`);
+      if (opts?.key === "" || this.#stateSlots.has(key)) {
+        throw new Error(`${this.constructor.name}.createObject: invalid or duplicate key "${key}"`);
       }
 
       this.#stateSlots.set(key, null);

@@ -1,0 +1,73 @@
+{
+  "params": {
+    "maxHeight": 164,
+    "order": "random",
+    "frameDurationRange": [190, 520]
+  },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 328,
+      "width": 314,
+      "height": 386,
+      "duration": 350,
+      "spriteId": ""
+    },
+    {
+      "x": 314,
+      "y": 328,
+      "width": 314,
+      "height": 386,
+      "duration": 350,
+      "spriteId": ""
+    },
+    {
+      "x": 628,
+      "y": 328,
+      "width": 314,
+      "height": 386,
+      "duration": 350,
+      "spriteId": ""
+    },
+    {
+      "x": 942,
+      "y": 328,
+      "width": 314,
+      "height": 386,
+      "duration": 350,
+      "spriteId": ""
+    },
+    {
+      "x": 0,
+      "y": 714,
+      "width": 314,
+      "height": 386,
+      "duration": 350,
+      "spriteId": ""
+    },
+    {
+      "x": 314,
+      "y": 714,
+      "width": 314,
+      "height": 386,
+      "duration": 350,
+      "spriteId": ""
+    },
+    {
+      "x": 628,
+      "y": 714,
+      "width": 314,
+      "height": 386,
+      "duration": 350,
+      "spriteId": ""
+    },
+    {
+      "x": 942,
+      "y": 714,
+      "width": 314,
+      "height": 386,
+      "duration": 350,
+      "spriteId": ""
+    }
+  ]
+}

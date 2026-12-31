@@ -1,20 +1,20 @@
 import { isInRange } from "#utils/validators";
 
-import { AnimationDefinition, type Animation } from "#lib/animation-definition";
+import { AnimationDefinition, type RawAnimation } from "#lib/animation-definition";
 
 import { loadSound } from "#engine/audio";
 import { LoadedAnimation } from "#engine/animation/loaded-animation";
 import { loadSprite } from "#engine/animation/load-sprite";
 
-import type { AnimationSounds, Import, LoadAnimationOptions } from "#engine/animation/types";
+import type { AnimationClips, AnimationSounds, Import, LoadAnimationOptions } from "#engine/animation/types";
 
-export async function loadAnimation<T extends Animation>(
+export async function loadAnimation<S extends string = never, C extends string = never>(
   sprite: Import<string>,
-  opts: LoadAnimationOptions<T>
-): Promise<LoadedAnimation<AnimationSounds<T>>> {
-  const [spriteUrl, animationOpts] = await Promise.all([resolve(sprite), resolve(opts.animation)]);
+  opts: LoadAnimationOptions<S, C>
+): Promise<LoadedAnimation<AnimationSounds<S>> & { readonly clips: AnimationClips<S, C> }> {
+  const [spriteUrl, animationOpts] = await Promise.all([resolve(sprite), resolve<RawAnimation>(opts.animation)]);
 
-  const animation = new AnimationDefinition(animationOpts.default);
+  const animation = AnimationDefinition.fromRaw(animationOpts.default);
 
   const [image, sounds] = await Promise.all([
     loadSprite(spriteUrl.default, opts.sprite),
@@ -30,17 +30,20 @@ export async function loadAnimation<T extends Animation>(
         return [name, await loadSound(definition.url, {
           loop: definition.loop ?? false,
           volume,
-          category: definition.category ?? "effects",
           ...(definition.effects == null ? {} : { effects: definition.effects })
         })];
       }))
   ]);
 
-  return new LoadedAnimation<AnimationSounds<T>>(
-    image,
-    animation,
-    Object.fromEntries(sounds) as LoadedAnimation<AnimationSounds<T>>["sounds"]
-  );
+  const bank = Object.fromEntries(sounds) as AnimationSounds<S>;
+  const loaded = new LoadedAnimation<AnimationSounds<S>>(image, animation, bank);
+  const clips = Object.fromEntries(Array.from(animation.clips(), ([name, definition]) => {
+    const clip = new LoadedAnimation<AnimationSounds<S>>(image, definition, bank);
+    clip.name = name;
+    return [name, clip];
+  })) as AnimationClips<S, C>;
+
+  return Object.assign(loaded, { clips });
 
   async function resolve<T>(value: Import<T>): Promise<{ default: T }> {
     const v = await value;

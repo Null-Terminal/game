@@ -1,7 +1,10 @@
 import { SeededRandom } from "#utils/seeded-random";
 import { foldDeps } from "#utils/fold-deps";
 
-import { GameObjectRender, type AnimationInstance, type ObjectRenderPayload } from "#engine/game-objects";
+import { GameObjectRender } from "#engine/game-objects";
+
+import type { AnimationDriver } from "#engine/animation";
+import type { ObjectRenderPayload } from "#engine/game-objects";
 
 import { sampleWindRange } from "#game/background/wind-debris-object/utils";
 
@@ -26,7 +29,7 @@ export class WindDebrisRender extends GameObjectRender<WindDebrisObject> {
   #gustDuration = 0;
   #gustStrength = 0;
 
-  createPlayback(scene: WindDebrisSceneOptions): AnimationInstance {
+  createDriver(scene: WindDebrisSceneOptions): AnimationDriver {
     const random = new SeededRandom(scene.seed);
     const cameraX = this.go.game.camera.x;
     const viewWidth = this.go.canvas.width;

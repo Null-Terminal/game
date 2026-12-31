@@ -1,0 +1,80 @@
+{
+  "params": {
+    "maxHeight": 134,
+    "clips": {
+      "stairAscent": {
+        "from": 0,
+        "to": 7,
+        "decorators": [{ "name": "translateTo", "options": { "y": 64, "duration": 520 } }]
+      },
+      "turnBack": { "from": 0, "to": 3 },
+      "turnSideways": { "from": 3, "to": 0 }
+    }
+  },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 120,
+      "height": 300,
+      "duration": 65,
+      "spriteId": ""
+    },
+    {
+      "x": 120,
+      "y": 0,
+      "width": 120,
+      "height": 300,
+      "duration": 65,
+      "spriteId": ""
+    },
+    {
+      "x": 240,
+      "y": 0,
+      "width": 120,
+      "height": 300,
+      "duration": 65,
+      "spriteId": ""
+    },
+    {
+      "x": 360,
+      "y": 0,
+      "width": 120,
+      "height": 300,
+      "duration": 65,
+      "spriteId": ""
+    },
+    {
+      "x": 0,
+      "y": 300,
+      "width": 120,
+      "height": 300,
+      "duration": 65,
+      "spriteId": ""
+    },
+    {
+      "x": 120,
+      "y": 300,
+      "width": 120,
+      "height": 300,
+      "duration": 65,
+      "spriteId": ""
+    },
+    {
+      "x": 240,
+      "y": 300,
+      "width": 120,
+      "height": 300,
+      "duration": 65,
+      "spriteId": ""
+    },
+    {
+      "x": 360,
+      "y": 300,
+      "width": 120,
+      "height": 300,
+      "duration": 65,
+      "spriteId": ""
+    }
+  ]
+}

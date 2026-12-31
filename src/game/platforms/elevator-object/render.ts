@@ -1,6 +1,6 @@
 import { GameObjectRender } from "#engine/game-objects";
 
-import type { AnimationLayer } from "#engine/animation";
+import type { AnimatedSprite } from "#engine/game-objects";
 
 import type { ElevatorObject } from "#game/platforms/elevator-object";
 import type { ElevatorCabin } from "#game/platforms/elevator-object/types";
@@ -23,7 +23,7 @@ export class ElevatorObjectRender extends GameObjectRender<ElevatorObject> {
     return ceiling.getCollisionBounds(go.x + go.width / 2, this.ceilingY);
   }
 
-  #ceiling: AnimationLayer | null = null;
+  #ceiling: AnimatedSprite | null = null;
 
   mountCabin(cabin: ElevatorCabin) {
     const { go } = this;
@@ -33,16 +33,16 @@ export class ElevatorObjectRender extends GameObjectRender<ElevatorObject> {
       throw new TypeError("Elevator cabin needs height when ceiling has no walls");
     }
 
-    const rear = cabin.rear == null ? null : this.sprite(cabin.rear, "center", "bottom");
-    const front = cabin.front == null ? null : this.sprite(cabin.front, "center", "bottom");
-    const ceiling = cabin.ceiling == null ? null : this.sprite(cabin.ceiling, "center", "center");
+    const rear = cabin.rear == null ? null : this.sprite(cabin.rear, { anchorX: "center" });
+    const front = cabin.front == null ? null : this.sprite(cabin.front, { anchorX: "center" });
+    const ceiling = cabin.ceiling == null ? null : this.sprite(cabin.ceiling, { anchorX: "center", anchorY: "center" });
     this.#ceiling = ceiling;
 
     if (rear == null && front == null && ceiling == null) {
       return;
     }
 
-    this.on(events.scene, ({ ctx }, elapsed) => {
+    this.on(events.scene, (frame, elapsed) => {
       if (go.status.sleeping) {
         return;
       }
@@ -52,21 +52,21 @@ export class ElevatorObjectRender extends GameObjectRender<ElevatorObject> {
       ceiling?.advance(elapsed);
 
       if (rear != null) {
-        rear.draw(ctx, go.x + go.width / 2, go.y);
+        rear.draw(frame, go.x + go.width / 2, go.y);
       }
 
       if (ceiling != null) {
-        ceiling.draw(ctx, go.x + go.width / 2, this.ceilingY);
+        ceiling.draw(frame, go.x + go.width / 2, this.ceilingY);
       }
     });
 
-    this.on(events.overlay, ({ ctx }) => {
+    this.on(events.overlay, (frame) => {
       if (go.status.sleeping) {
         return;
       }
 
       if (front != null) {
-        front.draw(ctx, go.x + go.width / 2, go.y);
+        front.draw(frame, go.x + go.width / 2, go.y);
       }
     });
   }

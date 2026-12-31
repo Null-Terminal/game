@@ -1,7 +1,9 @@
 import { cache } from "#utils/decorators/cache";
 import { isInRange } from "#utils/validators";
 
-import { GameObject, type AnimationInstance } from "#engine/game-objects";
+import { GameObject } from "#engine/game-objects";
+
+import type { AnimationDriver } from "#engine/animation";
 
 import { FogObjectDebug } from "#game/background/fog-object/debug";
 import { denseFog, hazeFog } from "#game/background/fog-object/presets";
@@ -17,9 +19,9 @@ export class FogObject extends GameObject<FogObjectOptions> {
   declare game: ProjectGame;
 
   static override readonly animations = {
-    fog: (go: GameObject) => FogObject.#createPlayback(go),
-    haze: (go: GameObject) => FogObject.#createPlayback(go, hazeFog),
-    dense: (go: GameObject) => FogObject.#createPlayback(go, denseFog)
+    fog: (go: GameObject) => FogObject.#createDriver(go),
+    haze: (go: GameObject) => FogObject.#createDriver(go, hazeFog),
+    dense: (go: GameObject) => FogObject.#createDriver(go, denseFog)
   };
 
   override readonly animations = FogObject.animations;
@@ -48,11 +50,11 @@ export class FogObject extends GameObject<FogObjectOptions> {
     }
 
     if (this.options.show == null) {
-      this.play(this.animations.fog);
+      this.animation.play(this.animations.fog);
     }
   }
 
-  static #createPlayback(go: GameObject, appearance?: FogAppearanceOptions): AnimationInstance {
+  static #createDriver(go: GameObject, appearance?: FogAppearanceOptions): AnimationDriver {
     if (!(go instanceof FogObject)) {
       throw new TypeError("Fog animation requires a FogObject");
     }
@@ -77,6 +79,6 @@ export class FogObject extends GameObject<FogObjectOptions> {
       opts.sway = sway;
     }
 
-    return go.render.createPlayback(opts);
+    return go.render.createDriver(opts);
   }
 }

@@ -1,0 +1,128 @@
+import { Movement } from "#game/characters/person-object/motion/moves/movement";
+import { registerFallCommands } from "#game/characters/person-object/motion/moves/fall/exec";
+import { registerFallQuestions } from "#game/characters/person-object/motion/moves/fall/ask";
+import { LandingKind } from "#game/characters/person-object/motion/types";
+
+import type { MovementRegistration } from "#game/characters/person-object/motion/types";
+import type * as t from "#game/characters/person-object/motion/moves/fall/types";
+
+export { defaultFallSettings } from "#game/characters/person-object/motion/moves/fall/defaults";
+
+export class FallMovement extends Movement<t.FallActor, t.FallSettings> {
+  get isLandingActive() {
+    return this.#landing != null;
+  }
+
+  get isHardLandingActive() {
+    return this.#landing === LandingKind.Hard;
+  }
+
+  #fallPeakY = 0;
+  #hardLandingForced = false;
+  #hasTouchedGround = false;
+  #landing: LandingKind | null = null;
+
+  register({ ask, exec, go }: MovementRegistration) {
+    registerFallQuestions(ask, this, go);
+    registerFallCommands(exec, this);
+  }
+
+  reset() {
+    this.resetFallPeak();
+    this.clearLandingState();
+  }
+
+  onSpawn() {
+    this.#hasTouchedGround = false;
+  }
+
+  // Отсчитывает высоту падения заново, например при включении джетпака
+  resetFallPeak() {
+    this.#fallPeakY = this.actor.y;
+    this.#hardLandingForced = false;
+  }
+
+  hitCeiling(impactSpeed: number) {
+    const { damagePerSpeedUnit, minDamageSpeed } = this.settings.ceilingImpact;
+
+    if (impactSpeed < minDamageSpeed) {
+      return;
+    }
+
+    this.#hardLandingForced = true;
+    const damage = impactSpeed * damagePerSpeedUnit;
+    this.actor.updateStats(({ hp }) => ({ hp: hp - damage }));
+  }
+
+  updateFallTracking(hasSupport: boolean) {
+    if (!hasSupport) {
+      this.#fallPeakY = Math.max(this.#fallPeakY, this.actor.y);
+      return;
+    }
+
+    this.resetFallPeak();
+    this.#hasTouchedGround = true;
+  }
+
+  isHardFall(downwardSpeed: number) {
+    const { minSpeed, minHeight } = this.settings.hardLanding;
+    const fallHeight = this.#fallPeakY - this.actor.y;
+    return this.#hardLandingForced || (downwardSpeed >= minSpeed && fallHeight >= minHeight);
+  }
+
+  // При первом касании земли после появления персонаж не получает урон
+  resolveLanding(impactSpeed: number | undefined, canSlide: boolean) {
+    if (this.#hasTouchedGround) {
+      this.#applyFallDamage();
+    }
+
+    const shouldSlide = this.#startLanding(impactSpeed, canSlide);
+    this.updateFallTracking(true);
+    return shouldSlide;
+  }
+
+  advanceLanding() {
+    if (this.#landing === LandingKind.Hard) {
+      this.actor.stats.vx = 0;
+    }
+
+    return this.#landing;
+  }
+
+  clearLandingState() {
+    this.#landing = null;
+  }
+
+  #startLanding(impactSpeed: number | undefined, canSlide: boolean) {
+    const { softLanding } = this.settings;
+
+    if (!this.#hardLandingForced && (impactSpeed == null || impactSpeed < softLanding.minSpeed)) {
+      return false;
+    }
+
+    if (this.isHardFall(impactSpeed ?? 0)) {
+      this.#landing = LandingKind.Hard;
+      return false;
+    }
+
+    if (canSlide) {
+      return true;
+    }
+
+    this.#landing = LandingKind.Soft;
+    return false;
+  }
+
+  #applyFallDamage() {
+    const { actor } = this;
+
+    const safeHeight = actor.stats.fallSafe ?? this.settings.safeHeight;
+    const excessHeight = this.#fallPeakY - actor.y - safeHeight;
+
+    if (excessHeight > 0) {
+      actor.updateStats(({ hp, fallDamage }) => ({
+        hp: hp - excessHeight * (fallDamage ?? this.settings.damagePerUnit)
+      }));
+    }
+  }
+}

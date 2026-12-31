@@ -12,7 +12,7 @@ import { scaffoldPlank } from "#game/sprites/platforms/scaffold-plank";
 const { image, animation, sounds } = scaffoldPlank.intact;
 const params = { ...animation.params };
 delete params.collisionBounds;
-const plank = new LoadedAnimation(image, new AnimationDefinition({ params, sprites: [...animation] }), sounds);
+const plank = new LoadedAnimation(image, AnimationDefinition.fromRaw({ params, sprites: [...animation] }), sounds);
 
 export interface MovingPlatformScene {
   player: PersonObject;
@@ -22,8 +22,22 @@ export interface MovingPlatformScene {
   destroy(): void;
 }
 
+export function sampleTransition<T extends { animation: string | undefined }>(sample: () => T): [T, T] {
+  let previous = sample();
+  for (let step = 0; step < 120; step++) {
+    const current = sample();
+    if (current.animation !== previous.animation) {
+      return [previous, current];
+    }
+    previous = current;
+  }
+
+  throw new Error("Movement animation did not change within 120 steps");
+}
+
 export interface MovingPlatformOptions {
   platformSpeed: number;
+  platformWidth?: number;
   jetpackSpeed?: number;
   playerY?: number;
   jetpack?: boolean;
@@ -31,6 +45,7 @@ export interface MovingPlatformOptions {
 
 export async function createMovingPlatformScene({
   platformSpeed,
+  platformWidth = 160,
   jetpackSpeed = 350,
   playerY = 50,
   jetpack = true
@@ -45,11 +60,11 @@ export async function createMovingPlatformScene({
   const world = await game.loadLevel(async () => new World({ persistentObjects: [] }));
 
   const platformOptions: PlatformOptions = {
-    bbox: [100, 230, 260, 250], show: plank
+    bbox: [100, 230, 100 + platformWidth, 250], show: plank
   };
 
-  const platformPointer = world.createObject(PlatformObject, platformOptions);
-  const playerPointer = world.createObject(PersonObject, { x: 150, y: playerY });
+  const platformPointer = world.createPersistentObject(PlatformObject, platformOptions);
+  const playerPointer = world.createPersistentObject(PersonObject, { x: 150, y: playerY });
 
   const platform = world.objects.get(...platformPointer);
   const player = world.objects.get(...playerPointer);

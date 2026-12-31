@@ -56,13 +56,15 @@ button:active {
 
 .movement {
   left: max(20px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: repeat(2, auto);
 }
 
 .actions {
   right: max(20px, env(safe-area-inset-right));
 }
 
-.actions button:nth-child(2) {
+.actions [data-action="jetpack"] {
   margin-bottom: 32px;
 }
 
@@ -79,6 +81,12 @@ button:active {
 }
 
 @media (max-width: 360px) {
+  .movement button,
+  .actions button {
+    width: 48px;
+    height: 48px;
+  }
+
   #pause {
     top: max(80px, calc(env(safe-area-inset-top) + 64px));
   }

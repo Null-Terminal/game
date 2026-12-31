@@ -1,6 +1,6 @@
 import type { SeededRandom } from "#utils/seeded-random";
 
-import { AnimationPlayback } from "#engine/animation";
+import { AnimationSequence } from "#engine/animation";
 
 import type { RenderContext } from "#engine/rendering";
 import type { DebugPart } from "#engine/game-objects";
@@ -22,7 +22,7 @@ export abstract class WindParticle {
   angle: number;
   phase: number;
 
-  readonly #playback: AnimationPlayback;
+  readonly #sequence: AnimationSequence;
   readonly #random: SeededRandom;
 
   protected constructor({ random, cameraX, viewWidth, ...options }: WindParticleParams) {
@@ -30,7 +30,7 @@ export abstract class WindParticle {
     this.#random = random;
 
     const { animation, scale, motion } = options;
-    this.#playback = new AnimationPlayback(animation);
+    this.#sequence = new AnimationSequence(animation);
     this.radius = Math.hypot(animation.maxWidth, animation.maxHeight) * scale * Math.max(...motion.depthScale) / 2 + motion.boundsMargin;
 
     this.x = cameraX + random.next() * viewWidth;
@@ -91,13 +91,13 @@ export abstract class WindParticle {
     const groundY = viewHeight - worldY + cameraY - hop;
     const boundsY = groundY - this.groundOffset(scale, animation.maxHeight);
 
-    this.#playback.advance(elapsed);
+    this.#sequence.advance(elapsed);
 
     if (x + radius < 0 || x - radius > viewWidth || boundsY + radius < 0 || boundsY - radius > viewHeight) {
       return null;
     }
 
-    const image = animation.getSpriteFrame(this.#playback.frameIndex);
+    const image = animation.getSpriteFrame(this.#sequence.frameIndex);
     const y = groundY - this.groundOffset(scale, image.height);
 
     const flip = this.flip(elapsed);
@@ -125,7 +125,7 @@ export abstract class WindParticle {
         bottom: Math.min(viewHeight, y + extentY)
       },
       animation,
-      frame: this.#playback.frameIndex,
+      frame: this.#sequence.frameIndex,
       name: this.constructor.name
     };
   }

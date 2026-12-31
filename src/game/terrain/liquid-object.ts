@@ -42,8 +42,8 @@ export class LiquidObject extends InteractObject<LiquidObjectOptions> {
     }, snapshot);
   }
 
-  protected override onVisit(go: GameObject) {
-    if (!(go instanceof PersonObject)) {
+  protected override onVisit(actor: GameObject) {
+    if (!(actor instanceof PersonObject)) {
       return;
     }
 
@@ -53,7 +53,7 @@ export class LiquidObject extends InteractObject<LiquidObjectOptions> {
       return;
     }
 
-    go.updateStats(({ hp }) => ({
+    actor.updateStats(({ hp }) => ({
       hp: hp - damage * this.canvas.delta
     }));
   }

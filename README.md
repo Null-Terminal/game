@@ -15,6 +15,7 @@
 - [Шаг 7](https://null-terminal.github.io/game/step-7/)
 - [Шаг 8](https://null-terminal.github.io/game/step-8/)
 - [Шаг 9](https://null-terminal.github.io/game/step-9/)
+- [Шаг 10](https://null-terminal.github.io/game/)
 
 ## Как собрать?
 
@@ -33,3 +34,4 @@ npm run dev:editor
 
 2. Игра - [game.html](game.html).
    Песочница самой игры.
+   Чтобы сразу начать игру, откройте [game.html?run](game.html?run).

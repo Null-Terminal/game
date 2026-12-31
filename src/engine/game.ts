@@ -15,6 +15,7 @@ import type { World } from "#engine/game/world";
 import type { GameOptions } from "#engine/game/types";
 
 export type * from "#engine/game/types";
+export type { MusicTrack } from "#engine/game/audio";
 export type * from "#engine/game/sleep/types";
 
 export { GameSettings } from "#engine/game/settings";
@@ -24,7 +25,7 @@ export { Camera } from "#engine/game/camera";
 export type * from "#engine/game/camera";
 
 export { World } from "#engine/game/world";
-export { Arena, Arenas } from "#engine/game/arena";
+export { Arena, Arenas, enterArena, preloadArenaOnContact, toggleArena } from "#engine/game/arena";
 export type * from "#engine/game/world";
 
 export { RenderCanvas } from "#engine/game/render-canvas";
@@ -205,6 +206,13 @@ export class Game<T extends object = object, I extends Disposable | undefined = 
 
       this.#world = nextWorld;
       this.#levelLoader = load;
+
+      if (nextWorld.options.music != null) {
+        this.audio.music.play(nextWorld.options.music);
+
+      } else {
+        this.#audio?.music.stop();
+      }
 
       return nextWorld;
     });

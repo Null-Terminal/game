@@ -1,4 +1,4 @@
-import type { AnimationPlayback, AnimationFrames } from "#engine/animation";
+import type { AnimationSequence, AnimationFrames } from "#engine/animation";
 import type { FlowLayout } from "#engine/game-objects/background-flow-object/layout";
 import type { BackgroundFlowDirection } from "#engine/game-objects/background-flow-object/types";
 
@@ -12,7 +12,7 @@ interface FlowSpriteFrames {
 
 export interface BackgroundFlowRenderState {
   layout: FlowLayout;
-  playbacks: AnimationPlayback[];
+  sequences: AnimationSequence[];
   direction: BackgroundFlowDirection;
   maxSize: number;
   spriteFrames?: FlowSpriteFrames;

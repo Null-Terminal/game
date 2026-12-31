@@ -28,7 +28,7 @@ class BenchmarkDynamicObject extends GameObject {
   init() {}
 
   protected override bindFlush() {
-    this.world.addToWorld(this, this.world.dynamics);
+    this.world.dynamics.insert(this.poolPointer[0], this.poolPointer[1], this.left, this.bottom, this.right, this.top);
   }
 }
 
@@ -104,7 +104,7 @@ export async function createOffscreenScene(
   const objects: GameObject[] = [];
 
   if (mode === "sleep" || layout === "spread") {
-    const created = world.objects.get(...world.createObject(BenchmarkTarget, { x: 0, y: 0 }));
+    const created = world.objects.get(...world.createPersistentObject(BenchmarkTarget, { x: 0, y: 0 }));
 
     if (!(created instanceof BenchmarkTarget)) {
       throw new Error("Offscreen benchmark target was not created");
@@ -128,7 +128,7 @@ export async function createOffscreenScene(
         viewport.width * SPREAD_SCREENS * index / count :
         100_000 + index * 40;
 
-      const pointer = world.createObject(objectClass, {
+      const pointer = world.createPersistentObject(objectClass, {
         bbox: [x, 0, x + 20, 20],
         movement: {
           sine: { axis: "x", amplitude: 5, length: 30, period: 3 }

@@ -2,12 +2,11 @@ import { cast } from "#utils/cast";
 
 import { Destroyable } from "#lib/destroyable";
 
-import { LoadedAnimation } from "#engine/animation";
-import { RTree, type RTreeEntry, type RTreePredicate, type RTreePublicNode } from "#engine/rtree";
+import { RTree, type RTreePredicate, type RTreePublicNode } from "#engine/rtree";
 import { GameObjectPool, type PoolPointer } from "#engine/game-object-pool";
 import { Arenas } from "#engine/game/arena";
 
-import type { Game } from "#engine/game";
+import type { Game, RenderCanvas } from "#engine/game";
 import type { GameObject, CreateOptionsOf } from "#engine/game-objects";
 
 import type * as t from "#engine/game/world/types";
@@ -29,7 +28,6 @@ export class World extends Destroyable {
     return entries as T;
   }
 
-  game!: Game;
   readonly options: t.WorldOptions;
 
   readonly statics = new RTree();
@@ -40,6 +38,18 @@ export class World extends Destroyable {
 
   readonly objects = new GameObjectPool(this);
 
+  get game(): Game {
+    if (this.#game == null) {
+      throw new Error(`${this.constructor.name}: not mounted`);
+    }
+
+    return this.#game;
+  }
+
+  get canvas(): RenderCanvas {
+    return this.game.canvas;
+  }
+
   get arenas(): Arenas {
     if (this.#arenas == null) {
       throw new Error(`${this.constructor.name}.arenas: world is not mounted`);
@@ -48,8 +58,9 @@ export class World extends Destroyable {
     return this.#arenas;
   }
 
+  #game?: Game;
   #arenas: Arenas | null = null;
-  #mounted = false;
+  readonly #persistentObjectsByKey = new Map<string, GameObject | null>();
 
   constructor(opts: t.WorldOptions) {
     super();
@@ -57,17 +68,16 @@ export class World extends Destroyable {
   }
 
   async mount(game: Game) {
-    if (this.#mounted) {
+    if (this.#game != null) {
       throw new Error(`${this.constructor.name}.mount: already mounted`);
     }
 
-    this.#mounted = true;
-    this.game = game;
+    this.#game = game;
 
     const declaredArenas = this.options.arenas ?? Arenas.declare({});
     this.#arenas = declaredArenas.create(this);
 
-    const subscription = game.canvas.events.beforeRender.on(({ now }) => {
+    const subscription = this.canvas.events.beforeRender.on(({ now }) => {
       this.dynamics.clear();
       this.dynamicInteracts.clear();
       game.sleep.tick(now);
@@ -78,7 +88,7 @@ export class World extends Destroyable {
     this.onDestroy(subscription);
 
     for (const [go, opts] of this.options.persistentObjects) {
-      this.createObject(go, opts);
+      this.createPersistentObject(go, opts);
     }
 
     await this.#arenas.preload();
@@ -110,6 +120,9 @@ export class World extends Destroyable {
 
     } catch (err) {
       errors.push(err);
+
+    } finally {
+      this.#persistentObjectsByKey.clear();
     }
 
     if (errors.length === 1) {
@@ -121,63 +134,53 @@ export class World extends Destroyable {
     }
   }
 
-  createObject(go: t.WorldObject[0], opts?: t.WorldObject[1]): PoolPointer {
-    return this.objects.add(go, this.game, opts);
-  }
+  createPersistentObject(go: t.WorldObject[0], opts?: t.WorldObject[1]): PoolPointer {
+    const key = opts?.key;
 
-  addToWorld(go: GameObject, world: RTree): void;
-  addToWorld(go: GameObject, world: RTree, previous: RTreeEntry | null): RTreeEntry;
-  addToWorld(go: GameObject, world: RTree, previous?: RTreeEntry | null): RTreeEntry | void {
-    const ptr = go.poolPointer;
-    const animation = go.nowPlaying;
-
-    let minX = go.x;
-    let minY = go.y;
-    let maxX = go.x + go.width || Infinity;
-    let maxY = go.y + go.height || Infinity;
-
-    if (animation instanceof LoadedAnimation && animation.collisionBounds != null) {
-      const bounds = animation.collisionBounds;
-      const scale = animation.scale * go.effects.scale;
-
-      const width = animation.maxWidth * go.effects.scale;
-      const height = animation.maxHeight * go.effects.scale;
-
-      const leftInset = bounds.x * scale;
-      const rightInset = width - (bounds.x + bounds.width) * scale;
-
-      const topInset = bounds.y * scale;
-      const bottomInset = height - (bounds.y + bounds.height) * scale;
-
-      minX += leftInset;
-      maxX -= rightInset;
-      minY += bottomInset;
-      maxY -= topInset;
+    if (key == null) {
+      return this.objects.add(go, this.game, opts);
     }
 
-    if (previous != null) {
-      if (
-        previous[2] === minX && previous[3] === minY &&
-        previous[4] === maxX && previous[5] === maxY
-      ) {
-        return previous;
-      }
+    const objects = this.#persistentObjectsByKey;
 
-      world.remove(...previous);
+    if (key === "" || objects.has(key)) {
+      throw new Error(`${this.constructor.name}.createPersistentObject: invalid or duplicate key "${key}"`);
     }
 
-    world.insert(ptr[0], ptr[1], minX, minY, maxX, maxY);
+    // Резервируем ключ до создания дочерних объектов и вызова init
+    objects.set(key, null);
 
-    if (previous !== undefined) {
-      return [ptr[0], ptr[1], minX, minY, maxX, maxY];
+    try {
+      const pointer = this.objects.add(go, this.game, opts);
+      const object = this.objects.get(...pointer)!;
+
+      objects.set(key, object);
+      object.onDestroy(() => objects.delete(key));
+
+      return pointer;
+
+    } catch (err) {
+      objects.delete(key);
+      throw err;
     }
   }
 
-  hasCollision(minX: number, minY: number, maxX: number, maxY: number, exclude?: GameObject): boolean {
+  getPersistentObjectByKey(key: string): GameObject | null {
+    return this.#persistentObjectsByKey.get(key) ?? null;
+  }
+
+  hasCollision(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    exclude?: GameObject,
+    accept?: t.CollisionPredicate
+  ): boolean {
     const x1 = minX - 1, x2 = maxX + 1;
     const y1 = minY - 1, y2 = maxY + 1;
 
-    const pred = this.#getCollisionPredicate(minX, minY, maxX, maxY, exclude);
+    const pred = this.#getCollisionPredicate(minX, minY, maxX, maxY, exclude, accept);
 
     if (this.dynamics.searchFirst(x1, y1, x2, y2, pred) == null) {
       return this.statics.searchFirst(x1, y1, x2, y2, pred) != null;
@@ -240,11 +243,18 @@ export class World extends Destroyable {
     return dynamicCollisions.concat(staticCollisions).map(this.#collisionMapper);
   }
 
-  findCollisions(minX: number, minY: number, maxX: number, maxY: number, exclude?: GameObject): readonly t.Collision[] {
+  findCollisions(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    exclude?: GameObject,
+    accept?: t.CollisionPredicate
+  ): readonly t.Collision[] {
     const x1 = minX - 1, x2 = maxX + 1;
     const y1 = minY - 1, y2 = maxY + 1;
 
-    const pred = this.#getCollisionPredicate(minX, minY, maxX, maxY, exclude);
+    const pred = this.#getCollisionPredicate(minX, minY, maxX, maxY, exclude, accept);
 
     const dynamicCollisions = this.dynamics.search(x1, y1, x2, y2, pred);
     const staticCollisions = this.statics.search(x1, y1, x2, y2, pred);
@@ -256,14 +266,26 @@ export class World extends Destroyable {
     return dynamicCollisions.concat(staticCollisions).map(this.#collisionMapper);
   }
 
-  #getCollisionPredicate(minX: number, minY: number, maxX: number, maxY: number, exclude?: GameObject): RTreePredicate {
+  #getCollisionPredicate(
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    exclude?: GameObject,
+    accept?: t.CollisionPredicate
+  ): RTreePredicate {
     return ({ bbox, pointer: [kind, i] }) => {
       if (!(maxX > bbox[0] && minX < bbox[2] && maxY > bbox[1] && minY < bbox[3])) {
         return false;
       }
 
       const object = this.objects.get(kind, i);
-      return object !== exclude && object?.destroyed === false && !object.status.sleeping;
+
+      if (object == null || object === exclude || object.destroyed || object.status.sleeping) {
+        return false;
+      }
+
+      return accept?.(bbox, object) ?? true;
     };
   }
 

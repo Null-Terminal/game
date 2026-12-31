@@ -18,6 +18,9 @@ export interface FogTextureOptions {
 
   // Начальное значение генератора расположения клубов
   seed: number;
+
+  // Узкие клубы, заметные на переднем плане
+  wisps?: boolean;
 }
 
 export class FogTexture {
@@ -40,7 +43,7 @@ export class FogTexture {
       throw new RangeError("Fog texture options require nonnegative density, finite seed, and ascending fade range between 0 and 1");
     }
 
-    const options: FogTextureOptions = { density: opts.density, seed: opts.seed };
+    const options: FogTextureOptions = { density: opts.density, seed: opts.seed, wisps: opts.wisps ?? false };
 
     if (opts.fade != null) {
       options.fade = [opts.fade[0], opts.fade[1]];
@@ -50,7 +53,7 @@ export class FogTexture {
   }
 
   build(width: number, height: number): FogStrip {
-    const { density, seed, fade } = this.options;
+    const { density, seed, fade, wisps } = this.options;
 
     const centerY = height / 2;
     const halfHeight = height / 2;
@@ -95,6 +98,35 @@ export class FogTexture {
           ctx.fillStyle = puff;
           ctx.fillRect(-1, -1, 2, 2);
           ctx.restore();
+        }
+      }
+
+      if (wisps) {
+        const count = Math.ceil(width / 240);
+        const spacing = width / count;
+
+        for (let i = 0; i < count; i++) {
+          const x = (i + 0.2 + random.next() * 0.6) * spacing;
+          const y = centerY - halfHeight * (0.18 + random.next() * 0.35);
+          const radiusX = 46 + random.next() * 50;
+          const radiusY = halfHeight * (0.07 + random.next() * 0.055);
+          const angle = (random.next() - 0.5) * 0.14;
+
+          for (let repeat = -1; repeat <= 1; repeat++) {
+            ctx.save();
+            ctx.translate(x + repeat * width, y);
+            ctx.rotate(angle);
+            ctx.scale(radiusX, radiusY);
+
+            const wisp = ctx.createRadialGradient(0.23, -0.15, 0, 0, 0, 1);
+            wisp.addColorStop(0, "rgba(177, 201, 223, 0.83)");
+            wisp.addColorStop(0.38, "rgba(153, 182, 209, 0.56)");
+            wisp.addColorStop(1, "rgba(108, 143, 175, 0)");
+
+            ctx.fillStyle = wisp;
+            ctx.fillRect(-1, -1, 2, 2);
+            ctx.restore();
+          }
         }
       }
 

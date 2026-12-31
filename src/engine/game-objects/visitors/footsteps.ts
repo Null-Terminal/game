@@ -37,8 +37,8 @@ export function footsteps(animation: VisitorAnimation): GameObjectVisitor | null
     step: stepSound
   };
 
-  return (_owner, go, status, impactSpeed) =>
-    visitFootsteps(go, opts, status, impactSpeed);
+  return (_owner, actor, status, impactSpeed) =>
+    visitFootsteps(actor, opts, status, impactSpeed);
 
   function resolveSound(name: string) {
     const sound = Object.hasOwn(sounds, name) ? sounds[name] : undefined;

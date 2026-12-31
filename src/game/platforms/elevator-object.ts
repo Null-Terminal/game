@@ -163,14 +163,14 @@ export class ElevatorObject extends PlatformObject<ElevatorOptions> {
     this.goToStop((this.#targetStop + 1) % this.options.stops.length);
   }
 
-  protected override getVisitAnimation(go: GameObject): LoadedAnimation | null {
+  protected override getVisitAnimation(actor: GameObject): LoadedAnimation | null {
     const ceiling = this.render.ceilingBounds;
 
-    if (ceiling != null && go.y >= ceiling[3] - 0.01) {
-      return this.options.cabin.ceiling ?? super.getVisitAnimation(go);
+    if (ceiling != null && actor.y >= ceiling[3] - 0.01) {
+      return this.options.cabin.ceiling ?? super.getVisitAnimation(actor);
     }
 
-    return super.getVisitAnimation(go);
+    return super.getVisitAnimation(actor);
   }
 
   protected override createRefOptions(childOptions?: WithEntry[1]) {

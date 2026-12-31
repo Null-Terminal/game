@@ -2,11 +2,11 @@ import type { AnimationEventHook, HookAnimation } from "#engine/animation/hooks/
 
 declare module "#lib/animation-definition/types" {
   interface AnimationPlayHooks {
-    sound?: string;
+    sound: string;
   }
 
   interface AnimationEventHooks {
-    sound?: string;
+    sound: string;
   }
 }
 

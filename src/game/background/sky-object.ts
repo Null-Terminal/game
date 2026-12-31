@@ -17,9 +17,9 @@ export class SkyObject extends GameObject<SkyOptions> {
   declare game: ProjectGame;
 
   static override readonly animations = {
-    sky: (go: GameObject) => SkyObject.#createPlayback(go),
-    storm: (go: GameObject) => SkyObject.#createPlayback(go, stormSky),
-    overcast: (go: GameObject) => SkyObject.#createPlayback(go, overcastSky)
+    sky: (go: GameObject) => SkyObject.#createDriver(go),
+    storm: (go: GameObject) => SkyObject.#createDriver(go, stormSky),
+    overcast: (go: GameObject) => SkyObject.#createDriver(go, overcastSky)
   };
 
   override readonly animations = SkyObject.animations;
@@ -57,7 +57,7 @@ export class SkyObject extends GameObject<SkyOptions> {
     this.syncSize();
 
     if (this.options.show == null) {
-      this.play(this.animations.sky);
+      this.animation.play(this.animations.sky);
     }
   }
 
@@ -66,11 +66,11 @@ export class SkyObject extends GameObject<SkyOptions> {
     this.height = this.canvas.height;
   }
 
-  static #createPlayback(go: GameObject, scene?: SkySceneOptions) {
+  static #createDriver(go: GameObject, scene?: SkySceneOptions) {
     if (!(go instanceof SkyObject)) {
       throw new TypeError("Sky animation requires a SkyObject");
     }
 
-    return go.render.createPlayback(scene ?? go.options);
+    return go.render.createDriver(scene ?? go.options);
   }
 }

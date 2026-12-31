@@ -40,20 +40,20 @@ export class PickupObject extends InteractObject<PickupOptions> {
     }, snapshot);
   }
 
-  protected override onVisit(go: GameObject) {
-    if (!(go instanceof PersonObject)) {
+  protected override onVisit(actor: GameObject) {
+    if (!(actor instanceof PersonObject)) {
       return;
     }
 
     const { stat, max, gain } = PickupObject.kinds[this.options.kind];
 
-    if (go.stats[stat] < go.stats[max]) {
-      go.updateStats((stats) => ({ [stat]: stats[stat] + gain }));
+    if (actor.stats[stat] < actor.stats[max]) {
+      actor.updateStats((stats) => ({ [stat]: stats[stat] + gain }));
 
-      const sound = this.getVisitAnimation(go)?.sounds["pickup"];
+      const sound = this.getVisitAnimation(actor)?.sounds["pickup"];
 
       if (sound != null) {
-        go.sound.play(sound);
+        actor.sound.play(sound);
       }
 
       this.destroy();

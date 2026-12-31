@@ -32,7 +32,7 @@ test("the hover platform hum follows movement and fades with distance", async ({
     };
 
     try {
-      const pointer = game.world.createObject(PlatformObject, { show: hoverDisc, x: 100, y: 100 });
+      const pointer = game.world.createPersistentObject(PlatformObject, { show: hoverDisc, x: 100, y: 100 });
       const platform = game.world.objects.get(...pointer)!;
       const baseline = canvas.events.afterRender.size;
       const ctx = canvas.context;
@@ -42,7 +42,8 @@ test("the hover platform hum follows movement and fades with distance", async ({
         player.y = platform.y + (platform.height - player.height) / 2;
       };
 
-      const gain = (index: number) => Number(gains[index]!.gain.value.toFixed(3));
+      // Громкость гула и затухание с расстоянием применяются последовательно
+      const humVolume = () => Number((gains[0]!.gain.value * gains[1]!.gain.value).toFixed(3));
 
       canvas.events.afterRender.emit();
       const stationary = gains.length;
@@ -55,21 +56,21 @@ test("the hover platform hum follows movement and fades with distance", async ({
       canvas.events.main.emit(frame);
       const beforeAfterRender = gains.length;
       canvas.events.afterRender.emit();
-      const near = gain(0);
+      const near = humVolume();
 
       platform.sound.play({ buffer: hoverDisc.sounds.moving.buffer, loop: true, volume: 0.3 });
       platform.move(10, 0);
       positionListener(350);
       canvas.events.afterRender.emit();
-      const middle = gain(0);
+      const middle = humVolume();
       platform.sound.volume = 0.5;
-      const scaled = gain(0);
+      const scaled = humVolume();
 
       platform.move(10, 0);
       positionListener(600);
       canvas.events.afterRender.emit();
-      const far = gain(0);
-      const otherSound = gain(1);
+      const far = humVolume();
+      const otherSound = Number(gains[2]!.gain.value.toFixed(3));
 
       canvas.events.afterRender.emit();
       const subscriptionRemoved = canvas.events.afterRender.size === baseline;
@@ -78,7 +79,7 @@ test("the hover platform hum follows movement and fades with distance", async ({
       canvas.events.afterRender.emit();
       const restarted = gains.length;
 
-      platform.play(() => ({ draw() {} }));
+      platform.animation.play(() => ({ draw() {} }));
       platform.move(10, 0);
       canvas.events.afterRender.emit();
       const detachedOnPlay = canvas.events.afterRender.size === baseline - 1 && gains.length === restarted;
@@ -102,7 +103,7 @@ test("the hover platform hum follows movement and fades with distance", async ({
     far: 0,
     otherSound: 0.15,
     subscriptionRemoved: true,
-    restarted: 3,
+    restarted: 5,
     detachedOnPlay: true
   });
 });

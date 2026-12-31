@@ -8,11 +8,11 @@ class Probe extends ColliderObject {
 
   override init() {
     this.motion.toKinematic();
-    this.play(() => ({ draw: () => this.renderTicks++ }));
+    this.animation.play(() => ({ draw: () => this.renderTicks++ }));
   }
 }
 
-export async function createSleepScene(options: Pick<GameSleepOptions, "wakeBatchSize"> = {}) {
+export async function createSleepScene(opts: Pick<GameSleepOptions, "wakeBatchSize"> = {}) {
   const element = document.getElementById("game") as HTMLCanvasElement;
   const canvas = new RenderCanvas(element, { width: 100, height: 100, backend: "2d" });
   const settings = new GameSettings({
@@ -20,7 +20,7 @@ export async function createSleepScene(options: Pick<GameSleepOptions, "wakeBatc
   });
 
   const game = Game.camera(new Camera()).settings(settings).create(canvas, {
-    sleep: { wakeDistanceFactor: 0.5, ...options }
+    sleep: { wakeDistanceFactor: 0.5, ...opts }
   });
 
   const world = await game.loadLevel(async () => new World({ persistentObjects: [] }));
@@ -34,7 +34,7 @@ export async function createSleepScene(options: Pick<GameSleepOptions, "wakeBatc
     return insert(...args);
   };
 
-  const probe = world.objects.get(...world.createObject(Probe, {
+  const probe = world.objects.get(...world.createPersistentObject(Probe, {
     bbox: [350, 0, 360, 10],
     movement: { path: [[390, 0]], speed: 20 }
   })) as Probe;
@@ -48,14 +48,14 @@ export async function createSleepScene(options: Pick<GameSleepOptions, "wakeBatc
     probe,
 
     createProbe(x: number) {
-      const pointer = world.createObject(Probe, { bbox: [x, 0, x + 10, 10] });
+      const pointer = world.createPersistentObject(Probe, { bbox: [x, 0, x + 10, 10] });
       return world.objects.get(...pointer) as Probe;
     },
 
     initialStaticInsertions,
 
     createBackground: (opts: Parameters<BackgroundObject["create"]>[2]) => {
-      const background = world.objects.get(...world.createObject(BackgroundObject, opts));
+      const background = world.objects.get(...world.createPersistentObject(BackgroundObject, opts));
 
       if (!(background instanceof BackgroundObject)) {
         throw new Error("Sleep fixture: background was not created");

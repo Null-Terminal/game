@@ -195,7 +195,7 @@ export class Movement extends ServantObject {
       if (!this.#paused) {
         step(delta);
       }
-    });
+    }, { pauseOnSuspend: true });
   }
 
   readonly #save = (): t.MovementSnapshot | null => {

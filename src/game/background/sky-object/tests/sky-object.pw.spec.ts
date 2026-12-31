@@ -9,11 +9,11 @@ test("switching sky presets replaces baked textures", async ({ page }) => {
     render(16);
     const storm = pixel(0, 0);
 
-    sky.play(sky.animations.overcast);
+    sky.animation.play(sky.animations.overcast);
     render(32);
     const overcast = pixel(0, 0);
 
-    sky.play(sky.animations.storm);
+    sky.animation.play(sky.animations.storm);
     render(48);
     const stormAgain = pixel(0, 0);
 

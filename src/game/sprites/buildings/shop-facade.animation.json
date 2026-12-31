@@ -1,0 +1,19 @@
+{
+  "params": {
+    "collisionBounds": { "x": 24, "y": 19, "width": 792, "height": 16 }
+  },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 840,
+      "height": 267,
+      "duration": 100,
+      "spriteId": "",
+      "anchors": {
+        "door": { "x": 462, "y": 94, "width": 91, "height": 173 },
+        "basementExit": { "x": -65, "y": 267 }
+      }
+    }
+  ]
+}

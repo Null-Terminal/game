@@ -1,0 +1,41 @@
+{
+  "params": {
+    "maxHeight": 134,
+    "flipX": false,
+    "decorators": [{ "name": "translateTo", "options": { "x": 24, "y": -56, "duration": 420 } }]
+  },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 225,
+      "height": 300,
+      "duration": 105,
+      "spriteId": ""
+    },
+    {
+      "x": 225,
+      "y": 0,
+      "width": 225,
+      "height": 300,
+      "duration": 105,
+      "spriteId": ""
+    },
+    {
+      "x": 450,
+      "y": 0,
+      "width": 225,
+      "height": 300,
+      "duration": 105,
+      "spriteId": ""
+    },
+    {
+      "x": 675,
+      "y": 0,
+      "width": 225,
+      "height": 300,
+      "duration": 105,
+      "spriteId": ""
+    }
+  ]
+}

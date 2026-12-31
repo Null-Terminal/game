@@ -132,7 +132,7 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
     const { go } = this;
 
     const { ctx } = frame;
-    const { playbacks, direction, maxSize } = state;
+    const { sequences, direction, maxSize } = state;
     const { variants } = state.spriteFrames!;
 
     const collectDebugParts = go.debug.enabled;
@@ -146,6 +146,18 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
     const horizontal = direction === "horizontal";
     const localStart = horizontal ? left - originX : originBottom - bottom;
     const localEnd = horizontal ? right - originX : originBottom - top;
+    let fitStart = -Infinity;
+    let fitEnd = Infinity;
+    const { bbox } = go;
+    if (go.options.fitSprites && bbox != null) {
+      const [minX, minY, maxX, maxY] = bbox;
+      const origin = horizontal ?
+        originX + frame.getScrollOffsetX(this.getScrollFactor("w")) :
+        go.canvas.canvas.height - originBottom + frame.getScrollOffsetY(this.getScrollFactor("h"));
+
+      fitStart = (horizontal ? minX : minY) - origin;
+      fitEnd = (horizontal ? maxX : maxY) - origin;
+    }
     const firstVisible = this.#findFirstVisiblePosition(positions, localStart, maxSize);
 
     if (firstVisible === positions.length || positions[firstVisible]!.position >= localEnd) {
@@ -164,17 +176,17 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
         break;
       }
 
-      const playback = playbacks[index]!;
-      const spriteSize = horizontal ? playback.animation.maxWidth : playback.animation.maxHeight;
+      const sequence = sequences[index]!;
+      const spriteSize = horizontal ? sequence.animation.maxWidth : sequence.animation.maxHeight;
       const spriteEnd = position + spriteSize * go.effects.scale;
 
-      if (spriteEnd <= localStart) {
+      if (spriteEnd <= localStart || position < fitStart || spriteEnd > fitEnd) {
         continue;
       }
 
-      const { frameIndex } = playback;
+      const { frameIndex } = sequence;
 
-      const spriteFrames = variants[index] ??= playback.animation.getSpriteFrames(go.effects);
+      const spriteFrames = variants[index] ??= sequence.animation.getSpriteFrames(go.effects);
       const image = spriteFrames.get(frameIndex);
 
       const x = horizontal ? originX + position : originX;
@@ -191,8 +203,8 @@ export class BackgroundFlowObjectRender extends BackgroundObjectRender<Backgroun
             bottom: Math.min(bottom, y + image.height)
           },
 
-          animation: playback.animation,
-          frame: playback.frameIndex,
+          animation: sequence.animation,
+          frame: sequence.frameIndex,
           name: `sprite ${index}`
         });
       }

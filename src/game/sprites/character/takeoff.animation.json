@@ -1,0 +1,98 @@
+{
+  "params": {
+    "maxHeight": 130,
+    "sounds": {
+      "default": {
+        "url": "/sounds/jetpack-start.mp3",
+        "volume": 1,
+        "effects": {
+          "fadeOut": {
+            "durationMs": 35
+          }
+        }
+      }
+    }
+  },
+  "sprites": [
+    {
+      "x": 647,
+      "y": 704,
+      "width": 215,
+      "height": 300,
+      "duration": 33,
+      "spriteId": ""
+    },
+    {
+      "x": 864,
+      "y": 704,
+      "width": 215,
+      "height": 300,
+      "duration": 33,
+      "spriteId": ""
+    },
+    {
+      "x": 1081,
+      "y": 704,
+      "width": 215,
+      "height": 300,
+      "duration": 33,
+      "spriteId": ""
+    },
+    {
+      "x": 2,
+      "y": 1055,
+      "width": 215,
+      "height": 300,
+      "duration": 33,
+      "spriteId": ""
+    },
+    {
+      "x": 219,
+      "y": 1055,
+      "width": 215,
+      "height": 300,
+      "duration": 33,
+      "spriteId": ""
+    },
+    {
+      "x": 436,
+      "y": 1055,
+      "width": 215,
+      "height": 300,
+      "duration": 33,
+      "spriteId": ""
+    },
+    {
+      "x": 653,
+      "y": 1055,
+      "width": 215,
+      "height": 300,
+      "duration": 33,
+      "spriteId": ""
+    },
+    {
+      "x": 870,
+      "y": 1055,
+      "width": 215,
+      "height": 300,
+      "duration": 33,
+      "spriteId": ""
+    },
+    {
+      "x": 1087,
+      "y": 1055,
+      "width": 215,
+      "height": 300,
+      "duration": 33,
+      "spriteId": ""
+    },
+    {
+      "x": 2,
+      "y": 1357,
+      "width": 215,
+      "height": 300,
+      "duration": 33,
+      "spriteId": ""
+    }
+  ]
+}

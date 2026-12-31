@@ -9,12 +9,20 @@ import type { GameObject } from "#engine/game-objects";
 import type { DefaultGameObjectOptions, GameObjectOptions } from "#engine/game-objects";
 
 import { PersonObject } from "#game/characters/person-object";
+import { PlankFragmentsObject } from "#game/platforms/falling-platform-object/fragments";
+
+import type { PlankFragmentEffects } from "#game/platforms/falling-platform-object/fragments";
 
 export interface DefaultFallingPlatformObjectOptions extends DefaultGameObjectOptions {
   show: LoadedAnimation;
   showBroken: LoadedAnimation;
+  showCrushed: LoadedAnimation;
+  brokenFragments?: Partial<PlankFragmentEffects>;
+  crushedFragments?: Partial<PlankFragmentEffects>;
   fallAfterSeconds?: number;
   maxStepHeight?: number;
+  minCrushSpeed?: number;
+  minLandingCrushSpeed?: number;
 }
 
 export type FallingPlatformOptions = GameObjectOptions<DefaultFallingPlatformObjectOptions>;
@@ -26,6 +34,11 @@ export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions
 
   #triggered = false;
 
+  constructor() {
+    super();
+    this.registerAsk({ stepUp: (_actor, height) => height <= this.options.maxStepHeight! });
+  }
+
   override create(game: Game, poolPointer: PoolPointer, opts?: FallingPlatformOptions, snapshot?: StateValue) {
     let resolvedOptions = opts;
 
@@ -33,6 +46,8 @@ export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions
       resolvedOptions = {
         fallAfterSeconds: 0,
         maxStepHeight: 8,
+        minCrushSpeed: 450,
+        minLandingCrushSpeed: 800,
         ...opts
       };
     }
@@ -45,18 +60,29 @@ export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions
     this.motion.toKinematic();
   }
 
-  override ask(go: GameObject, kind: "stepUp", height: number): boolean;
-  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null;
-  override ask(go: GameObject, kind: string, opts?: unknown): boolean | null {
-    if (kind !== "stepUp") {
-      return super.ask(go, kind, opts);
+  protected override onVisit(actor: GameObject, status?: CollisionStatus, impactSpeed?: number) {
+    if (!(actor instanceof PersonObject)) {
+      return;
     }
 
-    return typeof opts === "number" && opts <= this.options.maxStepHeight!;
-  }
+    if (status === CollisionStatus.TopCollision) {
+      if (actor.isJetpackThrustActive && impactSpeed != null && impactSpeed >= this.options.minCrushSpeed!) {
+        this.#break("crushed");
+      }
 
-  protected override onVisit(go: GameObject) {
-    if (this.#triggered || !(go instanceof PersonObject)) {
+      return;
+    }
+
+    if (status !== CollisionStatus.BottomCollision) {
+      return;
+    }
+
+    if (impactSpeed != null && impactSpeed >= this.options.minLandingCrushSpeed!) {
+      this.#break("crushed");
+      return;
+    }
+
+    if (this.#triggered) {
       return;
     }
 
@@ -65,7 +91,7 @@ export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions
     const fallAfterSeconds = this.options.fallAfterSeconds!;
 
     if (fallAfterSeconds <= 0) {
-      this.#fall();
+      this.#break("split");
       return;
     }
 
@@ -79,22 +105,32 @@ export class FallingPlatformObject extends ColliderObject<FallingPlatformOptions
       }
 
       stop();
-      this.#fall();
+      this.#break("split");
     });
   }
 
-  protected override onMove(status: number) {
-    super.onMove(status);
+  #break(mode: "split" | "crushed") {
+    const { x, y, width, height, arena, world } = this;
+    const { showBroken, showCrushed, brokenFragments, crushedFragments } = this.options;
+    const split = mode === "split";
 
-    if (status & CollisionStatus.BottomCollision) {
-      this.destroy();
+    const opts = {
+      bbox: [x, y, x + width, y + height] as const,
+      animation: split ? showBroken : showCrushed,
+      fadeDuration: 90,
+      dropAcceleration: split ? 560 : 0,
+      ...(split ? brokenFragments : crushedFragments),
+      sleep: false,
+      keepArenaLoaded: false
+    };
+
+    if (arena == null) {
+      world.createPersistentObject(PlankFragmentsObject, opts);
+
+    } else {
+      arena.createObject(PlankFragmentsObject, opts);
     }
-  }
 
-  #fall() {
-    this.play(this.options.showBroken);
-    this.motion.toSolid();
-    this.movement.follow({ path: [] });
-    this.initPhysics();
+    this.destroy();
   }
 }

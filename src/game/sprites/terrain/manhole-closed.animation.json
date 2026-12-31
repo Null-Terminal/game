@@ -1,0 +1,18 @@
+{
+  "params": { "scale": 0.4065040650406504 },
+  "sprites": [
+    {
+      "x": 0,
+      "y": 0,
+      "width": 264,
+      "height": 80,
+      "duration": 1000,
+      "spriteId": "",
+      "anchors": {
+        "rim": { "x": 132, "y": 38 },
+        "floor": { "x": 132, "y": 62.6 },
+        "interaction": { "x": 33.6, "y": 60.14, "width": 196.8, "height": 4.92 }
+      }
+    }
+  ]
+}

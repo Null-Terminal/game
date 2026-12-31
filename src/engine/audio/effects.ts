@@ -1,5 +1,3 @@
-import type { SoundEffects } from "#lib/animation-definition";
-
 import type { LoadedSoundEffects, SoundEffect, SoundEffectFactory } from "#engine/audio/effects/types";
 
 export type * from "#engine/audio/effects/types";
@@ -14,7 +12,7 @@ export function registerSoundEffect(name: string, factory: SoundEffectFactory) {
   factories.set(name, factory);
 }
 
-export function resolveSoundEffects(settings: SoundEffects): LoadedSoundEffects {
+export function resolveSoundEffects(settings: Readonly<Record<string, unknown>>): LoadedSoundEffects {
   const effects: SoundEffect[] = [];
 
   for (const [name, options] of Object.entries(settings)) {

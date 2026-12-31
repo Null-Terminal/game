@@ -2,63 +2,78 @@ import { isInRange } from "#utils/validators";
 
 import { Destroyable } from "#lib/destroyable";
 
-import type { Game } from "#engine/game";
+import type { Game, RenderCanvas } from "#engine/game";
 import type { PhysicsObject } from "#engine/game-objects";
 
-import type { CameraDeadZone, CameraOptions } from "#engine/game/camera/types";
+import type * as t from "#engine/game/camera/types";
 
 export type * from "#engine/game/camera/types";
 
 export class Camera extends Destroyable {
   static readonly DEFAULT_SMOOTHNESS = 0.3;
 
-  static readonly DEFAULT_DEAD_ZONE: CameraDeadZone = {
+  static readonly DEFAULT_DEAD_ZONE: Readonly<t.CameraInsets> = {
     left: 25,
     right: 25,
     top: 25,
     bottom: 25,
   };
 
-  game!: Game;
-
-  readonly options: Required<CameraOptions>;
-
   x = 0;
   y = 0;
+
+  get game(): Game {
+    if (this.#game == null) {
+      throw new Error(`${this.constructor.name}: not mounted`);
+    }
+
+    return this.#game;
+  }
+
+  get canvas(): RenderCanvas {
+    return this.game.canvas;
+  }
+
+  get options(): Readonly<t.ResolvedCameraOptions> {
+    return this.#options;
+  }
 
   get target(): PhysicsObject | null {
     return this.#target;
   }
 
-  #target: PhysicsObject | null = null;
-  #mounted = false;
+  readonly #baseOptions: t.ResolvedCameraOptions;
+  readonly #overrides = new Set<t.CameraOptions>();
 
-  constructor(opts: CameraOptions = {}) {
+  #game?: Game;
+  #options: t.ResolvedCameraOptions;
+  #target: PhysicsObject | null = null;
+
+  constructor(opts: t.CameraOptions = {}) {
     super();
 
-    this.options = {
+    this.#baseOptions = {
       smoothness: opts.smoothness ?? Camera.DEFAULT_SMOOTHNESS,
+      bounds: { ...opts.bounds },
       deadZone: { ...Camera.DEFAULT_DEAD_ZONE, ...opts.deadZone },
-      limit: opts.limit ?? {},
+      margin: { left: 0, right: 0, top: 0, bottom: 0, ...opts.margin }
     };
 
-    const { left, right, top, bottom } = this.options.deadZone;
+    this.#validateOptions(this.#baseOptions);
+    this.#options = this.#baseOptions;
 
-    const invalidDeadZone = ![left, right, top, bottom].every((value) =>
-      isInRange(value, 0, 100)) || left + right > 100 || top + bottom > 100;
-
-    if (invalidDeadZone) {
-      throw new RangeError(`${this.constructor.name}: deadZone percentages must be between 0 and 100, with opposing sides totaling at most 100`);
-    }
+    this.onDestroy(() => {
+      this.#overrides.clear();
+      this.#options = this.#baseOptions;
+    });
   }
 
   mount(game: Game) {
-    if (this.#mounted) {
+    if (this.#game != null) {
       throw new Error(`${this.constructor.name}.mount: already mounted`);
     }
 
-    this.#mounted = true;
-    this.game = game;
+    this.#game = game;
 
     const { canvas } = game;
 
@@ -67,6 +82,48 @@ export class Camera extends Destroyable {
     });
 
     this.onDestroy(subscription);
+  }
+
+  override(opts: t.CameraOptions): Disposable {
+    if (this.destroyed) {
+      throw new Error("Cannot override a destroyed camera");
+    }
+
+    const layer = {
+      ...opts,
+      bounds: { ...opts.bounds },
+      deadZone: { ...opts.deadZone },
+      margin: { ...opts.margin }
+    };
+
+    let baseOptions = this.#baseOptions;
+
+    for (const previous of this.#overrides) {
+      // Предыдущий слой можно снять раньше нового,
+      // поэтому проверяем, что без него границы камеры и отступы мёртвой зоны останутся допустимыми
+      this.#validateOptions(this.#mergeOptions(baseOptions, layer));
+      baseOptions = this.#mergeOptions(baseOptions, previous);
+    }
+
+    const nextOptions = this.#mergeOptions(baseOptions, layer);
+    this.#validateOptions(nextOptions);
+
+    this.#overrides.add(layer);
+    this.#options = nextOptions;
+
+    return {
+      [Symbol.dispose]: () => {
+        if (!this.#overrides.delete(layer)) {
+          return;
+        }
+
+        this.#options = this.#baseOptions;
+
+        for (const remaining of this.#overrides) {
+          this.#options = this.#mergeOptions(this.#options, remaining);
+        }
+      }
+    };
   }
 
   bindTo(target: PhysicsObject): Destructor {
@@ -79,49 +136,115 @@ export class Camera extends Destroyable {
     };
   }
 
+  focus(x: number, y: number) {
+    const { canvas } = this;
+    this.#setPosition(x - canvas.width / 2, y - canvas.height / 2);
+  }
+
   update() {
-    if (this.#target == null) {
+    const { target } = this;
+
+    if (target == null) {
       return;
     }
 
-    const { canvas } = this.game;
-    const target = this.#target;
+    const x = this.#calculatePosition("x", target);
+    const y = this.#calculatePosition("y", target);
+    this.#setPosition(x, y);
+  }
 
-    const targetX = target.x + target.width / 2;
-    const targetY = target.y + target.height / 2;
+  #calculatePosition(axis: "x" | "y", target: PhysicsObject): number {
+    const { deadZone, margin, smoothness } = this.options;
 
-    const { deadZone, smoothness, limit } = this.options;
-    const left = canvas.width * deadZone.left / 100;
-    const right = canvas.width * deadZone.right / 100;
-    const top = canvas.height * deadZone.top / 100;
-    const bottom = canvas.height * deadZone.bottom / 100;
+    const horizontal = axis === "x";
+    const start = horizontal ? "left" : "bottom";
+    const end = horizontal ? "right" : "top";
+    const size = horizontal ? "width" : "height";
 
-    const leftDeadZone = this.x + left;
-    const rightDeadZone = this.x + canvas.width - right;
-    const topDeadZone = this.y + canvas.height - top;
-    const bottomDeadZone = this.y + bottom;
+    const viewport = this.canvas[size];
+    const halfSize = target[size] / 2;
+    const center = target[axis] + halfSize;
+    const position = this[axis];
 
-    let newX = this.x;
-    let newY = this.y;
+    const min = viewport * deadZone[start] / 100;
+    const max = viewport - viewport * deadZone[end] / 100;
 
-    if (targetX < leftDeadZone) {
-      newX = targetX - left;
+    // Отступы могут сузить мёртвую зону, но не сдвигают её за заданные пределы
+    const lower = margin[start] > 0 ? this.#constrain(halfSize + margin[start], min, max) : min;
+    const upper = margin[end] > 0 ? this.#constrain(viewport - halfSize - margin[end], min, max) : max;
 
-    } else if (targetX > rightDeadZone) {
-      newX = targetX - (canvas.width - right);
+    const offset = center - position;
+    const desired = this.#constrain(offset, lower, upper);
+    return position + (offset - desired) * smoothness;
+  }
+
+  #setPosition(x: number, y: number) {
+    const { left = -Infinity, right = Infinity, bottom = -Infinity, top = Infinity } = this.options.bounds;
+    const { width, height } = this.canvas;
+
+    this.x = this.#constrain(x, left, right - width);
+    this.y = this.#constrain(y, bottom, top - height);
+  }
+
+  #constrain(value: number, min: number, max: number): number {
+    // Если оба ограничения одновременно выполнить нельзя, выбираем середину
+    if (max < min) {
+      return (min + max) / 2;
     }
 
-    if (targetY > topDeadZone) {
-      newY = targetY - (canvas.height - top);
+    return Math.max(min, Math.min(value, max));
+  }
 
-    } else if (targetY < bottomDeadZone) {
-      newY = targetY - bottom;
+  #mergeOptions(baseOptions: t.ResolvedCameraOptions, opts: t.CameraOptions): t.ResolvedCameraOptions {
+    return {
+      ...baseOptions,
+      ...opts,
+      bounds: { ...baseOptions.bounds, ...opts.bounds },
+      deadZone: { ...baseOptions.deadZone, ...opts.deadZone },
+      margin: { ...baseOptions.margin, ...opts.margin }
+    };
+  }
+
+  #validateOptions(opts: t.ResolvedCameraOptions) {
+    const { deadZone, bounds, smoothness, margin } = opts;
+
+    this.#validateDeadZone(deadZone);
+    this.#validateBounds(bounds);
+
+    if (!isInRange(smoothness, 0, 1)) {
+      throw new RangeError("Camera smoothness must be between 0 and 1");
     }
 
-    const x = this.x + (newX - this.x) * smoothness;
-    const y = this.y + (newY - this.y) * smoothness;
+    if (!Object.values(margin).every((value) => Number.isFinite(value) && value >= 0)) {
+      throw new RangeError("Camera margins must be finite and non-negative");
+    }
+  }
 
-    this.x = limit.x == null ? x : Math.max(limit.x, x);
-    this.y = limit.y == null ? y : Math.max(limit.y, y);
+  #validateDeadZone({ left, right, top, bottom }: t.CameraInsets) {
+    const validPercentages = [left, right, top, bottom].every((value) => isInRange(value, 0, 100));
+
+    if (!validPercentages) {
+      throw new RangeError("Camera dead zone percentages must be between 0 and 100");
+    }
+
+    if (left + right > 100 || top + bottom > 100) {
+      throw new RangeError("Opposing camera dead zone percentages must total at most 100");
+    }
+  }
+
+  #validateBounds(bounds: t.CameraBounds) {
+    if (!Object.values(bounds).every(Number.isFinite)) {
+      throw new RangeError("Camera bounds must be finite");
+    }
+
+    const { left = -Infinity, right = Infinity, bottom = -Infinity, top = Infinity } = bounds;
+
+    if (left > right) {
+      throw new RangeError("Camera left bound must not exceed the right bound");
+    }
+
+    if (bottom > top) {
+      throw new RangeError("Camera bottom bound must not exceed the top bound");
+    }
   }
 }

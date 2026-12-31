@@ -15,7 +15,7 @@ export class SceneryFlowObject extends BackgroundFlowObject {
       this.onDestroy(this.game.settings.events.change.on((key) => {
         if (key === "backgroundDensity") {
           this.#applyDensity(gap);
-          this.play(this.options.sprites);
+          this.animation.play(this.options.sprites);
         }
       }));
     }

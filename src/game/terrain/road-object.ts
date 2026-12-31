@@ -28,7 +28,7 @@ export interface RoadSurfaceOptions extends DefaultBackgroundObjectOptions {
   bbox: BBoxTuple;
 }
 
-export interface RoadOptions extends Pick<DefaultGameObjectOptions, "name" | "stateKey"> {
+export interface RoadOptions extends Pick<DefaultGameObjectOptions, "name" | "key"> {
   asphalt: RoadSurfaceOptions;
   sidewalk?: DefaultBackgroundObjectOptions & { bbox: BBoxTuple };
   fog?: FogObjectOptions;
@@ -45,7 +45,7 @@ export class RoadObject extends GameObject<RoadOptions> {
     support: ({ asphalt }) => [ColliderObject, {
       bbox: asphalt.show.getCollisionBounds(asphalt.bbox, asphalt.effects?.scale),
       visitors: asphalt.show.visitors
-    }],
+    }]
   });
 
   init() {}

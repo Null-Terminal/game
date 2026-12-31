@@ -70,11 +70,12 @@ export function mergeSprites(sprites: Sprite[], params?: RawAnimationParameters)
     let currentX = 0;
 
     for (const item of row.items) {
-      const { width, height } = item;
+      const { width, height, sprite } = item;
 
       // Создаём временный canvas с чистым спрайтом
       const image = new OffscreenCanvas(width, height);
-      item.sprite.draw(image.getContext("2d")!);
+
+      sprite.draw(image.getContext("2d")!);
       resultCtx.drawImage(image, currentX, currentY);
 
       spriteDescriptors[item.index] = {
@@ -82,8 +83,9 @@ export function mergeSprites(sprites: Sprite[], params?: RawAnimationParameters)
         y: currentY,
         width,
         height,
-        duration: item.sprite.duration,
-        spriteId: item.sprite.spriteId
+        duration: sprite.duration,
+        spriteId: sprite.spriteId,
+        anchors: sprite.anchors,
       };
 
       currentX += width;
@@ -92,5 +94,5 @@ export function mergeSprites(sprites: Sprite[], params?: RawAnimationParameters)
     currentY += row.height;
   }
 
-  return { canvas: resultCanvas, animation: new AnimationDefinition({ sprites: spriteDescriptors, params }) };
+  return { canvas: resultCanvas, animation: AnimationDefinition.fromRaw({ sprites: spriteDescriptors, params }) };
 }

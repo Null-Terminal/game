@@ -29,6 +29,8 @@ test("game starts with settings restored from IndexedDB", async ({ page }) => {
   await page.locator("game-menu").locator("#settings").click();
   await expect(page.locator("game-settings-panel").locator("#dynamic-effects")).not.toBeChecked();
   await expect(page.locator("game-settings-panel").locator('[data-keyboard-control="jetpack"]')).toHaveText("KeyW");
+  await expect(page.locator("game-settings-panel").locator('[data-keyboard-control="sprint"]')).toHaveText("ShiftLeft");
+  await expect(page.locator("game-settings-panel").locator('[data-keyboard-control="sneak"]')).toHaveText("ArrowDown");
 });
 
 test("debug settings render on the current world and survive a page reload", async ({ page }) => {

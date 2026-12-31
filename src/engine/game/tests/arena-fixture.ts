@@ -1,5 +1,5 @@
 import {
-  Arena, Arenas, type ArenasOptions,
+  Arena, Arenas, enterArena, type ArenasOptions,
   Game, GameSettings, World,
   Camera, RenderCanvas
 } from "#engine/game";
@@ -60,6 +60,7 @@ export function createArenaScene(arenas?: ArenasOptions, sleepDistanceScreens?: 
     CameraProbe,
     Arena,
     Arenas,
+    enterArena,
     World,
 
     createWorld: (defaultX = 0) => {

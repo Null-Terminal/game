@@ -1,7 +1,10 @@
 export { ifAlive, ifDead, ifSleeping } from "#engine/game-objects/decorators";
 
-export { GameObject, GameObjectDebug, GameObjectRender, GameObjectSound } from "#engine/game-objects/game-object";
+export { GameObject, GameObjectAnimation, GameObjectDebug, GameObjectRender, GameObjectSound } from "#engine/game-objects/game-object";
 export type * from "#engine/game-objects/game-object";
+
+export { AnimatedSprite } from "#engine/game-objects/game-object/render";
+export type { AnimatedSpriteOptions, SpriteSource } from "#engine/game-objects/game-object/render";
 
 export { GameObjectState } from "#engine/game-objects/game-object/state";
 export type * from "#engine/game-objects/game-object/state";
@@ -15,12 +18,12 @@ export { BackgroundFlowObject } from "#engine/game-objects/background-flow-objec
 export type * from "#engine/game-objects/background-flow-object";
 
 export { ColliderObject, CollisionBody } from "#engine/game-objects/collider-object";
+export { CollisionMode } from "#engine/game-objects/collision-mode";
 export { PhysicsObject, CollisionStatus, PhysicsObjectMotion } from "#engine/game-objects/physics-object";
-export type { MoveEffect } from "#engine/game-objects/physics-object";
+export type { InitPhysicsOptions, PhysicsMoveResult } from "#engine/game-objects/physics-object";
 
 export { InteractObject } from "#engine/game-objects/interact-object";
 
 export { LoopingSoundObject, type LoopingSoundOptions } from "#engine/game-objects/looping-sound-object";
 
-export { registerVisitor } from "#engine/game-objects/visitors";
-export type { GameObjectVisitor, GameObjectVisitorFactory } from "#engine/game-objects/visitors/types";
+export * from "#engine/game-objects/visitors";

@@ -26,7 +26,7 @@ export class Input<Action extends string> extends Destroyable {
   }
 
   get active(): boolean {
-    return this.#focused && this.options.active();
+    return this.#focused && !document.hidden && this.options.active();
   }
 
   #focused = true;
@@ -61,7 +61,9 @@ export class Input<Action extends string> extends Destroyable {
         event.preventDefault();
       }
 
-      this.#applyKey(`keyboard:${key}`, this.#bindings.keyboard.get(key), pressed);
+      if (!pressed || !event.repeat) {
+        this.#applyKey(`keyboard:${key}`, this.#bindings.keyboard.get(key), pressed);
+      }
     }));
 
     this.onDestroy(this.gamepad.events.change.on(({ key, pressed }) => {
@@ -80,6 +82,14 @@ export class Input<Action extends string> extends Destroyable {
       this.gamepad.blockHeld();
     }, listenerOptions);
 
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        this.clear();
+
+      } else if (this.#focused) {
+        this.gamepad.blockHeld();
+      }
+    }, listenerOptions);
   }
 
   setBindings(bindings: InputBindings<Action>) {
@@ -104,6 +114,12 @@ export class Input<Action extends string> extends Destroyable {
 
     this.#pendingPresses.delete(action);
     return true;
+  }
+
+  // Источник остаётся зарегистрированным до отпускания, поэтому удержание не создаст новое нажатие
+  consumeHeld(action: Action) {
+    this.#held.delete(action);
+    this.#pendingPresses.delete(action);
   }
 
   clearPresses() {

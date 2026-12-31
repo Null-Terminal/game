@@ -4,12 +4,12 @@ import type { LoadSoundOptions } from "#engine/audio";
 
 export function loadAmbientLoop(
   url: string,
-  options?: Partial<Pick<LoadSoundOptions, "category" | "volume" | "effects">>
+  opts?: Partial<Pick<LoadSoundOptions, "volume" | "effects">>
 ) {
   return loadSound(url, {
     loop: true,
     volume: 1,
     effects: { fadeEdges: { inMs: 15, outMs: 15 } },
-    ...options
+    ...opts
   });
 }
