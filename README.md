@@ -14,7 +14,8 @@
 - [Шаг 6](https://null-terminal.github.io/game/step-6/)
 - [Шаг 7](https://null-terminal.github.io/game/step-7/)
 - [Шаг 8](https://null-terminal.github.io/game/step-8/)
-- [Шаг 9](https://null-terminal.github.io/game/step-9/)
+- [Шаг 9](https://null-terminal.github.io/game/step-9/) — ветка `step-9`
+- [Шаг 10](https://null-terminal.github.io/game/) — основная ветка `main`
 
 ## Как собрать?
 
