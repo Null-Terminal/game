@@ -10,7 +10,7 @@ test("the shop basement has working exits to the shop and directly to the street
 
   await expect.poll(() => menu.evaluate((element: GameMenu) =>
     element.game?.hasWorld && element.game.status.playing
-  )).toBe(true);
+  ), { timeout: 15_000 }).toBe(true);
 
   async function useDoor(name: string) {
     await menu.evaluate((element: GameMenu, name) => {

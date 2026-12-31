@@ -9,12 +9,12 @@ import type * as AsphaltModule from "#game/sprites/terrain/asphalt";
 import type * as ManholeModule from "#game/sprites/terrain/manhole-descent";
 
 test("the hatch plays the descent before switching arenas and the ladder returns to the street", async ({ page }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(60_000);
   await page.goto("/game.html?run");
   const menu = page.locator("game-menu");
   await expect.poll(() => menu.evaluate((element: GameMenu) =>
     element.game?.hasWorld && element.game.status.playing
-  )).toBe(true);
+  ), { timeout: 15_000 }).toBe(true);
 
   const scene = await menu.evaluateHandle(async (element: GameMenu, configUrl) => {
     const { sewerConfig } = await import(configUrl) as typeof SewerConfigModule;

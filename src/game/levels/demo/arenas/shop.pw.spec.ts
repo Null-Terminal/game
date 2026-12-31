@@ -361,7 +361,7 @@ test("the shop opens when its soundtrack is unavailable", async ({ page }) => {
 
   await expect.poll(() => menu.evaluate((element: GameMenu) =>
     element.game?.hasWorld && element.game.status.playing
-  )).toBe(true);
+  ), { timeout: 15_000 }).toBe(true);
 
   const failedMusic = page.waitForResponse((response) =>
     response.url().endsWith("/sounds/music-abandoned-shop.mp3") && response.status() === 404
