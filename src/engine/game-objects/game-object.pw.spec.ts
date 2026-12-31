@@ -1579,17 +1579,26 @@ test("sound fades use separate gain envelopes and reset cancels a scheduled stop
     const context = getAudioContext();
     const createGain = context.createGain.bind(context);
     const createBufferSource = context.createBufferSource.bind(context);
-    const ramps: { gain: number; value: number; time: number }[] = [];
+    const ramps: { gain: number; value: number; start: number; end: number }[] = [];
     const stops: (number | undefined)[] = [];
     let gainCount = 0;
 
     context.createGain = () => {
       const gain = createGain();
       const index = gainCount++;
+      const set = gain.gain.setValueAtTime.bind(gain.gain);
       const ramp = gain.gain.linearRampToValueAtTime.bind(gain.gain);
-      gain.gain.linearRampToValueAtTime = (value, time) => {
-        ramps.push({ gain: index, value, time });
-        return ramp(value, time);
+      let start = NaN;
+
+      // Измеряем длительность по расписанию Web Audio, чтобы не учитывать время создания узлов
+      gain.gain.setValueAtTime = (value, time) => {
+        start = time;
+        return set(value, time);
+      };
+
+      gain.gain.linearRampToValueAtTime = (value, end) => {
+        ramps.push({ gain: index, value, start, end });
+        return ramp(value, end);
       };
 
       return gain;
@@ -1614,17 +1623,15 @@ test("sound fades use separate gain envelopes and reset cancels a scheduled stop
         effects: { fadeIn: { durationMs: 80 }, fadeOut: { durationMs: 120 } }
       });
 
-      const startTime = context.currentTime;
       object.sound.play(sound);
-      const stopTime = context.currentTime;
       object.sound.stop(sound);
       object.sound.reset();
 
       return {
         ramps: ramps.map(({ gain, value }) => [gain, value]),
-        fadeInSeconds: ramps[0]!.time - startTime,
-        fadeOutSeconds: ramps[1]!.time - stopTime,
-        scheduledStop: stops[0] === ramps[1]!.time,
+        fadeInSeconds: ramps[0]!.end - ramps[0]!.start,
+        fadeOutSeconds: ramps[1]!.end - ramps[1]!.start,
+        scheduledStop: stops[0] === ramps[1]!.end,
         immediateReset: stops.length === 2 && stops[1] == null
       };
     } finally {
